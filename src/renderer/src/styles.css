@@ -22,6 +22,7 @@ body {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
 }
@@ -48,6 +49,7 @@ button.primary {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   border: 1px solid #cad2d9;
@@ -200,7 +202,7 @@ h2 {
 
 .grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1.25fr;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 16px;
   margin-bottom: 16px;
 }

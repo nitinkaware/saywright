@@ -32,7 +32,8 @@ export function normalizeSettings(candidate: unknown): AppSettings {
     shortcut: readString(source.shortcut, DEFAULT_SETTINGS.shortcut),
     transcriptionModel: readString(source.transcriptionModel, DEFAULT_SETTINGS.transcriptionModel),
     cleanupModel: readString(source.cleanupModel, DEFAULT_SETTINGS.cleanupModel),
-    cleanupInstructions: readString(source.cleanupInstructions, DEFAULT_SETTINGS.cleanupInstructions)
+    cleanupInstructions: readString(source.cleanupInstructions, DEFAULT_SETTINGS.cleanupInstructions),
+    returnBehavior: readReturnBehavior(source.returnBehavior)
   };
 }
 
@@ -50,4 +51,8 @@ function readString(value: unknown, fallback: string): string {
 
 function readOptionalString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function readReturnBehavior(value: unknown): AppSettings['returnBehavior'] {
+  return value === 'autoPaste' ? 'autoPaste' : DEFAULT_SETTINGS.returnBehavior;
 }

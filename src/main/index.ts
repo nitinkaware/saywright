@@ -1,9 +1,13 @@
 import { BrowserWindow, Menu, Tray, app, clipboard, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron';
+import { execFile } from 'node:child_process';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { runDictationPipeline, type DictationPipelineInput } from './openaiPipeline';
 import { loadSettings, normalizeSettings, saveSettings } from './settingsStore';
-import { DEFAULT_SETTINGS, type AppSettings, type SaveSettingsResult } from '../shared/settings';
+import { DEFAULT_SETTINGS, type AppSettings, type DeliveryResult, type ReturnBehavior, type SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
+
+const execFileAsync = promisify(execFile);
 
 let mainWindow: BrowserWindow | null = null;
 let overlayWindow: BrowserWindow | null = null;
@@ -97,6 +101,7 @@ function updateTrayMenu(): void {
   const recorderState = latestOverlayState?.state ?? 'idle';
   const isRecording = recorderState === 'recording';
   const isProcessing = recorderState === 'processing';
+  const isAutoPaste = currentSettings.returnBehavior === 'autoPaste';
 
   const menu = Menu.buildFromTemplate([
     {
@@ -112,6 +117,12 @@ function updateTrayMenu(): void {
       label: 'Hide Overlay',
       click: hideOverlay
     },
+    {
+      label: `Return: ${isAutoPaste ? 'Auto-paste' : 'Copy only'}`,
+      click: () => {
+        void toggleReturnBehavior();
+      }
+    },
     { type: 'separator' },
     {
       label: 'Quit Wisper',
@@ -120,6 +131,16 @@ function updateTrayMenu(): void {
   ]);
 
   tray.setContextMenu(menu);
+}
+
+async function toggleReturnBehavior(): Promise<void> {
+  const returnBehavior: ReturnBehavior = currentSettings.returnBehavior === 'autoPaste' ? 'copy' : 'autoPaste';
+  currentSettings = await saveSettings({
+    ...currentSettings,
+    returnBehavior
+  });
+  updateTrayMenu();
+  mainWindow?.webContents.send('settings:changed', currentSettings);
 }
 
 function showMainWindow(): void {
@@ -281,6 +302,47 @@ ipcMain.handle('clipboard:write-text', (_event, text: string) => {
   return true;
 });
 
+ipcMain.handle('text:deliver', async (_event, text: string, behavior: ReturnBehavior): Promise<DeliveryResult> => {
+  clipboard.writeText(text);
+
+  if (behavior !== 'autoPaste') {
+    return {
+      behavior: 'copy',
+      pasted: false,
+      message: 'Cleaned text copied to clipboard.'
+    };
+  }
+
+  if (process.platform !== 'darwin') {
+    return {
+      behavior,
+      pasted: false,
+      message: 'Auto-paste is currently macOS-only in this prototype. Text copied instead.'
+    };
+  }
+
+  try {
+    await sleep(80);
+    await execFileAsync('osascript', [
+      '-e',
+      'tell application "System Events" to keystroke "v" using command down'
+    ]);
+
+    return {
+      behavior,
+      pasted: true,
+      message: 'Cleaned text pasted into active app.'
+    };
+  } catch (error) {
+    console.warn('Auto-paste failed.', error);
+    return {
+      behavior,
+      pasted: false,
+      message: 'Paste failed. Text copied to clipboard.'
+    };
+  }
+});
+
 ipcMain.on('overlay:update', (_event, state: OverlayState) => {
   if (state.state === 'idle') {
     sendOverlayState(state);
@@ -320,9 +382,16 @@ ipcMain.handle('settings:save', async (_event, candidate: unknown): Promise<Save
   }
 
   currentSettings = await saveSettings(nextSettings);
+  updateTrayMenu();
 
   return {
     settings: currentSettings,
     shortcutRegistered
   };
 });
+
+function sleep(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}

@@ -47,7 +47,8 @@ Can an Electron app reliably record speech, send it to OpenAI for transcription,
 - Use Electron with TypeScript and electron-vite.
 - Record audio in the renderer process using `navigator.mediaDevices` and `MediaRecorder`.
 - Run OpenAI API calls in the main process.
-- Use the operating system clipboard as the return mechanism for this spike.
+- Use the operating system clipboard as the default return mechanism for this spike.
+- Keep `Copy only` as the default return behavior and allow `Auto-paste` as an opt-in macOS setting.
 - Allow API key entry in the prototype UI, with `OPENAI_API_KEY` as a fallback for local development.
 - Save the API key in the same local JSON settings file for this prototype only. Replace this with OS credential storage before treating the app as production-ready.
 
@@ -67,6 +68,7 @@ These are prototype defaults only. The user can edit both in the UI, and final M
 - OpenAI transcription returns raw text.
 - Cleanup request returns improved text.
 - Cleaned text is copied to clipboard.
+- Auto-paste mode inserts cleaned text into the active macOS text field without submitting it.
 - User can manually copy the cleaned text again.
 - Missing API key produces a readable error.
 - Failed API request produces a readable error.

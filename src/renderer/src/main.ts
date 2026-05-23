@@ -22,7 +22,7 @@ app.innerHTML = `
       <div>
         <p class="eyebrow">Technical spike</p>
         <h1>Wisper</h1>
-        <p class="lede">Press the shortcut, speak naturally, and copy cleaned dictation text to your clipboard.</p>
+        <p class="lede">Press the shortcut, speak naturally, and return cleaned dictation text to your active workflow.</p>
       </div>
       <div class="status" data-state="idle">
         <span class="status-dot"></span>
@@ -60,6 +60,13 @@ app.innerHTML = `
         <span>Global shortcut</span>
         <input id="shortcutInput" value="CommandOrControl+Shift+Space" />
       </label>
+      <label class="field">
+        <span>Return behavior</span>
+        <select id="returnBehaviorInput">
+          <option value="copy">Copy only</option>
+          <option value="autoPaste">Auto-paste</option>
+        </select>
+      </label>
     </section>
 
     <section class="panel">
@@ -69,7 +76,7 @@ app.innerHTML = `
       </label>
       <div class="settings-actions">
         <button id="saveSettingsButton" type="button">Save Settings</button>
-        <span id="settingsMessage">API key, model, prompt, and shortcut settings are saved locally.</span>
+        <span id="settingsMessage">API key, models, prompt, shortcut, and return behavior are saved locally.</span>
       </div>
     </section>
 
@@ -85,7 +92,7 @@ app.innerHTML = `
           <h2>Cleaned text</h2>
           <button id="copyButton" type="button" disabled>Copy</button>
         </div>
-        <textarea id="cleanedOutput" rows="9" readonly placeholder="Cleaned text appears here and is copied automatically."></textarea>
+        <textarea id="cleanedOutput" rows="9" readonly placeholder="Cleaned text appears here after processing."></textarea>
       </article>
     </section>
   </main>
@@ -105,6 +112,7 @@ const apiKeyInput = getElement<HTMLInputElement>('apiKeyInput');
 const transcriptionModelInput = getElement<HTMLInputElement>('transcriptionModelInput');
 const cleanupModelInput = getElement<HTMLInputElement>('cleanupModelInput');
 const shortcutInput = getElement<HTMLInputElement>('shortcutInput');
+const returnBehaviorInput = getElement<HTMLSelectElement>('returnBehaviorInput');
 const cleanupPromptInput = getElement<HTMLTextAreaElement>('cleanupPromptInput');
 const rawOutput = getElement<HTMLTextAreaElement>('rawOutput');
 const cleanedOutput = getElement<HTMLTextAreaElement>('cleanedOutput');
@@ -133,6 +141,11 @@ window.wisper.onCancelFromOverlay(() => {
   if (state === 'recording') {
     cancelRecording();
   }
+});
+
+window.wisper.onSettingsChanged((settings) => {
+  applySettings(settings);
+  settingsMessage.textContent = 'Settings updated from tray.';
 });
 
 void loadSettings();
@@ -220,8 +233,8 @@ async function processRecording(): Promise<void> {
 
     rawOutput.value = result.rawText;
     cleanedOutput.value = result.cleanedText;
-    await window.wisper.writeClipboard(result.cleanedText);
-    setState('done', 'Cleaned text copied to clipboard.');
+    const delivery = await window.wisper.deliverText(result.cleanedText, returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy');
+    setState('done', delivery.message);
   } catch (error) {
     setError(error);
   }
@@ -262,6 +275,7 @@ function applySettings(settings: AppSettings): void {
   transcriptionModelInput.value = settings.transcriptionModel;
   cleanupModelInput.value = settings.cleanupModel;
   shortcutInput.value = settings.shortcut;
+  returnBehaviorInput.value = settings.returnBehavior;
   cleanupPromptInput.value = settings.cleanupInstructions;
 }
 
@@ -271,6 +285,7 @@ function readSettingsFromForm(): AppSettings {
     transcriptionModel: transcriptionModelInput.value.trim(),
     cleanupModel: cleanupModelInput.value.trim(),
     shortcut: shortcutInput.value.trim(),
+    returnBehavior: returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy',
     cleanupInstructions: cleanupPromptInput.value.trim()
   };
 }

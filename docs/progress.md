@@ -12,13 +12,13 @@ Discovery and MVP definition.
 | MVP requirements drafted | Done | Initial MVP requirements added in `docs/mvp-requirements.md`. |
 | Technical spike definition | Done | Dictation loop spike added in `docs/technical-spike.md`. |
 | Technical architecture draft | In progress | Initial Electron/electron-vite prototype structure created and build-checked. Secure key storage remains future MVP work. |
-| Local settings persistence | In progress | API key, models, cleanup prompt, and shortcut can be saved locally. API key storage is plain local JSON for prototype speed. |
+| Local settings persistence | In progress | API key, models, cleanup prompt, shortcut, and return behavior can be saved locally. API key storage is plain local JSON for prototype speed. |
 | Floating recording overlay | In progress | Always-on-top overlay added for recording, processing, done, error, timer, and cancel. Needs hands-on recording validation. |
 | Tray/menu bar controls | In progress | Tray menu added with show, start/stop, hide overlay, and quit controls. Close button hides main window so recording can continue from tray/shortcut. |
 | UI flow draft | Not started | Need lightweight sketches or written flows for tray, overlay, and settings. |
 | OpenAI API spike | In progress | Prototype pipeline added; needs live API-key validation with a real recording. |
 | Audio recording spike | In progress | Renderer uses browser `MediaRecorder`; app launches, but microphone recording still needs hands-on validation. |
-| Clipboard/paste spike | In progress | Clipboard copy added and build-checked. Auto-paste remains future work. |
+| Clipboard/paste spike | In progress | Clipboard copy added and build-checked. Opt-in macOS auto-paste added; needs hands-on validation in target apps. |
 | MVP implementation | Not started | Starts after technical spikes are clear. |
 | MVP packaging | Not started | Need macOS and Windows build outputs. |
 
@@ -28,7 +28,7 @@ Discovery and MVP definition.
 2. Decide whether shortcut should remain toggle-only or support press-and-hold.
 3. Validate floating overlay behavior during a real recording.
 4. Validate tray/menu bar behavior during daily use.
-5. Validate clipboard and future auto-paste behavior.
+5. Validate clipboard and macOS auto-paste behavior.
 
 ## Risks To Track
 

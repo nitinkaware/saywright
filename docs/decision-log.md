@@ -81,3 +81,9 @@ Reason: The cleanup step needs high-quality technical and professional writing c
 Decision: The cleanup prompt should place short greetings, thanks, and opening phrases on their own line when followed by the actual body text.
 
 Reason: Messages like "Hello there. I am just testing..." read better when the opener is visually separate from the content, especially when dictated in one continuous sentence.
+
+### Add Auto-Paste As An Opt-In Return Behavior
+
+Decision: Keep `Copy only` as the default return behavior and add `Auto-paste` as an opt-in setting for macOS.
+
+Reason: Auto-paste improves the daily dictation loop by inserting cleaned text into the focused app without submitting it, but clipboard-only remains the safer default while the prototype is being validated.

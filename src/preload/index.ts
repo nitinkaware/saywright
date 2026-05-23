@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { DictationPipelineInput, DictationPipelineResult } from '../main/openaiPipeline';
-import type { AppSettings, SaveSettingsResult } from '../shared/settings';
+import type { AppSettings, DeliveryResult, ReturnBehavior, SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
 
 export interface WisperApi {
@@ -8,12 +8,14 @@ export interface WisperApi {
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
   processDictation: (input: DictationPipelineInput) => Promise<DictationPipelineResult>;
   writeClipboard: (text: string) => Promise<boolean>;
+  deliverText: (text: string, behavior: ReturnBehavior) => Promise<DeliveryResult>;
   updateOverlay: (state: OverlayState) => void;
   hideOverlay: () => void;
   cancelFromOverlay: () => void;
   onToggleFromShortcut: (callback: () => void) => () => void;
   onCancelFromOverlay: (callback: () => void) => () => void;
   onOverlayState: (callback: (state: OverlayState) => void) => () => void;
+  onSettingsChanged: (callback: (settings: AppSettings) => void) => () => void;
 }
 
 const api: WisperApi = {
@@ -21,6 +23,7 @@ const api: WisperApi = {
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   processDictation: (input) => ipcRenderer.invoke('dictation:process', input),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
+  deliverText: (text, behavior) => ipcRenderer.invoke('text:deliver', text, behavior),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),
   hideOverlay: () => ipcRenderer.send('overlay:hide'),
   cancelFromOverlay: () => ipcRenderer.send('overlay:cancel-recording'),
@@ -46,6 +49,14 @@ const api: WisperApi = {
 
     return () => {
       ipcRenderer.removeListener('overlay:state', listener);
+    };
+  },
+  onSettingsChanged: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, settings: AppSettings): void => callback(settings);
+    ipcRenderer.on('settings:changed', listener);
+
+    return () => {
+      ipcRenderer.removeListener('settings:changed', listener);
     };
   }
 };

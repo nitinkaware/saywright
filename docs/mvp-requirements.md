@@ -56,7 +56,7 @@ The initial user is a developer or knowledge worker who writes many messages, no
 ### Return Text
 
 - MVP should support copying the cleaned text to clipboard.
-- MVP should support pasting the cleaned text into the active app if technically reliable.
+- MVP should support opt-in auto-paste into the active app on macOS if technically reliable.
 - If auto-paste is unreliable on either platform, clipboard-first behavior is acceptable for MVP.
 - The user should be able to see the final cleaned text before or after it is returned.
 
@@ -110,7 +110,7 @@ The MVP settings screen should include:
 - Cleanup model.
 - Default return behavior:
   - Copy to clipboard.
-  - Paste into active app.
+  - Auto-paste into active app.
   - Preview then copy/paste.
 - Enable or disable local history.
 - Default cleanup mode.
