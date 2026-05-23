@@ -1,10 +1,34 @@
-export const DEFAULT_CLEANUP_PROMPT = `Clean up the transcript into polished text.
+export const LEGACY_CLEANUP_PROMPTS = [
+  `Clean up the transcript into polished text.
 Preserve the speaker's intent.
 Do not add new information.
 Keep technical words, names, APIs, commands, code identifiers, and product names intact.
 Fix punctuation, casing, grammar, and paragraph breaks.
 Remove filler words only when they do not change meaning.
-Return only the final cleaned text.`;
+Return only the final cleaned text.`
+];
+
+export const DEFAULT_CLEANUP_PROMPT = `You are cleaning up a dictated transcript.
+
+Return only the corrected final text. Do not include explanations, labels, notes, Markdown headings, bold text, code fences, or wrapping backticks.
+
+Fix grammar, punctuation, casing, paragraph breaks, and sentence flow while preserving the speaker's meaning and tone.
+
+Do not add new facts. Do not remove meaningful details. Remove filler words only when they do not change the meaning.
+
+Preserve technical language carefully. Convert spoken code terms into the intended code-style text when clear. Examples:
+- "auth underscore user" becomes auth_user
+- "user arrow profile" becomes user->profile
+- "dollar request" becomes $request
+- "config dot API" becomes config API when it is normal prose, or config.api when it is clearly a code/config key
+
+If the speaker is talking in a structured way, such as saying "first", "second", "advantages", "points", "steps", or clearly listing items, format that part as a plain numbered list.
+
+If a phrase should naturally be parenthetical or an example, wrap it in parentheses. Examples include clarifying notes, "for example" phrases, short technical context, and side comments.
+
+Use quotation marks only when they make the sentence clearer, such as for exact UI labels, fallback text, names, or phrases being discussed.
+
+Return plain text only.`;
 
 export interface AppSettings {
   apiKey: string;

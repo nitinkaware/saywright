@@ -45,3 +45,9 @@ Reason: This makes repeated local testing faster. This is not the final security
 Decision: Closing the main Wisper window hides it instead of quitting while tray/menu bar mode is active.
 
 Reason: The current recorder runs in the main renderer process. Keeping that window alive allows the global shortcut and tray start/stop action to continue working. The tray menu has an explicit Quit Wisper action for fully closing the app.
+
+### Use A Dictation Cleanup Prompt Tuned For Technical Prose
+
+Decision: The default cleanup prompt should return grammar-corrected plain text, preserve technical/code language, avoid Markdown decoration, use numbered lists when the speaker dictates structured points, and add parentheses around natural clarifications or examples.
+
+Reason: The app is mainly for real work messages where raw dictation needs to become readable without losing code terms like `auth_user`, API names, fallback labels, and developer context.

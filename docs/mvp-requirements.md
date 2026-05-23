@@ -119,13 +119,17 @@ The MVP settings screen should include:
 
 The cleanup model should receive clear instructions:
 
-- Clean up the transcript into polished text.
+- Return only the corrected final text.
+- Do not return explanations, labels, Markdown headings, bold text, code fences, or wrapping backticks.
+- Clean up the transcript into polished plain text.
 - Preserve the speaker's intent.
 - Do not add new information.
 - Keep technical words, names, APIs, commands, code identifiers, and product names intact.
+- Convert clearly spoken code language into the intended code-style text, such as "auth underscore user" to `auth_user`.
 - Fix punctuation, casing, grammar, and paragraph breaks.
 - Remove filler words only when they do not change meaning.
-- Return only the final cleaned text.
+- Use plain numbered lists when the user's speech clearly introduces points, steps, advantages, or a structured list.
+- Use parentheses for natural clarifications, examples, short technical context, and side comments.
 
 ## Privacy Requirements
 
