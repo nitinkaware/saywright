@@ -21,6 +21,7 @@ Can an Electron app reliably record speech, send it to OpenAI for transcription,
 - OpenAI cleanup request.
 - Clipboard copy of cleaned text.
 - Floating always-on-top overlay for recording feedback.
+- Tray/menu bar controls for showing the app, toggling recording, hiding the overlay, and quitting.
 - Basic visible states:
   - idle
   - recording

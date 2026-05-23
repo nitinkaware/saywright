@@ -1,4 +1,4 @@
-import { BrowserWindow, app, clipboard, globalShortcut, ipcMain, screen, shell } from 'electron';
+import { BrowserWindow, Menu, Tray, app, clipboard, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron';
 import { join } from 'node:path';
 import { runDictationPipeline, type DictationPipelineInput } from './openaiPipeline';
 import { loadSettings, normalizeSettings, saveSettings } from './settingsStore';
@@ -7,13 +7,15 @@ import type { OverlayState } from '../shared/overlay';
 
 let mainWindow: BrowserWindow | null = null;
 let overlayWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
 let currentSettings: AppSettings = { ...DEFAULT_SETTINGS };
 let shortcutRegistered = false;
 let latestOverlayState: OverlayState | null = null;
 let overlayHideTimer: NodeJS.Timeout | undefined;
+let isQuitting = false;
 
-function createWindow(): void {
-  mainWindow = new BrowserWindow({
+function createWindow(): BrowserWindow {
+  const window = new BrowserWindow({
     width: 980,
     height: 720,
     minWidth: 760,
@@ -27,20 +29,128 @@ function createWindow(): void {
     }
   });
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  mainWindow = window;
+
+  window.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };
   });
 
-  mainWindow.on('closed', () => {
+  window.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      window.hide();
+    }
+  });
+
+  window.on('closed', () => {
     mainWindow = null;
   });
 
   if (process.env.ELECTRON_RENDERER_URL) {
-    mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
+    window.loadURL(process.env.ELECTRON_RENDERER_URL);
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
+    window.loadFile(join(__dirname, '../renderer/index.html'));
   }
+
+  return window;
+}
+
+function createTray(): void {
+  tray = new Tray(createTrayIcon());
+  tray.setToolTip('Wisper');
+  tray.on('click', showMainWindow);
+  updateTrayMenu();
+}
+
+function createTrayIcon(): Electron.NativeImage {
+  const size = 18;
+  const radius = 7;
+  const center = (size - 1) / 2;
+  const bitmap = Buffer.alloc(size * size * 4);
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const offset = (y * size + x) * 4;
+      const distance = Math.hypot(x - center, y - center);
+
+      if (distance <= radius) {
+        bitmap[offset] = 0;
+        bitmap[offset + 1] = 0;
+        bitmap[offset + 2] = 0;
+        bitmap[offset + 3] = 255;
+      }
+    }
+  }
+
+  const icon = nativeImage.createFromBitmap(bitmap, { width: size, height: size, scaleFactor: 1 });
+  icon.setTemplateImage(true);
+
+  return icon;
+}
+
+function updateTrayMenu(): void {
+  if (!tray) {
+    return;
+  }
+
+  const recorderState = latestOverlayState?.state ?? 'idle';
+  const isRecording = recorderState === 'recording';
+  const isProcessing = recorderState === 'processing';
+
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'Show Wisper',
+      click: showMainWindow
+    },
+    {
+      label: isRecording ? 'Stop Recording' : 'Start Recording',
+      enabled: !isProcessing,
+      click: sendToggleRecording
+    },
+    {
+      label: 'Hide Overlay',
+      click: hideOverlay
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit Wisper',
+      click: quitWisper
+    }
+  ]);
+
+  tray.setContextMenu(menu);
+}
+
+function showMainWindow(): void {
+  if (!mainWindow) {
+    createWindow();
+  }
+
+  mainWindow?.show();
+  mainWindow?.focus();
+}
+
+function quitWisper(): void {
+  isQuitting = true;
+  app.quit();
+}
+
+function sendToggleRecording(): void {
+  sendRecorderCommand('recorder:toggle-from-shortcut');
+}
+
+function sendRecorderCommand(channel: string): void {
+  if (!mainWindow) {
+    const createdWindow = createWindow();
+
+    createdWindow.webContents.once('did-finish-load', () => {
+      createdWindow.webContents.send(channel);
+    });
+    return;
+  }
+
+  mainWindow.webContents.send(channel);
 }
 
 function createOverlayWindow(): void {
@@ -94,6 +204,7 @@ function createOverlayWindow(): void {
 function sendOverlayState(state: OverlayState): void {
   latestOverlayState = state;
   overlayWindow?.webContents.send('overlay:state', state);
+  updateTrayMenu();
 }
 
 function showOverlay(state: OverlayState): void {
@@ -106,15 +217,26 @@ function showOverlay(state: OverlayState): void {
 
   if (state.state === 'done') {
     overlayHideTimer = setTimeout(() => {
-      overlayWindow?.hide();
+      hideOverlay();
     }, 1400);
   }
+
+  if (state.state === 'error') {
+    overlayHideTimer = setTimeout(() => {
+      hideOverlay();
+    }, 5000);
+  }
+}
+
+function hideOverlay(): void {
+  clearTimeout(overlayHideTimer);
+  overlayWindow?.hide();
 }
 
 function registerShortcut(shortcut: string): boolean {
   try {
     shortcutRegistered = globalShortcut.register(shortcut, () => {
-      mainWindow?.webContents.send('recorder:toggle-from-shortcut');
+      sendToggleRecording();
     });
   } catch (error) {
     console.warn(`Unable to register global shortcut: ${shortcut}`, error);
@@ -133,22 +255,20 @@ app.whenReady().then(async () => {
 
   createWindow();
   createOverlayWindow();
+  createTray();
   registerShortcut(currentSettings.shortcut);
 
   app.on('activate', () => {
-    if (!mainWindow) {
-      createWindow();
-    }
+    showMainWindow();
   });
 });
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+app.on('before-quit', () => {
+  isQuitting = true;
 });
 
 app.on('will-quit', () => {
+  clearTimeout(overlayHideTimer);
   globalShortcut.unregisterAll();
 });
 
@@ -164,15 +284,19 @@ ipcMain.handle('clipboard:write-text', (_event, text: string) => {
 ipcMain.on('overlay:update', (_event, state: OverlayState) => {
   if (state.state === 'idle') {
     sendOverlayState(state);
-    overlayWindow?.hide();
+    hideOverlay();
     return;
   }
 
   showOverlay(state);
 });
 
+ipcMain.on('overlay:hide', () => {
+  hideOverlay();
+});
+
 ipcMain.on('overlay:cancel-recording', () => {
-  mainWindow?.webContents.send('recorder:cancel-from-overlay');
+  sendRecorderCommand('recorder:cancel-from-overlay');
 });
 
 ipcMain.handle('settings:get', (): SaveSettingsResult => {

@@ -33,6 +33,19 @@ cancelButton.addEventListener('click', () => {
   window.wisper.cancelFromOverlay();
 });
 
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') {
+    return;
+  }
+
+  if (!cancelButton.disabled) {
+    window.wisper.cancelFromOverlay();
+    return;
+  }
+
+  window.wisper.hideOverlay();
+});
+
 window.wisper.onOverlayState((state) => {
   renderOverlayState(state);
 });

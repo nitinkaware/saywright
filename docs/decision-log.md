@@ -39,3 +39,9 @@ Reason: The app can be local-first without being fully offline. The privacy lang
 Decision: For the early personal prototype, save the OpenAI API key in the local app settings JSON file.
 
 Reason: This makes repeated local testing faster. This is not the final security model; production-ready storage should move the key to macOS Keychain and Windows Credential Manager.
+
+### Keep The Main Window Alive Behind Tray Controls
+
+Decision: Closing the main Wisper window hides it instead of quitting while tray/menu bar mode is active.
+
+Reason: The current recorder runs in the main renderer process. Keeping that window alive allows the global shortcut and tray start/stop action to continue working. The tray menu has an explicit Quit Wisper action for fully closing the app.

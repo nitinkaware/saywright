@@ -14,6 +14,7 @@ Discovery and MVP definition.
 | Technical architecture draft | In progress | Initial Electron/electron-vite prototype structure created and build-checked. Secure key storage remains future MVP work. |
 | Local settings persistence | In progress | API key, models, cleanup prompt, and shortcut can be saved locally. API key storage is plain local JSON for prototype speed. |
 | Floating recording overlay | In progress | Always-on-top overlay added for recording, processing, done, error, timer, and cancel. Needs hands-on recording validation. |
+| Tray/menu bar controls | In progress | Tray menu added with show, start/stop, hide overlay, and quit controls. Close button hides main window so recording can continue from tray/shortcut. |
 | UI flow draft | Not started | Need lightweight sketches or written flows for tray, overlay, and settings. |
 | OpenAI API spike | In progress | Prototype pipeline added; needs live API-key validation with a real recording. |
 | Audio recording spike | In progress | Renderer uses browser `MediaRecorder`; app launches, but microphone recording still needs hands-on validation. |
@@ -26,7 +27,7 @@ Discovery and MVP definition.
 1. Validate saved settings after app restart.
 2. Decide whether shortcut should remain toggle-only or support press-and-hold.
 3. Validate floating overlay behavior during a real recording.
-4. Add tray/menu bar behavior.
+4. Validate tray/menu bar behavior during daily use.
 5. Validate clipboard and future auto-paste behavior.
 
 ## Risks To Track

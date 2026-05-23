@@ -9,6 +9,7 @@ export interface WisperApi {
   processDictation: (input: DictationPipelineInput) => Promise<DictationPipelineResult>;
   writeClipboard: (text: string) => Promise<boolean>;
   updateOverlay: (state: OverlayState) => void;
+  hideOverlay: () => void;
   cancelFromOverlay: () => void;
   onToggleFromShortcut: (callback: () => void) => () => void;
   onCancelFromOverlay: (callback: () => void) => () => void;
@@ -21,6 +22,7 @@ const api: WisperApi = {
   processDictation: (input) => ipcRenderer.invoke('dictation:process', input),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),
+  hideOverlay: () => ipcRenderer.send('overlay:hide'),
   cancelFromOverlay: () => ipcRenderer.send('overlay:cancel-recording'),
   onToggleFromShortcut: (callback) => {
     const listener = (): void => callback();
