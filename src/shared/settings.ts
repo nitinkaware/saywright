@@ -1,13 +1,3 @@
-export const LEGACY_CLEANUP_PROMPTS = [
-  `Clean up the transcript into polished text.
-Preserve the speaker's intent.
-Do not add new information.
-Keep technical words, names, APIs, commands, code identifiers, and product names intact.
-Fix punctuation, casing, grammar, and paragraph breaks.
-Remove filler words only when they do not change meaning.
-Return only the final cleaned text.`
-];
-
 export const DEFAULT_CLEANUP_PROMPT = `You are cleaning up a dictated transcript.
 
 Return only the corrected final text. Do not include explanations, labels, notes, Markdown headings, bold text, code fences, or wrapping backticks.

@@ -1,7 +1,7 @@
 import { app } from 'electron';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { DEFAULT_CLEANUP_PROMPT, DEFAULT_SETTINGS, LEGACY_CLEANUP_PROMPTS, type AppSettings } from '../shared/settings';
+import { DEFAULT_SETTINGS, type AppSettings } from '../shared/settings';
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -32,7 +32,7 @@ export function normalizeSettings(candidate: unknown): AppSettings {
     shortcut: readString(source.shortcut, DEFAULT_SETTINGS.shortcut),
     transcriptionModel: readString(source.transcriptionModel, DEFAULT_SETTINGS.transcriptionModel),
     cleanupModel: readString(source.cleanupModel, DEFAULT_SETTINGS.cleanupModel),
-    cleanupInstructions: readCleanupInstructions(source.cleanupInstructions)
+    cleanupInstructions: readString(source.cleanupInstructions, DEFAULT_SETTINGS.cleanupInstructions)
   };
 }
 
@@ -50,14 +50,4 @@ function readString(value: unknown, fallback: string): string {
 
 function readOptionalString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-function readCleanupInstructions(value: unknown): string {
-  const instructions = readString(value, DEFAULT_SETTINGS.cleanupInstructions);
-
-  if (LEGACY_CLEANUP_PROMPTS.includes(instructions)) {
-    return DEFAULT_CLEANUP_PROMPT;
-  }
-
-  return instructions;
 }
