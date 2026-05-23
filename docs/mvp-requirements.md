@@ -126,6 +126,8 @@ The cleanup model should receive clear instructions:
 - Do not add new information.
 - Keep technical words, names, APIs, commands, code identifiers, and product names intact.
 - Convert clearly spoken code language into the intended code-style text, such as "auth underscore user" to `auth_user`.
+- Resolve obvious speech-to-text homophones and number words when the intended meaning is clear, such as "to activation" to "two activations" in a count-related sentence.
+- Preserve uncertainty when a phrase is genuinely unclear instead of inventing meaning.
 - Fix punctuation, casing, grammar, and paragraph breaks.
 - Remove filler words only when they do not change meaning.
 - Use plain numbered lists when the user's speech clearly introduces points, steps, advantages, or a structured list.

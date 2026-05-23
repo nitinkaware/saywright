@@ -51,3 +51,9 @@ Reason: The current recorder runs in the main renderer process. Keeping that win
 Decision: The default cleanup prompt should return grammar-corrected plain text, preserve technical/code language, avoid Markdown decoration, use numbered lists when the speaker dictates structured points, and add parentheses around natural clarifications or examples.
 
 Reason: The app is mainly for real work messages where raw dictation needs to become readable without losing code terms like `auth_user`, API names, fallback labels, and developer context.
+
+### Resolve Clear Spoken Number And Homophone Errors
+
+Decision: The cleanup prompt should resolve obvious speech-to-text homophones and spoken number errors when the context is clear, such as changing "to activation" to "two activations" in count-related report analysis.
+
+Reason: Dictation often produces grammatically valid but semantically wrong phrases. The app should correct these when context is strong, while preserving uncertainty when meaning is genuinely unclear.
