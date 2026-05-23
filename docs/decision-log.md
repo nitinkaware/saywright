@@ -1,0 +1,41 @@
+# Decision Log
+
+This file records product and technical decisions as they become stable. Keep entries short and dated so future changes have context.
+
+## 2026-05-21
+
+### Use Electron For The Desktop App
+
+Decision: Build the app with Electron.
+
+Reason: The app needs a cross-platform desktop UI, system tray/menu bar behavior, settings screens, clipboard access, and global shortcut support for macOS and Windows.
+
+### Target macOS And Windows First
+
+Decision: Support macOS and Windows in the MVP. Do not support Linux in the MVP.
+
+Reason: The current personal-use need is for MacBook and Windows workflows. Removing Linux keeps recording, packaging, shortcut, and permission work narrower.
+
+### Use OpenAI For Transcription And Cleanup
+
+Decision: Use OpenAI APIs for both audio transcription and LLM-based cleanup in the MVP.
+
+Reason: This gives the fastest path to a high-quality personal dictation flow. A local-only transcription engine can be revisited later.
+
+### Keep Wisper Backend-Free
+
+Decision: Do not require a Wisper-controlled backend in the MVP.
+
+Reason: The user should be able to enter their own OpenAI API key and keep app settings, prompts, and optional history on their own machine.
+
+### Be Explicit About OpenAI Data Flow
+
+Decision: The app should clearly explain that audio and transcript text are sent to OpenAI during transcription and cleanup.
+
+Reason: The app can be local-first without being fully offline. The privacy language should be accurate and not imply that transcription happens entirely on-device.
+
+### Save API Key Plainly During Prototype Only
+
+Decision: For the early personal prototype, save the OpenAI API key in the local app settings JSON file.
+
+Reason: This makes repeated local testing faster. This is not the final security model; production-ready storage should move the key to macOS Keychain and Windows Credential Manager.

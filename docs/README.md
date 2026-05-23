@@ -1,0 +1,18 @@
+# Wisper Documentation
+
+Wisper is a desktop dictation assistant for macOS and Windows. The core workflow is simple: press a shortcut, speak naturally, transcribe the audio with OpenAI, clean up the raw transcript with an LLM, and paste the final text into the active app.
+
+This folder tracks the product direction, MVP requirements, progress, and implementation decisions.
+
+## Documents
+
+- [MVP Requirements](./mvp-requirements.md): initial scope, user workflows, feature requirements, and out-of-scope items.
+- [Technical Spike](./technical-spike.md): first prototype scope for proving the dictation loop.
+- [Progress Tracker](./progress.md): current status, milestones, and open work.
+- [Decision Log](./decision-log.md): technical and product decisions we want to preserve.
+
+## Current Product Goal
+
+Build a personal-use Electron desktop app that makes high-quality dictation available anywhere on the machine, while keeping API keys, settings, prompts, and optional history local to the user's device.
+
+The app will use OpenAI for transcription and text cleanup in the MVP. Audio and text must be sent to OpenAI for those steps, but the app should not require a separate Wisper backend, user account, analytics service, or cloud storage.
