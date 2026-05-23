@@ -63,3 +63,9 @@ Reason: Dictation often produces grammatically valid but semantically wrong phra
 Decision: The cleanup prompt should preserve concise developer wording, quoted fallback labels, domain terms, and abbreviations instead of rewriting them into more formal generic prose.
 
 Reason: Real usage includes terms like Glofox, "Unknown Club", DB, UX, branch ID, and dev safety net. These should be corrected when transcription gets them wrong, not softened or expanded away.
+
+### Use Readable Paragraph Breaks For Long Dictation
+
+Decision: The cleanup prompt should split longer dictated text into natural short paragraphs based on topic shifts, questions, examples, guidance, and new points.
+
+Reason: Five minutes of speech should not become one dense paragraph. The output needs to be easy to scan while staying plain text and avoiding decorative Markdown.
