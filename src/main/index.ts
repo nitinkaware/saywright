@@ -97,7 +97,7 @@ function sendOverlayState(state: OverlayState): void {
 }
 
 function showOverlay(state: OverlayState): void {
-  window.clearTimeout(overlayHideTimer);
+  clearTimeout(overlayHideTimer);
   sendOverlayState(state);
 
   if (!overlayWindow?.isVisible()) {
