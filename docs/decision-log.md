@@ -75,3 +75,9 @@ Reason: Five minutes of speech should not become one dense paragraph. The output
 Decision: Use `gpt-5.5` as the default cleanup model instead of `gpt-4o-mini`.
 
 Reason: The cleanup step needs high-quality technical and professional writing correction more than lowest-cost generation. OpenAI's current model docs describe `gpt-5.5` as suited for coding and professional work, while mini/nano variants are better for lower-cost and lower-latency workloads.
+
+### Separate Short Openers From Message Body
+
+Decision: The cleanup prompt should place short greetings, thanks, and opening phrases on their own line when followed by the actual body text.
+
+Reason: Messages like "Hello there. I am just testing..." read better when the opener is visually separate from the content, especially when dictated in one continuous sentence.

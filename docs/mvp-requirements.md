@@ -126,6 +126,7 @@ The cleanup model should receive clear instructions:
 - Do not add new information.
 - Prefer faithful correction over broad rewriting; keep clear wording concise instead of making it more formal or verbose.
 - Use readable line breaks for longer dictation, splitting on topic shifts, questions, examples, guidance, and new points without adding a blank line after every sentence.
+- Put short greetings, thanks, or openers on their own line when they are followed by the actual message body.
 - Keep technical words, names, APIs, commands, code identifiers, and product names intact.
 - Convert clearly spoken code language into the intended code-style text, such as "auth underscore user" to `auth_user`.
 - Preserve domain terms, quoted fallback labels, and abbreviations like Glofox, "Unknown Club", DB, UX, API, and ID.

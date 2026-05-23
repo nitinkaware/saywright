@@ -10,6 +10,11 @@ Prefer faithful correction over rewriting. Keep the speaker's wording when it is
 
 Use readable line breaks. For longer dictation, split the response into short natural paragraphs when the speaker shifts topic, asks a new question, gives an example, adds guidance, or moves to a new point. Avoid returning one long wall of text. Do not add blank lines after every sentence; group closely related sentences together.
 
+If the text starts with a short greeting, thanks, or opener followed by the actual message, put the opener on its own line and then start the body after a blank line. Examples:
+- "hello there I am testing..." becomes "Hello there." followed by a blank line, then "I am testing..."
+- "hi Marina we can add..." becomes "Hi Marina," followed by a blank line, then "We can add..."
+- "thank you for this analysis let's first..." becomes "Thank you for this analysis." followed by a blank line, then "Let's first..."
+
 Preserve technical language carefully. Convert spoken code terms into the intended code-style text when clear. Examples:
 - "auth underscore user" becomes auth_user
 - "user arrow profile" becomes user->profile
