@@ -69,3 +69,9 @@ Reason: Real usage includes terms like Glofox, "Unknown Club", DB, UX, branch ID
 Decision: The cleanup prompt should split longer dictated text into natural short paragraphs based on topic shifts, questions, examples, guidance, and new points.
 
 Reason: Five minutes of speech should not become one dense paragraph. The output needs to be easy to scan while staying plain text and avoiding decorative Markdown.
+
+### Use GPT-5.5 As The Default Cleanup Model
+
+Decision: Use `gpt-5.5` as the default cleanup model instead of `gpt-4o-mini`.
+
+Reason: The cleanup step needs high-quality technical and professional writing correction more than lowest-cost generation. OpenAI's current model docs describe `gpt-5.5` as suited for coding and professional work, while mini/nano variants are better for lower-cost and lower-latency workloads.

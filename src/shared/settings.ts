@@ -51,7 +51,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: '',
   shortcut: 'CommandOrControl+Shift+Space',
   transcriptionModel: 'whisper-1',
-  cleanupModel: 'gpt-4o-mini',
+  cleanupModel: 'gpt-5.5',
   cleanupInstructions: DEFAULT_CLEANUP_PROMPT
 };
 
