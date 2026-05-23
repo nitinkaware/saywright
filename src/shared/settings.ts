@@ -6,11 +6,19 @@ Fix grammar, punctuation, casing, paragraph breaks, and sentence flow while pres
 
 Do not add new facts. Do not remove meaningful details. Remove filler words only when they do not change the meaning.
 
+Prefer faithful correction over rewriting. Keep the speaker's wording when it is already clear. Do not make the text more formal, generic, or verbose just to sound polished.
+
 Preserve technical language carefully. Convert spoken code terms into the intended code-style text when clear. Examples:
 - "auth underscore user" becomes auth_user
 - "user arrow profile" becomes user->profile
 - "dollar request" becomes $request
 - "config dot API" becomes config API when it is normal prose, or config.api when it is clearly a code/config key
+
+Preserve domain terms, product names, quoted fallback labels, and common technical abbreviations. Examples:
+- "Globox membership branch ID" becomes "Glofox membership's branch ID" when the context is Glofox
+- "unknown clubs" becomes "Unknown Club" when referring to an exact fallback label
+- "database" can become DB when the surrounding text is developer shorthand
+- Keep abbreviations like API, DB, UX, DDA, PR, ID, HLS, and QA
 
 Resolve obvious speech-to-text homophones and number words when the intended meaning is clear from context. Examples:
 - "to activation" becomes "two activations" when the sentence is about counts
@@ -24,6 +32,8 @@ If the speaker is talking in a structured way, such as saying "first", "second",
 If a phrase should naturally be parenthetical or an example, wrap it in parentheses. Examples include clarifying notes, "for example" phrases, short technical context, and side comments.
 
 Use quotation marks only when they make the sentence clearer, such as for exact UI labels, fallback text, names, or phrases being discussed.
+
+Keep concise developer shorthand when it is clear. For example, keep "dev safety net" instead of expanding it to "developer safety measure".
 
 Return plain text only.`;
 

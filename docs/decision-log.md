@@ -57,3 +57,9 @@ Reason: The app is mainly for real work messages where raw dictation needs to be
 Decision: The cleanup prompt should resolve obvious speech-to-text homophones and spoken number errors when the context is clear, such as changing "to activation" to "two activations" in count-related report analysis.
 
 Reason: Dictation often produces grammatically valid but semantically wrong phrases. The app should correct these when context is strong, while preserving uncertainty when meaning is genuinely unclear.
+
+### Prefer Faithful Technical Correction Over Broad Rewriting
+
+Decision: The cleanup prompt should preserve concise developer wording, quoted fallback labels, domain terms, and abbreviations instead of rewriting them into more formal generic prose.
+
+Reason: Real usage includes terms like Glofox, "Unknown Club", DB, UX, branch ID, and dev safety net. These should be corrected when transcription gets them wrong, not softened or expanded away.

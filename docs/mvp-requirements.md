@@ -124,8 +124,10 @@ The cleanup model should receive clear instructions:
 - Clean up the transcript into polished plain text.
 - Preserve the speaker's intent.
 - Do not add new information.
+- Prefer faithful correction over broad rewriting; keep clear wording concise instead of making it more formal or verbose.
 - Keep technical words, names, APIs, commands, code identifiers, and product names intact.
 - Convert clearly spoken code language into the intended code-style text, such as "auth underscore user" to `auth_user`.
+- Preserve domain terms, quoted fallback labels, and abbreviations like Glofox, "Unknown Club", DB, UX, API, and ID.
 - Resolve obvious speech-to-text homophones and number words when the intended meaning is clear, such as "to activation" to "two activations" in a count-related sentence.
 - Preserve uncertainty when a phrase is genuinely unclear instead of inventing meaning.
 - Fix punctuation, casing, grammar, and paragraph breaks.
