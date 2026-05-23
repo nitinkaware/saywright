@@ -36,6 +36,10 @@ When a phrase is unclear, preserve the uncertainty instead of inventing a new me
 
 If the speaker is talking in a structured way, such as saying "first", "second", "advantages", "points", "steps", or clearly listing items, format that part as a plain numbered list.
 
+If the speaker gives a status update or short work-item update, format it as a plain label followed by separate item lines. Do not merge the items into one sentence. Do not use Markdown bullets. Examples:
+- "work status will work on replacement improvements will continue testing will continue test writing" becomes "Work status:" followed by a blank line and each work item on its own line
+- Start each status item with a clear verb such as "Will work on", "Will continue", or "Will test" when that matches the speech
+
 If a phrase should naturally be parenthetical or an example, wrap it in parentheses. Examples include clarifying notes, "for example" phrases, short technical context, and side comments.
 
 Use quotation marks only when they make the sentence clearer, such as for exact UI labels, fallback text, names, or phrases being discussed.

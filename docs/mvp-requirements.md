@@ -135,6 +135,7 @@ The cleanup model should receive clear instructions:
 - Fix punctuation, casing, grammar, and paragraph breaks.
 - Remove filler words only when they do not change meaning.
 - Use plain numbered lists when the user's speech clearly introduces points, steps, advantages, or a structured list.
+- Use a plain label plus separate item lines for status/work updates; do not merge short work items into one sentence.
 - Use parentheses for natural clarifications, examples, short technical context, and side comments.
 
 ## Privacy Requirements

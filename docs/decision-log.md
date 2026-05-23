@@ -87,3 +87,9 @@ Reason: Messages like "Hello there. I am just testing..." read better when the o
 Decision: Keep `Copy only` as the default return behavior and add `Auto-paste` as an opt-in setting for macOS.
 
 Reason: Auto-paste improves the daily dictation loop by inserting cleaned text into the focused app without submitting it, but clipboard-only remains the safer default while the prototype is being validated.
+
+### Format Status Updates As Separate Item Lines
+
+Decision: The cleanup prompt should format short status/work updates as a plain label followed by separate item lines instead of merging all items into one sentence.
+
+Reason: Dictated status updates are usually intended to be scanned quickly. Separate lines preserve the user's intended structure without using Markdown bullets.
