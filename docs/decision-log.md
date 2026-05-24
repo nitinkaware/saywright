@@ -70,11 +70,11 @@ Decision: The cleanup prompt should split longer dictated text into natural shor
 
 Reason: Five minutes of speech should not become one dense paragraph. The output needs to be easy to scan while staying plain text and avoiding decorative Markdown.
 
-### Use GPT-5.5 As The Default Cleanup Model
+### Use GPT-5.4 Mini As The Default Cleanup Model
 
-Decision: Use `gpt-5.5` as the default cleanup model instead of `gpt-4o-mini`.
+Decision: Use `gpt-5.4-mini` as the default cleanup model instead of `gpt-4o-mini` or `gpt-5.5`.
 
-Reason: The cleanup step needs high-quality technical and professional writing correction more than lowest-cost generation. OpenAI's current model docs describe `gpt-5.5` as suited for coding and professional work, while mini/nano variants are better for lower-cost and lower-latency workloads.
+Reason: The cleanup step needs high-quality technical and professional writing correction, but the default should also stay fast and cost-conscious for frequent dictation. OpenAI's current model docs position `gpt-5.4-mini` as a strong mini model for coding and high-volume workloads.
 
 ### Separate Short Openers From Message Body
 
@@ -98,4 +98,10 @@ Reason: Dictated status updates are usually intended to be scanned quickly. Sepa
 
 Decision: Use `electron-builder` to produce unsigned Apple Silicon `.app` and `.dmg` artifacts under `release/`.
 
-Reason: This is enough for personal daily testing without needing Apple Developer signing or notarization. Proper icon, universal builds, Windows installers, and production signing can come later.
+Reason: This is enough for personal daily testing without needing Apple Developer signing or notarization. Universal builds, Windows installers, and production signing can come later.
+
+### Use A Custom Generated App Icon
+
+Decision: Use a project-owned SVG app icon source and generate `build/icon.icns` for macOS packaging.
+
+Reason: The packaged app should no longer use the default Electron icon. Keeping the SVG and generation script in the repo makes future icon tweaks reproducible.

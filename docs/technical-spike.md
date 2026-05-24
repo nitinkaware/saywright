@@ -55,9 +55,9 @@ Can an Electron app reliably record speech, send it to OpenAI for transcription,
 ## Default Models For Spike
 
 - Transcription: `whisper-1`
-- Cleanup: `gpt-5.5`
+- Cleanup: `gpt-5.4-mini`
 
-These are prototype defaults only. The user can edit both in the UI, and final MVP defaults should be revisited before packaging. `gpt-5.5` is currently chosen for cleanup quality on technical/professional writing; a smaller model can be used later if latency or cost becomes more important.
+These are prototype defaults only. The user can edit both in the UI, and final MVP defaults should be revisited before packaging. `gpt-5.4-mini` is currently chosen for a stronger quality/cost balance on technical and professional writing cleanup.
 
 ## Validation Checklist
 

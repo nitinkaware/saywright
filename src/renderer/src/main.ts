@@ -54,7 +54,7 @@ app.innerHTML = `
       </label>
       <label class="field">
         <span>Cleanup model</span>
-        <input id="cleanupModelInput" value="gpt-5.5" />
+        <input id="cleanupModelInput" value="gpt-5.4-mini" />
       </label>
       <label class="field">
         <span>Global shortcut</span>
@@ -227,7 +227,7 @@ async function processRecording(): Promise<void> {
       audioBuffer,
       mimeType: audioBlob.type,
       transcriptionModel: transcriptionModelInput.value.trim() || 'whisper-1',
-      cleanupModel: cleanupModelInput.value.trim() || 'gpt-5.5',
+      cleanupModel: cleanupModelInput.value.trim() || 'gpt-5.4-mini',
       cleanupInstructions: cleanupPromptInput.value.trim() || DEFAULT_CLEANUP_PROMPT
     });
 
