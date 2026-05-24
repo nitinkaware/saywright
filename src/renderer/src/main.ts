@@ -1,5 +1,5 @@
 import './styles.css';
-import { DEFAULT_CLEANUP_PROMPT, type AppSettings } from '../../shared/settings';
+import type { AppSettings } from '../../shared/settings';
 import type { RecorderState } from '../../shared/overlay';
 
 let recorder: MediaRecorder | null = null;
@@ -70,13 +70,9 @@ app.innerHTML = `
     </section>
 
     <section class="panel">
-      <label class="field">
-        <span>Cleanup instructions</span>
-        <textarea id="cleanupPromptInput" rows="7">${DEFAULT_CLEANUP_PROMPT}</textarea>
-      </label>
       <div class="settings-actions">
         <button id="saveSettingsButton" type="button">Save Settings</button>
-        <span id="settingsMessage">API key, models, prompt, shortcut, and return behavior are saved locally.</span>
+        <span id="settingsMessage">API key, models, shortcut, and return behavior are saved locally.</span>
       </div>
     </section>
 
@@ -113,7 +109,6 @@ const transcriptionModelInput = getElement<HTMLInputElement>('transcriptionModel
 const cleanupModelInput = getElement<HTMLInputElement>('cleanupModelInput');
 const shortcutInput = getElement<HTMLInputElement>('shortcutInput');
 const returnBehaviorInput = getElement<HTMLSelectElement>('returnBehaviorInput');
-const cleanupPromptInput = getElement<HTMLTextAreaElement>('cleanupPromptInput');
 const rawOutput = getElement<HTMLTextAreaElement>('rawOutput');
 const cleanedOutput = getElement<HTMLTextAreaElement>('cleanedOutput');
 
@@ -227,8 +222,7 @@ async function processRecording(): Promise<void> {
       audioBuffer,
       mimeType: audioBlob.type,
       transcriptionModel: transcriptionModelInput.value.trim() || 'whisper-1',
-      cleanupModel: cleanupModelInput.value.trim() || 'gpt-5.4-mini',
-      cleanupInstructions: cleanupPromptInput.value.trim() || DEFAULT_CLEANUP_PROMPT
+      cleanupModel: cleanupModelInput.value.trim() || 'gpt-5.4-mini'
     });
 
     rawOutput.value = result.rawText;
@@ -276,7 +270,6 @@ function applySettings(settings: AppSettings): void {
   cleanupModelInput.value = settings.cleanupModel;
   shortcutInput.value = settings.shortcut;
   returnBehaviorInput.value = settings.returnBehavior;
-  cleanupPromptInput.value = settings.cleanupInstructions;
 }
 
 function readSettingsFromForm(): AppSettings {
@@ -285,8 +278,7 @@ function readSettingsFromForm(): AppSettings {
     transcriptionModel: transcriptionModelInput.value.trim(),
     cleanupModel: cleanupModelInput.value.trim(),
     shortcut: shortcutInput.value.trim(),
-    returnBehavior: returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy',
-    cleanupInstructions: cleanupPromptInput.value.trim()
+    returnBehavior: returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy'
   };
 }
 

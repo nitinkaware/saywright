@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import { toFile } from 'openai/uploads';
+import { DEFAULT_CLEANUP_PROMPT } from '../shared/settings';
 
 export interface DictationPipelineInput {
   apiKey?: string;
@@ -7,7 +8,6 @@ export interface DictationPipelineInput {
   mimeType: string;
   transcriptionModel: string;
   cleanupModel: string;
-  cleanupInstructions: string;
 }
 
 export interface DictationPipelineResult {
@@ -44,7 +44,7 @@ export async function runDictationPipeline(input: DictationPipelineInput): Promi
 
   const cleanup = await client.responses.create({
     model: input.cleanupModel,
-    instructions: input.cleanupInstructions,
+    instructions: DEFAULT_CLEANUP_PROMPT,
     input: rawText
   });
 

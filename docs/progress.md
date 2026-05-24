@@ -12,7 +12,7 @@ Discovery and MVP definition.
 | MVP requirements drafted | Done | Initial MVP requirements added in `docs/mvp-requirements.md`. |
 | Technical spike definition | Done | Dictation loop spike added in `docs/technical-spike.md`. |
 | Technical architecture draft | In progress | Initial Electron/electron-vite prototype structure created and build-checked. Secure key storage remains future MVP work. |
-| Local settings persistence | In progress | API key, models, cleanup prompt, shortcut, and return behavior can be saved locally. API key storage is plain local JSON for prototype speed. |
+| Local settings persistence | In progress | API key, models, shortcut, and return behavior can be saved locally. Cleanup instructions are internal app behavior rather than a user-facing setting. API key storage is plain local JSON for prototype speed. |
 | Floating recording overlay | In progress | Always-on-top overlay added for recording, processing, done, error, timer, and cancel. Needs hands-on recording validation. |
 | Tray/menu bar controls | In progress | Tray menu added with show, start/stop, hide overlay, and quit controls. Close button hides main window so recording can continue from tray/shortcut. |
 | UI flow draft | Not started | Need lightweight sketches or written flows for tray, overlay, and settings. |

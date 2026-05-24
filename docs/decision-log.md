@@ -105,3 +105,9 @@ Reason: This is enough for personal daily testing without needing Apple Develope
 Decision: Use a project-owned SVG app icon source and generate `build/icon.icns` for macOS packaging.
 
 Reason: The packaged app should no longer use the default Electron icon. Keeping the SVG and generation script in the repo makes future icon tweaks reproducible.
+
+### Keep Cleanup Instructions Internal
+
+Decision: The cleanup instructions are internal app behavior and should not be shown or edited in the MVP settings screen.
+
+Reason: The cleanup prompt is part of Wisper's product quality. End users should configure practical settings like API key, models, shortcut, and return behavior without seeing the full prompt recipe.

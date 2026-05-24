@@ -53,7 +53,6 @@ export interface AppSettings {
   shortcut: string;
   transcriptionModel: string;
   cleanupModel: string;
-  cleanupInstructions: string;
   returnBehavior: ReturnBehavior;
 }
 
@@ -70,7 +69,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   shortcut: 'CommandOrControl+Shift+Space',
   transcriptionModel: 'whisper-1',
   cleanupModel: 'gpt-5.4-mini',
-  cleanupInstructions: DEFAULT_CLEANUP_PROMPT,
   returnBehavior: 'copy'
 };
 

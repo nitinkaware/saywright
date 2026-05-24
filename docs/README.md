@@ -13,6 +13,6 @@ This folder tracks the product direction, MVP requirements, progress, and implem
 
 ## Current Product Goal
 
-Build a personal-use Electron desktop app that makes high-quality dictation available anywhere on the machine, while keeping API keys, settings, prompts, and optional history local to the user's device.
+Build a personal-use Electron desktop app that makes high-quality dictation available anywhere on the machine, while keeping API keys, user settings, internal cleanup behavior, and optional history local to the user's device.
 
 The app will use OpenAI for transcription and text cleanup in the MVP. Audio and text must be sent to OpenAI for those steps, but the app should not require a separate Wisper backend, user account, analytics service, or cloud storage.

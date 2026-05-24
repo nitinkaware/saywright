@@ -32,7 +32,6 @@ export function normalizeSettings(candidate: unknown): AppSettings {
     shortcut: readString(source.shortcut, DEFAULT_SETTINGS.shortcut),
     transcriptionModel: readString(source.transcriptionModel, DEFAULT_SETTINGS.transcriptionModel),
     cleanupModel: readString(source.cleanupModel, DEFAULT_SETTINGS.cleanupModel),
-    cleanupInstructions: readString(source.cleanupInstructions, DEFAULT_SETTINGS.cleanupInstructions),
     returnBehavior: readReturnBehavior(source.returnBehavior)
   };
 }

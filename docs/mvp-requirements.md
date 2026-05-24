@@ -85,7 +85,6 @@ The initial user is a developer or knowledge worker who writes many messages, no
 - Recording timer.
 - Cancel current recording.
 - Model selection for transcription and cleanup.
-- Local-only prompt preset storage.
 - Minimal local history with an option to disable it.
 
 ### Nice To Have After MVP
@@ -99,6 +98,7 @@ The initial user is a developer or knowledge worker who writes many messages, no
 - Streaming transcription.
 - Local transcription option.
 - Auto-update and signed installers.
+- Custom cleanup modes or prompt presets, if we decide they should be exposed later.
 
 ## Settings
 
@@ -113,9 +113,10 @@ The MVP settings screen should include:
   - Auto-paste into active app.
   - Preview then copy/paste.
 - Enable or disable local history.
-- Default cleanup mode.
 
-## Default Cleanup Prompt Direction
+## Internal Cleanup Prompt Direction
+
+The default cleanup instructions are product behavior and should not be exposed as editable end-user settings in the MVP.
 
 The cleanup model should receive clear instructions:
 
