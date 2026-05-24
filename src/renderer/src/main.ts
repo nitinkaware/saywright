@@ -1,7 +1,9 @@
 import './styles.css';
 import type { DictationHistoryEntry } from '../../shared/history';
-import type { AppSettings } from '../../shared/settings';
+import { DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT, clampHistoryLimit, type AppSettings } from '../../shared/settings';
 import type { RecorderState } from '../../shared/overlay';
+
+const EMPTY_CLEANED_TEXT = 'Cleaned text appears here after processing.';
 
 let recorder: MediaRecorder | null = null;
 let chunks: BlobPart[] = [];
@@ -10,6 +12,7 @@ let timerHandle: number | undefined;
 let state: RecorderState = 'idle';
 let shouldProcessRecording = false;
 let activeMimeType = '';
+let currentHistoryLimit = DEFAULT_HISTORY_LIMIT;
 
 const app = document.querySelector<HTMLDivElement>('#app');
 
@@ -70,8 +73,8 @@ app.innerHTML = `
       </label>
       <label class="field">
         <span>History entries to keep</span>
-        <input id="historyLimitInput" type="number" min="1" max="300" step="1" value="50" />
-        <small>Stores cleaned text only. Maximum 300 entries.</small>
+        <input id="historyLimitInput" type="number" min="1" max="${MAX_HISTORY_LIMIT}" step="1" value="${DEFAULT_HISTORY_LIMIT}" />
+        <small>Stores cleaned text only. Maximum ${MAX_HISTORY_LIMIT} entries.</small>
       </label>
     </section>
 
@@ -88,7 +91,7 @@ app.innerHTML = `
           <h2>Cleaned text</h2>
           <button id="copyButton" type="button" disabled>Copy</button>
         </div>
-        <div id="cleanedOutput" class="cleaned-output" aria-live="polite">Cleaned text appears here after processing.</div>
+        <div id="cleanedOutput" class="cleaned-output" aria-live="polite">${EMPTY_CLEANED_TEXT}</div>
       </article>
       <article class="panel">
         <div class="panel-heading">
@@ -150,11 +153,9 @@ window.wisper.onCancelFromOverlay(() => {
 window.wisper.onSettingsChanged((settings) => {
   applySettings(settings);
   settingsMessage.textContent = 'Settings updated from tray.';
-  void loadHistory();
 });
 
 void loadSettings();
-void loadHistory();
 
 async function toggleRecording(): Promise<void> {
   if (state === 'recording') {
@@ -238,6 +239,7 @@ async function processRecording(): Promise<void> {
 
     cleanedOutput.textContent = result.cleanedText;
     const delivery = await window.wisper.deliverText(result.cleanedText, returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy');
+    await window.wisper.recordHistory(result.cleanedText, delivery);
     await loadHistory();
     setState('done', delivery.message);
   } catch (error) {
@@ -259,6 +261,7 @@ async function loadSettings(): Promise<void> {
 }
 
 async function saveCurrentSettings(): Promise<void> {
+  const previousHistoryLimit = currentHistoryLimit;
   saveSettingsButton.disabled = true;
   settingsMessage.textContent = 'Saving settings...';
 
@@ -269,7 +272,10 @@ async function saveCurrentSettings(): Promise<void> {
       ? `Shortcut: ${result.settings.shortcut}`
       : `Shortcut unavailable: ${result.settings.shortcut}`;
     settingsMessage.textContent = 'Settings saved locally.';
-    await loadHistory();
+
+    if (result.settings.historyLimit !== previousHistoryLimit) {
+      await loadHistory();
+    }
   } catch (error) {
     settingsMessage.textContent = error instanceof Error ? error.message : 'Unable to save settings.';
   } finally {
@@ -284,6 +290,7 @@ function applySettings(settings: AppSettings): void {
   shortcutInput.value = settings.shortcut;
   returnBehaviorInput.value = settings.returnBehavior;
   historyLimitInput.value = String(settings.historyLimit);
+  currentHistoryLimit = settings.historyLimit;
 }
 
 function readSettingsFromForm(): AppSettings {
@@ -293,14 +300,14 @@ function readSettingsFromForm(): AppSettings {
     cleanupModel: cleanupModelInput.value.trim(),
     shortcut: shortcutInput.value.trim(),
     returnBehavior: returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy',
-    historyLimit: readHistoryLimitFromForm()
+    historyLimit: clampHistoryLimit(historyLimitInput.value)
   };
 }
 
 async function copyCleanedText(): Promise<void> {
   const cleanedText = cleanedOutput.textContent?.trim() ?? '';
 
-  if (!cleanedText || cleanedText === 'Cleaned text appears here after processing.') {
+  if (!cleanedText || cleanedText === EMPTY_CLEANED_TEXT) {
     return;
   }
 
@@ -383,16 +390,6 @@ function formatHistoryDate(value: string): string {
   }).format(date);
 }
 
-function readHistoryLimitFromForm(): number {
-  const value = Number(historyLimitInput.value);
-
-  if (!Number.isFinite(value)) {
-    return 50;
-  }
-
-  return Math.min(Math.max(Math.trunc(value), 1), 300);
-}
-
 function preferredMimeType(): string {
   const options = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
   return options.find((type) => MediaRecorder.isTypeSupported(type)) ?? '';
@@ -407,7 +404,7 @@ function setState(nextState: RecorderState, nextMessage: string): void {
   recordButton.disabled = nextState === 'processing';
   cancelButton.disabled = nextState !== 'recording';
   const cleanedText = cleanedOutput.textContent?.trim() ?? '';
-  copyButton.disabled = !cleanedText || cleanedText === 'Cleaned text appears here after processing.';
+  copyButton.disabled = !cleanedText || cleanedText === EMPTY_CLEANED_TEXT;
 
   if (nextState !== 'recording') {
     window.clearInterval(timerHandle);

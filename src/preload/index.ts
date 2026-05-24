@@ -9,6 +9,7 @@ export interface WisperApi {
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
   processDictation: (input: DictationPipelineInput) => Promise<DictationPipelineResult>;
   getHistory: () => Promise<DictationHistoryEntry[]>;
+  recordHistory: (text: string, delivery: DeliveryResult) => Promise<boolean>;
   writeClipboard: (text: string) => Promise<boolean>;
   deliverText: (text: string, behavior: ReturnBehavior) => Promise<DeliveryResult>;
   updateOverlay: (state: OverlayState) => void;
@@ -25,6 +26,7 @@ const api: WisperApi = {
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   processDictation: (input) => ipcRenderer.invoke('dictation:process', input),
   getHistory: () => ipcRenderer.invoke('history:list'),
+  recordHistory: (text, delivery) => ipcRenderer.invoke('dictation:record-history', text, delivery),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
   deliverText: (text, behavior) => ipcRenderer.invoke('text:deliver', text, behavior),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),

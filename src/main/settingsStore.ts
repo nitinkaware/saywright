@@ -1,7 +1,7 @@
 import { app } from 'electron';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { DEFAULT_SETTINGS, type AppSettings } from '../shared/settings';
+import { DEFAULT_SETTINGS, clampHistoryLimit, type AppSettings } from '../shared/settings';
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -33,7 +33,7 @@ export function normalizeSettings(candidate: unknown): AppSettings {
     transcriptionModel: readString(source.transcriptionModel, DEFAULT_SETTINGS.transcriptionModel),
     cleanupModel: readString(source.cleanupModel, DEFAULT_SETTINGS.cleanupModel),
     returnBehavior: readReturnBehavior(source.returnBehavior),
-    historyLimit: readHistoryLimit(source.historyLimit)
+    historyLimit: clampHistoryLimit(source.historyLimit)
   };
 }
 
@@ -55,14 +55,4 @@ function readOptionalString(value: unknown): string {
 
 function readReturnBehavior(value: unknown): AppSettings['returnBehavior'] {
   return value === 'autoPaste' ? 'autoPaste' : DEFAULT_SETTINGS.returnBehavior;
-}
-
-function readHistoryLimit(value: unknown): number {
-  const numericValue = typeof value === 'number' ? value : Number(value);
-
-  if (!Number.isFinite(numericValue)) {
-    return DEFAULT_SETTINGS.historyLimit;
-  }
-
-  return Math.min(Math.max(Math.trunc(numericValue), 1), 300);
 }
