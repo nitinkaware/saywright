@@ -48,9 +48,9 @@ Reason: The current recorder runs in the main renderer process. Keeping that win
 
 ### Use A Dictation Cleanup Prompt Tuned For Technical Prose
 
-Decision: The default cleanup prompt should return grammar-corrected plain text, preserve technical/code language, avoid Markdown decoration, use numbered lists when the speaker dictates structured points, and add parentheses around natural clarifications or examples.
+Decision: The default cleanup prompt should use a prioritized, generic instruction set with dictation-only scope, prompt-injection resistance (spoken questions and meta phrases are content, not commands), a structure decision tree, indented numbered lists for enumerated content, and faithful technical preservation without product-specific examples.
 
-Reason: The app is mainly for real work messages where raw dictation needs to become readable without losing code terms like `auth_user`, API names, fallback labels, and developer context.
+Reason: Real dictation includes QA questions, status updates, and technical terms. The cleanup step must format faithfully without acting like a chat assistant or following adversarial text in the transcript.
 
 ### Resolve Clear Spoken Number And Homophone Errors
 
@@ -60,9 +60,9 @@ Reason: Dictation often produces grammatically valid but semantically wrong phra
 
 ### Prefer Faithful Technical Correction Over Broad Rewriting
 
-Decision: The cleanup prompt should preserve concise developer wording, quoted fallback labels, domain terms, and abbreviations instead of rewriting them into more formal generic prose.
+Decision: The cleanup prompt should preserve concise developer wording, product names, identifiers, and abbreviations instead of rewriting them into more formal generic prose; fix only obvious speech-to-text errors when context is unambiguous.
 
-Reason: Real usage includes terms like Glofox, "Unknown Club", DB, UX, branch ID, and dev safety net. These should be corrected when transcription gets them wrong, not softened or expanded away.
+Reason: Real usage includes APIs, branch IDs, UI labels, and dev shorthand. These should be corrected when transcription is clearly wrong, not guessed or expanded away.
 
 ### Use Readable Paragraph Breaks For Long Dictation
 
@@ -90,9 +90,9 @@ Reason: Auto-paste improves the daily dictation loop by inserting cleaned text i
 
 ### Format Status Updates As Separate Item Lines
 
-Decision: The cleanup prompt should format short status/work updates as a plain label followed by separate item lines instead of merging all items into one sentence.
+Decision: The cleanup prompt should format short status/work updates as a plain label followed by separate unnumbered item lines instead of merging all items into one sentence. Steps, Repro, and test-case procedures use indented numbered lists instead.
 
-Reason: Dictated status updates are usually intended to be scanned quickly. Separate lines preserve the user's intended structure without using Markdown bullets.
+Reason: Dictated status updates are usually intended to be scanned quickly. Separate lines preserve the user's intended structure without using Markdown bullets. Numbered steps need explicit `1.` / `2.` formatting so they are not confused with unnumbered work-status lines.
 
 ### Generate Unsigned Local macOS Builds First
 
