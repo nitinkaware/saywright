@@ -19,9 +19,13 @@ const MIGRATIONS = [
           pasted INTEGER NOT NULL DEFAULT 0
         ) STRICT;
 
-        CREATE INDEX IF NOT EXISTS idx_dictation_history_created_at
-          ON dictation_history(created_at DESC);
       `);
+    }
+  },
+  {
+    id: '002_drop_unused_history_created_at_index',
+    up: (database: DatabaseSync): void => {
+      database.exec('DROP INDEX IF EXISTS idx_dictation_history_created_at;');
     }
   }
 ];
@@ -138,15 +142,15 @@ function databasePath(): string {
 }
 
 function readHistoryEntry(row: unknown): DictationHistoryEntry {
-  const record = isRecord(row) ? row : {};
+  const record = requireRecord(row);
   const returnBehavior = record.return_behavior === 'autoPaste' ? 'autoPaste' : 'copy';
 
   return {
-    id: readNumberColumn(record, 'id'),
-    cleanedText: readStringColumn(record, 'cleaned_text'),
-    createdAt: readStringColumn(record, 'created_at'),
+    id: requireNumberColumn(record, 'id'),
+    cleanedText: requireStringColumn(record, 'cleaned_text'),
+    createdAt: requireStringColumn(record, 'created_at'),
     returnBehavior,
-    pasted: readNumberColumn(record, 'pasted') === 1
+    pasted: requireNumberColumn(record, 'pasted') === 1
   };
 }
 
@@ -158,12 +162,28 @@ function readStringColumn(row: unknown, column: string): string {
   return '';
 }
 
-function readNumberColumn(row: unknown, column: string): number {
-  if (isRecord(row) && typeof row[column] === 'number') {
+function requireRecord(row: unknown): Record<string, unknown> {
+  if (isRecord(row)) {
+    return row;
+  }
+
+  throw new Error('History row is not an object.');
+}
+
+function requireStringColumn(row: Record<string, unknown>, column: string): string {
+  if (typeof row[column] === 'string') {
     return row[column];
   }
 
-  return 0;
+  throw new Error(`History row is missing string column "${column}".`);
+}
+
+function requireNumberColumn(row: Record<string, unknown>, column: string): number {
+  if (typeof row[column] === 'number') {
+    return row[column];
+  }
+
+  throw new Error(`History row is missing numeric column "${column}".`);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

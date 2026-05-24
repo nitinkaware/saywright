@@ -1,4 +1,4 @@
-import type { ReturnBehavior } from './settings';
+import type { DeliveryResult, ReturnBehavior } from './settings';
 
 export interface DictationHistoryEntry {
   id: number;
@@ -6,4 +6,9 @@ export interface DictationHistoryEntry {
   createdAt: string;
   returnBehavior: ReturnBehavior;
   pasted: boolean;
+}
+
+export interface DictationCompletionResult {
+  delivery: DeliveryResult;
+  history: DictationHistoryEntry[];
 }

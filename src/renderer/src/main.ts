@@ -1,5 +1,5 @@
 import './styles.css';
-import type { DictationHistoryEntry } from '../../shared/history';
+import { HistoryPanel } from './historyPanel';
 import { DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT, clampHistoryLimit, type AppSettings } from '../../shared/settings';
 import type { RecorderState } from '../../shared/overlay';
 
@@ -123,6 +123,9 @@ const returnBehaviorInput = getElement<HTMLSelectElement>('returnBehaviorInput')
 const historyLimitInput = getElement<HTMLInputElement>('historyLimitInput');
 const cleanedOutput = getElement<HTMLDivElement>('cleanedOutput');
 const historyList = getElement<HTMLDivElement>('historyList');
+const historyPanel = new HistoryPanel(historyList, (text) => {
+  void copyHistoryText(text);
+});
 
 recordButton.addEventListener('click', () => {
   void toggleRecording();
@@ -238,10 +241,9 @@ async function processRecording(): Promise<void> {
     });
 
     cleanedOutput.textContent = result.cleanedText;
-    const delivery = await window.wisper.deliverText(result.cleanedText, returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy');
-    await window.wisper.recordHistory(result.cleanedText, delivery);
-    await loadHistory();
-    setState('done', delivery.message);
+    const completion = await window.wisper.completeDictation(result.cleanedText, returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy');
+    historyPanel.render(completion.history);
+    setState('done', completion.delivery.message);
   } catch (error) {
     setError(error);
   }
@@ -317,77 +319,16 @@ async function copyCleanedText(): Promise<void> {
 
 async function loadHistory(): Promise<void> {
   try {
-    renderHistory(await window.wisper.getHistory());
+    historyPanel.render(await window.wisper.getHistory());
   } catch (error) {
     console.error(error);
-    historyList.replaceChildren(historyEmpty('Unable to load recent entries.'));
+    historyPanel.renderError();
   }
-}
-
-function renderHistory(entries: DictationHistoryEntry[]): void {
-  if (!entries.length) {
-    historyList.replaceChildren(historyEmpty('No saved entries yet.'));
-    return;
-  }
-
-  const fragment = document.createDocumentFragment();
-
-  for (const entry of entries) {
-    const item = document.createElement('article');
-    item.className = 'history-item';
-
-    const header = document.createElement('div');
-    header.className = 'history-item-header';
-
-    const date = document.createElement('time');
-    date.dateTime = entry.createdAt;
-    date.textContent = formatHistoryDate(entry.createdAt);
-
-    const copyButton = document.createElement('button');
-    copyButton.type = 'button';
-    copyButton.textContent = 'Copy';
-    copyButton.addEventListener('click', () => {
-      void copyHistoryText(entry.cleanedText);
-    });
-
-    const text = document.createElement('p');
-    text.className = 'history-text';
-    text.textContent = entry.cleanedText;
-
-    header.append(date, copyButton);
-    item.append(header, text);
-    fragment.append(item);
-  }
-
-  historyList.replaceChildren(fragment);
-}
-
-function historyEmpty(text: string): HTMLParagraphElement {
-  const element = document.createElement('p');
-  element.className = 'history-empty';
-  element.textContent = text;
-
-  return element;
 }
 
 async function copyHistoryText(text: string): Promise<void> {
   await window.wisper.writeClipboard(text);
   message.textContent = 'History entry copied.';
-}
-
-function formatHistoryDate(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit'
-  }).format(date);
 }
 
 function preferredMimeType(): string {

@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 import { toFile } from 'openai/uploads';
-import { DEFAULT_CLEANUP_PROMPT } from '../shared/settings';
+import { DEFAULT_CLEANUP_PROMPT } from './cleanupPrompt';
 
 export interface DictationPipelineInput {
   apiKey?: string;

@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { DictationPipelineInput, DictationPipelineResult } from '../main/openaiPipeline';
-import type { DictationHistoryEntry } from '../shared/history';
+import type { DictationCompletionResult, DictationHistoryEntry } from '../shared/history';
 import type { AppSettings, DeliveryResult, ReturnBehavior, SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
 
@@ -8,8 +8,8 @@ export interface WisperApi {
   getSettings: () => Promise<SaveSettingsResult>;
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
   processDictation: (input: DictationPipelineInput) => Promise<DictationPipelineResult>;
+  completeDictation: (text: string, behavior: ReturnBehavior) => Promise<DictationCompletionResult>;
   getHistory: () => Promise<DictationHistoryEntry[]>;
-  recordHistory: (text: string, delivery: DeliveryResult) => Promise<boolean>;
   writeClipboard: (text: string) => Promise<boolean>;
   deliverText: (text: string, behavior: ReturnBehavior) => Promise<DeliveryResult>;
   updateOverlay: (state: OverlayState) => void;
@@ -25,8 +25,8 @@ const api: WisperApi = {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   processDictation: (input) => ipcRenderer.invoke('dictation:process', input),
+  completeDictation: (text, behavior) => ipcRenderer.invoke('dictation:complete', text, behavior),
   getHistory: () => ipcRenderer.invoke('history:list'),
-  recordHistory: (text, delivery) => ipcRenderer.invoke('dictation:record-history', text, delivery),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
   deliverText: (text, behavior) => ipcRenderer.invoke('text:deliver', text, behavior),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),

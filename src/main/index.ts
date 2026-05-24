@@ -5,7 +5,7 @@ import { addHistoryEntry, closeHistoryStore, initializeHistoryStore, listHistory
 import { runDictationPipeline, type DictationPipelineInput } from './openaiPipeline';
 import { loadSettings, normalizeSettings, saveSettings } from './settingsStore';
 import { createTrayIcon } from './trayIcon';
-import type { DictationHistoryEntry } from '../shared/history';
+import type { DictationCompletionResult, DictationHistoryEntry } from '../shared/history';
 import { DEFAULT_SETTINGS, type AppSettings, type DeliveryResult, type ReturnBehavior, type SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
 
@@ -288,7 +288,9 @@ ipcMain.handle('text:deliver', async (_event, text: string, behavior: ReturnBeha
   return deliverCleanedText(text, behavior);
 });
 
-ipcMain.handle('dictation:record-history', (_event, text: string, delivery: DeliveryResult): boolean => {
+ipcMain.handle('dictation:complete', async (_event, text: string, behavior: ReturnBehavior): Promise<DictationCompletionResult> => {
+  const delivery = await deliverCleanedText(text, behavior);
+
   try {
     addHistoryEntry({
       cleanedText: text,
@@ -296,21 +298,28 @@ ipcMain.handle('dictation:record-history', (_event, text: string, delivery: Deli
       pasted: delivery.pasted,
       historyLimit: currentSettings.historyLimit
     });
-    return true;
   } catch (error) {
     console.warn('Unable to save dictation history.', error);
-    return false;
   }
+
+  return {
+    delivery,
+    history: safeListHistory()
+  };
 });
 
 ipcMain.handle('history:list', (): DictationHistoryEntry[] => {
+  return safeListHistory();
+});
+
+function safeListHistory(): DictationHistoryEntry[] {
   try {
     return listHistory(currentSettings.historyLimit);
   } catch (error) {
     console.warn('Unable to load dictation history.', error);
     return [];
   }
-});
+}
 
 ipcMain.on('overlay:update', (_event, state: OverlayState) => {
   if (state.state === 'idle') {
