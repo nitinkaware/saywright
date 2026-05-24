@@ -85,7 +85,7 @@ The initial user is a developer or knowledge worker who writes many messages, no
 - Recording timer.
 - Cancel current recording.
 - Model selection for transcription and cleanup.
-- Minimal local history with an option to disable it.
+- Minimal local history for cleaned text.
 
 ### Nice To Have After MVP
 
@@ -112,7 +112,7 @@ The MVP settings screen should include:
   - Copy to clipboard.
   - Auto-paste into active app.
   - Preview then copy/paste.
-- Enable or disable local history.
+- History entries to keep, defaulting to 50 with a hard cap of 300.
 
 ## Internal Cleanup Prompt Direction
 
@@ -145,8 +145,8 @@ The cleanup model should receive clear instructions:
 - No Wisper backend is required.
 - API key is stored locally.
 - Settings are stored locally.
-- Prompt presets are stored locally.
-- Local history, if enabled, is stored locally.
+- Cleanup instructions are internal app behavior rather than an exposed prompt preset.
+- Local history stores cleaned text only, not raw transcripts.
 - Audio and transcript data are sent to OpenAI because transcription and cleanup require OpenAI API calls in the MVP.
 - The app should communicate this clearly in onboarding or settings.
 

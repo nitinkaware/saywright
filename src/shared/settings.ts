@@ -54,6 +54,7 @@ export interface AppSettings {
   transcriptionModel: string;
   cleanupModel: string;
   returnBehavior: ReturnBehavior;
+  historyLimit: number;
 }
 
 export type ReturnBehavior = 'copy' | 'autoPaste';
@@ -69,7 +70,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   shortcut: 'CommandOrControl+Shift+Space',
   transcriptionModel: 'whisper-1',
   cleanupModel: 'gpt-5.4-mini',
-  returnBehavior: 'copy'
+  returnBehavior: 'copy',
+  historyLimit: 50
 };
 
 export interface SaveSettingsResult {

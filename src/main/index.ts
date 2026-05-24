@@ -2,8 +2,10 @@ import { BrowserWindow, Menu, Tray, app, clipboard, globalShortcut, ipcMain, nat
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { addHistoryEntry, closeHistoryStore, initializeHistoryStore, listHistory, pruneHistory } from './historyStore';
 import { runDictationPipeline, type DictationPipelineInput } from './openaiPipeline';
 import { loadSettings, normalizeSettings, saveSettings } from './settingsStore';
+import type { DictationHistoryEntry } from '../shared/history';
 import { DEFAULT_SETTINGS, type AppSettings, type DeliveryResult, type ReturnBehavior, type SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
 
@@ -352,6 +354,13 @@ function registerShortcut(shortcut: string): boolean {
 app.whenReady().then(async () => {
   currentSettings = await loadSettings();
 
+  try {
+    await initializeHistoryStore();
+    pruneHistory(currentSettings.historyLimit);
+  } catch (error) {
+    console.warn('History database is not available.', error);
+  }
+
   createWindow();
   createOverlayWindow();
   createTray();
@@ -368,6 +377,7 @@ app.on('before-quit', () => {
 
 app.on('will-quit', () => {
   clearTimeout(overlayHideTimer);
+  closeHistoryStore();
   globalShortcut.unregisterAll();
 });
 
@@ -383,41 +393,63 @@ ipcMain.handle('clipboard:write-text', (_event, text: string) => {
 ipcMain.handle('text:deliver', async (_event, text: string, behavior: ReturnBehavior): Promise<DeliveryResult> => {
   clipboard.writeText(text);
 
+  let delivery: DeliveryResult;
+
   if (behavior !== 'autoPaste') {
-    return {
+    delivery = {
       behavior: 'copy',
       pasted: false,
       message: 'Cleaned text copied to clipboard.'
     };
-  }
-
-  if (process.platform !== 'darwin') {
-    return {
+  } else if (process.platform !== 'darwin') {
+    delivery = {
       behavior,
       pasted: false,
       message: 'Auto-paste is currently macOS-only in this prototype. Text copied instead.'
     };
+  } else {
+    try {
+      await sleep(80);
+      await execFileAsync('osascript', [
+        '-e',
+        'tell application "System Events" to keystroke "v" using command down'
+      ]);
+
+      delivery = {
+        behavior,
+        pasted: true,
+        message: 'Cleaned text pasted into active app.'
+      };
+    } catch (error) {
+      console.warn('Auto-paste failed.', error);
+      delivery = {
+        behavior,
+        pasted: false,
+        message: 'Paste failed. Text copied to clipboard.'
+      };
+    }
   }
 
   try {
-    await sleep(80);
-    await execFileAsync('osascript', [
-      '-e',
-      'tell application "System Events" to keystroke "v" using command down'
-    ]);
-
-    return {
-      behavior,
-      pasted: true,
-      message: 'Cleaned text pasted into active app.'
-    };
+    addHistoryEntry({
+      cleanedText: text,
+      returnBehavior: delivery.behavior,
+      pasted: delivery.pasted,
+      historyLimit: currentSettings.historyLimit
+    });
   } catch (error) {
-    console.warn('Auto-paste failed.', error);
-    return {
-      behavior,
-      pasted: false,
-      message: 'Paste failed. Text copied to clipboard.'
-    };
+    console.warn('Unable to save dictation history.', error);
+  }
+
+  return delivery;
+});
+
+ipcMain.handle('history:list', (): DictationHistoryEntry[] => {
+  try {
+    return listHistory(currentSettings.historyLimit);
+  } catch (error) {
+    console.warn('Unable to load dictation history.', error);
+    return [];
   }
 });
 
@@ -460,6 +492,13 @@ ipcMain.handle('settings:save', async (_event, candidate: unknown): Promise<Save
   }
 
   currentSettings = await saveSettings(nextSettings);
+
+  try {
+    pruneHistory(currentSettings.historyLimit);
+  } catch (error) {
+    console.warn('Unable to prune dictation history.', error);
+  }
+
   updateTrayMenu();
 
   return {

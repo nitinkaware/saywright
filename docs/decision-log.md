@@ -111,3 +111,9 @@ Reason: The packaged app should no longer use the default Electron icon. Keeping
 Decision: The cleanup instructions are internal app behavior and should not be shown or edited in the MVP settings screen.
 
 Reason: The cleanup prompt is part of Wisper's product quality. End users should configure practical settings like API key, models, shortcut, and return behavior without seeing the full prompt recipe.
+
+### Use SQLite For Cleaned-Text History
+
+Decision: Store local history in `wisper.db` using Electron's bundled `node:sqlite`, with code-based startup migrations and a default retention limit of 50 entries capped at 300.
+
+Reason: SQLite gives Wisper a durable local history without introducing a Wisper backend or a native SQLite npm dependency. Storing only cleaned text keeps the history useful while avoiding persistence of raw transcripts.

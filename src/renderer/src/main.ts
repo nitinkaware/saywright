@@ -1,4 +1,5 @@
 import './styles.css';
+import type { DictationHistoryEntry } from '../../shared/history';
 import type { AppSettings } from '../../shared/settings';
 import type { RecorderState } from '../../shared/overlay';
 
@@ -67,28 +68,35 @@ app.innerHTML = `
           <option value="autoPaste">Auto-paste</option>
         </select>
       </label>
+      <label class="field">
+        <span>History entries to keep</span>
+        <input id="historyLimitInput" type="number" min="1" max="300" step="1" value="50" />
+        <small>Stores cleaned text only. Maximum 300 entries.</small>
+      </label>
     </section>
 
     <section class="panel">
       <div class="settings-actions">
         <button id="saveSettingsButton" type="button">Save Settings</button>
-        <span id="settingsMessage">API key, models, shortcut, and return behavior are saved locally.</span>
+        <span id="settingsMessage">API key, models, shortcut, return behavior, and history limit are saved locally.</span>
       </div>
     </section>
 
     <section class="results">
       <article class="panel">
         <div class="panel-heading">
-          <h2>Raw transcript</h2>
-        </div>
-        <textarea id="rawOutput" rows="9" readonly placeholder="Raw OpenAI transcription appears here."></textarea>
-      </article>
-      <article class="panel">
-        <div class="panel-heading">
           <h2>Cleaned text</h2>
           <button id="copyButton" type="button" disabled>Copy</button>
         </div>
-        <textarea id="cleanedOutput" rows="9" readonly placeholder="Cleaned text appears here after processing."></textarea>
+        <div id="cleanedOutput" class="cleaned-output" aria-live="polite">Cleaned text appears here after processing.</div>
+      </article>
+      <article class="panel">
+        <div class="panel-heading">
+          <h2>Recent</h2>
+        </div>
+        <div id="historyList" class="history-list">
+          <p class="history-empty">No saved entries yet.</p>
+        </div>
       </article>
     </section>
   </main>
@@ -109,8 +117,9 @@ const transcriptionModelInput = getElement<HTMLInputElement>('transcriptionModel
 const cleanupModelInput = getElement<HTMLInputElement>('cleanupModelInput');
 const shortcutInput = getElement<HTMLInputElement>('shortcutInput');
 const returnBehaviorInput = getElement<HTMLSelectElement>('returnBehaviorInput');
-const rawOutput = getElement<HTMLTextAreaElement>('rawOutput');
-const cleanedOutput = getElement<HTMLTextAreaElement>('cleanedOutput');
+const historyLimitInput = getElement<HTMLInputElement>('historyLimitInput');
+const cleanedOutput = getElement<HTMLDivElement>('cleanedOutput');
+const historyList = getElement<HTMLDivElement>('historyList');
 
 recordButton.addEventListener('click', () => {
   void toggleRecording();
@@ -141,9 +150,11 @@ window.wisper.onCancelFromOverlay(() => {
 window.wisper.onSettingsChanged((settings) => {
   applySettings(settings);
   settingsMessage.textContent = 'Settings updated from tray.';
+  void loadHistory();
 });
 
 void loadSettings();
+void loadHistory();
 
 async function toggleRecording(): Promise<void> {
   if (state === 'recording') {
@@ -225,9 +236,9 @@ async function processRecording(): Promise<void> {
       cleanupModel: cleanupModelInput.value.trim() || 'gpt-5.4-mini'
     });
 
-    rawOutput.value = result.rawText;
-    cleanedOutput.value = result.cleanedText;
+    cleanedOutput.textContent = result.cleanedText;
     const delivery = await window.wisper.deliverText(result.cleanedText, returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy');
+    await loadHistory();
     setState('done', delivery.message);
   } catch (error) {
     setError(error);
@@ -241,6 +252,7 @@ async function loadSettings(): Promise<void> {
     shortcutLabel.textContent = result.shortcutRegistered
       ? `Shortcut: ${result.settings.shortcut}`
       : `Shortcut unavailable: ${result.settings.shortcut}`;
+    await loadHistory();
   } catch (error) {
     settingsMessage.textContent = error instanceof Error ? error.message : 'Unable to load settings.';
   }
@@ -257,6 +269,7 @@ async function saveCurrentSettings(): Promise<void> {
       ? `Shortcut: ${result.settings.shortcut}`
       : `Shortcut unavailable: ${result.settings.shortcut}`;
     settingsMessage.textContent = 'Settings saved locally.';
+    await loadHistory();
   } catch (error) {
     settingsMessage.textContent = error instanceof Error ? error.message : 'Unable to save settings.';
   } finally {
@@ -270,6 +283,7 @@ function applySettings(settings: AppSettings): void {
   cleanupModelInput.value = settings.cleanupModel;
   shortcutInput.value = settings.shortcut;
   returnBehaviorInput.value = settings.returnBehavior;
+  historyLimitInput.value = String(settings.historyLimit);
 }
 
 function readSettingsFromForm(): AppSettings {
@@ -278,17 +292,105 @@ function readSettingsFromForm(): AppSettings {
     transcriptionModel: transcriptionModelInput.value.trim(),
     cleanupModel: cleanupModelInput.value.trim(),
     shortcut: shortcutInput.value.trim(),
-    returnBehavior: returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy'
+    returnBehavior: returnBehaviorInput.value === 'autoPaste' ? 'autoPaste' : 'copy',
+    historyLimit: readHistoryLimitFromForm()
   };
 }
 
 async function copyCleanedText(): Promise<void> {
-  if (!cleanedOutput.value.trim()) {
+  const cleanedText = cleanedOutput.textContent?.trim() ?? '';
+
+  if (!cleanedText || cleanedText === 'Cleaned text appears here after processing.') {
     return;
   }
 
-  await window.wisper.writeClipboard(cleanedOutput.value);
+  await window.wisper.writeClipboard(cleanedText);
   message.textContent = 'Cleaned text copied again.';
+}
+
+async function loadHistory(): Promise<void> {
+  try {
+    renderHistory(await window.wisper.getHistory());
+  } catch (error) {
+    console.error(error);
+    historyList.replaceChildren(historyEmpty('Unable to load recent entries.'));
+  }
+}
+
+function renderHistory(entries: DictationHistoryEntry[]): void {
+  if (!entries.length) {
+    historyList.replaceChildren(historyEmpty('No saved entries yet.'));
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+
+  for (const entry of entries) {
+    const item = document.createElement('article');
+    item.className = 'history-item';
+
+    const header = document.createElement('div');
+    header.className = 'history-item-header';
+
+    const date = document.createElement('time');
+    date.dateTime = entry.createdAt;
+    date.textContent = formatHistoryDate(entry.createdAt);
+
+    const copyButton = document.createElement('button');
+    copyButton.type = 'button';
+    copyButton.textContent = 'Copy';
+    copyButton.addEventListener('click', () => {
+      void copyHistoryText(entry.cleanedText);
+    });
+
+    const text = document.createElement('p');
+    text.className = 'history-text';
+    text.textContent = entry.cleanedText;
+
+    header.append(date, copyButton);
+    item.append(header, text);
+    fragment.append(item);
+  }
+
+  historyList.replaceChildren(fragment);
+}
+
+function historyEmpty(text: string): HTMLParagraphElement {
+  const element = document.createElement('p');
+  element.className = 'history-empty';
+  element.textContent = text;
+
+  return element;
+}
+
+async function copyHistoryText(text: string): Promise<void> {
+  await window.wisper.writeClipboard(text);
+  message.textContent = 'History entry copied.';
+}
+
+function formatHistoryDate(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  }).format(date);
+}
+
+function readHistoryLimitFromForm(): number {
+  const value = Number(historyLimitInput.value);
+
+  if (!Number.isFinite(value)) {
+    return 50;
+  }
+
+  return Math.min(Math.max(Math.trunc(value), 1), 300);
 }
 
 function preferredMimeType(): string {
@@ -304,7 +406,8 @@ function setState(nextState: RecorderState, nextMessage: string): void {
   recordButton.textContent = nextState === 'recording' ? 'Stop Recording' : 'Start Recording';
   recordButton.disabled = nextState === 'processing';
   cancelButton.disabled = nextState !== 'recording';
-  copyButton.disabled = !cleanedOutput.value.trim();
+  const cleanedText = cleanedOutput.textContent?.trim() ?? '';
+  copyButton.disabled = !cleanedText || cleanedText === 'Cleaned text appears here after processing.';
 
   if (nextState !== 'recording') {
     window.clearInterval(timerHandle);

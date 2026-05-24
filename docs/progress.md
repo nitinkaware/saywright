@@ -19,7 +19,8 @@ Discovery and MVP definition.
 | OpenAI API spike | In progress | Prototype pipeline added; needs live API-key validation with a real recording. |
 | Audio recording spike | In progress | Renderer uses browser `MediaRecorder`; app launches, but microphone recording still needs hands-on validation. |
 | Clipboard/paste spike | In progress | Clipboard copy added and build-checked. Opt-in macOS auto-paste added; needs hands-on validation in target apps. |
-| MVP implementation | Not started | Starts after technical spikes are clear. |
+| Local history database | In progress | SQLite-backed cleaned-text history added with startup migrations, retention limit, and recent-entry copy actions. |
+| MVP implementation | In progress | Core dictation, cleanup, return behavior, packaging, and local cleaned-text history are now usable for daily testing. |
 | MVP packaging | In progress | macOS arm64 local packaging configured with unsigned `.app` and `.dmg` outputs under `release/`. Windows output remains future work. |
 
 ## Immediate Next Steps
