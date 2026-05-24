@@ -80,6 +80,7 @@ These are prototype defaults only. The user can edit both in the UI, and final M
 - Global shortcut registration can fail if another app owns the shortcut.
 - Clipboard return is easier than auto-paste but less magical.
 - API key entry in the prototype is not secure storage and must not be treated as production behavior.
+- Unsigned local macOS builds may show normal trust, microphone, and automation permission prompts.
 
 ## Exit Criteria
 

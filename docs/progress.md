@@ -20,7 +20,7 @@ Discovery and MVP definition.
 | Audio recording spike | In progress | Renderer uses browser `MediaRecorder`; app launches, but microphone recording still needs hands-on validation. |
 | Clipboard/paste spike | In progress | Clipboard copy added and build-checked. Opt-in macOS auto-paste added; needs hands-on validation in target apps. |
 | MVP implementation | Not started | Starts after technical spikes are clear. |
-| MVP packaging | Not started | Need macOS and Windows build outputs. |
+| MVP packaging | In progress | macOS arm64 local packaging configured with unsigned `.app` and `.dmg` outputs under `release/`. Windows output remains future work. |
 
 ## Immediate Next Steps
 
@@ -28,7 +28,7 @@ Discovery and MVP definition.
 2. Decide whether shortcut should remain toggle-only or support press-and-hold.
 3. Validate floating overlay behavior during a real recording.
 4. Validate tray/menu bar behavior during daily use.
-5. Validate clipboard and macOS auto-paste behavior.
+5. Validate generated macOS app from `release/`.
 
 ## Risks To Track
 

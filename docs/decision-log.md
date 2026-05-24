@@ -93,3 +93,9 @@ Reason: Auto-paste improves the daily dictation loop by inserting cleaned text i
 Decision: The cleanup prompt should format short status/work updates as a plain label followed by separate item lines instead of merging all items into one sentence.
 
 Reason: Dictated status updates are usually intended to be scanned quickly. Separate lines preserve the user's intended structure without using Markdown bullets.
+
+### Generate Unsigned Local macOS Builds First
+
+Decision: Use `electron-builder` to produce unsigned Apple Silicon `.app` and `.dmg` artifacts under `release/`.
+
+Reason: This is enough for personal daily testing without needing Apple Developer signing or notarization. Proper icon, universal builds, Windows installers, and production signing can come later.
