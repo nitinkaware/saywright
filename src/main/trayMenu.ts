@@ -9,7 +9,14 @@ import type { ReturnBehavior } from '../shared/settings';
 export function createTray(state: AppState): void {
   state.tray = new Tray(createTrayIcon());
   state.tray.setToolTip('Wisper');
-  state.tray.on('click', () => showMainWindow(state));
+
+  // On Windows, left-click does not open the context menu automatically.
+  if (process.platform === 'win32') {
+    state.tray.on('click', () => {
+      state.tray?.popUpContextMenu();
+    });
+  }
+
   updateTrayMenu(state);
 }
 
