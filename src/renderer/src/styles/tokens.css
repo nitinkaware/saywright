@@ -1,0 +1,42 @@
+:root {
+  --paper: oklch(98% 0.004 60);
+  --paper-2: oklch(96% 0.005 60);
+  --ink: oklch(16% 0.01 50);
+  --ink-2: oklch(42% 0.008 50);
+  --ink-3: oklch(62% 0.006 50);
+  --rule: oklch(86% 0.006 50);
+  --rule-strong: oklch(72% 0.008 50);
+  --accent: oklch(58% 0.21 30);
+  --accent-quiet: oklch(58% 0.21 30 / 0.12);
+  --state-processing: oklch(72% 0.16 70);
+  --state-done: oklch(48% 0.09 145);
+  --state-error: oklch(58% 0.21 30);
+
+  --font-sans: "PP Neue Montreal", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "PP Supply Mono", ui-monospace, monospace;
+
+  --text-3xs: 0.6875rem;
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.5rem;
+  --text-xl: 2.25rem;
+  --text-2xl: 3.5rem;
+
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --space-4xl: 96px;
+
+  --rail-width: 200px;
+  --statusbar-height: 32px;
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-tab: 240ms;
+  --motion-fade: 180ms;
+}

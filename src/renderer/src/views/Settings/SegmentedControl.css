@@ -1,0 +1,23 @@
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+}
+
+.segmented__option {
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  color: var(--ink-3);
+  background: transparent;
+  transition:
+    color var(--motion-fade) var(--ease-out-quart),
+    background var(--motion-fade) var(--ease-out-quart);
+}
+
+.segmented__option + .segmented__option {
+  border-left: 1px solid var(--rule);
+}
+
+.segmented__option--active {
+  color: var(--ink);
+  background: var(--accent-quiet);
+}

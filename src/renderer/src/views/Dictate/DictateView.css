@@ -1,0 +1,24 @@
+.dictate-view__grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: var(--space-3xl);
+  align-items: start;
+}
+
+.dictate-view__canvas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.dictate-view__canvas:has(.result-canvas--idle):not(:has(.processing-track)) {
+  gap: 0;
+}
+
+@media (max-width: 820px) {
+  .dictate-view__grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-2xl);
+  }
+}

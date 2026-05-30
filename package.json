@@ -10,13 +10,21 @@
     "icons:mac": "node scripts/generate-icons.mjs",
     "pack:mac": "npm run icons:mac && npm run build && electron-builder --mac dir --arm64",
     "dist:mac": "npm run icons:mac && npm run build && electron-builder --mac --arm64",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "fonts:download": "node scripts/download-fonts.mjs"
   },
   "dependencies": {
-    "openai": "^6.38.0"
+    "clsx": "^2.1.1",
+    "openai": "^6.38.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "zustand": "^5.0.13"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.2.0",
     "electron": "^42.2.0",
     "electron-builder": "^26.8.1",
     "electron-vite": "^5.0.0",

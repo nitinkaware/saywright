@@ -1,0 +1,77 @@
+import { create } from 'zustand';
+import type { DictationHistoryEntry } from '../../../shared/history';
+import type { AppSettings } from '../../../shared/settings';
+import { DEFAULT_SETTINGS } from '../../../shared/settings';
+import type { OverlayProcessingPhase, RecorderState } from '../../../shared/overlay';
+import type { AppView } from '../app/router';
+
+export interface RecorderSnapshot {
+  recorderState: RecorderState;
+  message: string;
+  processingPhase: OverlayProcessingPhase;
+  timer?: string;
+  lastRecordingDuration?: string;
+}
+
+interface AppStore {
+  activeView: AppView;
+  recorderState: RecorderState;
+  timer: string;
+  lastRecordingDuration: string;
+  message: string;
+  cleanedText: string;
+  revealKey: number;
+  processingPhase: OverlayProcessingPhase;
+  settings: AppSettings;
+  shortcutRegistered: boolean;
+  history: DictationHistoryEntry[];
+  historySearch: string;
+  settingsSavedAt: number | null;
+  setActiveView: (view: AppView) => void;
+  applyRecorderSnapshot: (snapshot: RecorderSnapshot) => void;
+  setTimer: (timer: string) => void;
+  setMessage: (message: string) => void;
+  setCleanedText: (text: string, reveal?: boolean) => void;
+  setSettings: (settings: AppSettings, shortcutRegistered: boolean) => void;
+  setHistory: (history: DictationHistoryEntry[]) => void;
+  setHistorySearch: (query: string) => void;
+  markSettingsSaved: () => void;
+}
+
+export const useAppStore = create<AppStore>((set) => ({
+  activeView: 'dictate',
+  recorderState: 'idle',
+  timer: '00:00',
+  lastRecordingDuration: '00:00',
+  message: 'Enter an API key or set OPENAI_API_KEY, then start a recording.',
+  cleanedText: '',
+  revealKey: 0,
+  processingPhase: 'idle',
+  settings: { ...DEFAULT_SETTINGS },
+  shortcutRegistered: false,
+  history: [],
+  historySearch: '',
+  settingsSavedAt: null,
+  setActiveView: (view) => set({ activeView: view }),
+  applyRecorderSnapshot: (snapshot) =>
+    set({
+      recorderState: snapshot.recorderState,
+      message: snapshot.message,
+      processingPhase: snapshot.processingPhase,
+      ...(snapshot.timer !== undefined ? { timer: snapshot.timer } : {}),
+      ...(snapshot.lastRecordingDuration !== undefined
+        ? { lastRecordingDuration: snapshot.lastRecordingDuration }
+        : {})
+    }),
+  setTimer: (timer) => set({ timer }),
+  setMessage: (message) => set({ message }),
+  setCleanedText: (cleanedText, reveal = false) =>
+    set((current) => ({
+      cleanedText,
+      revealKey: reveal ? current.revealKey + 1 : current.revealKey
+    })),
+  setSettings: (settings, shortcutRegistered) => set({ settings, shortcutRegistered }),
+  setHistory: (history) => set({ history }),
+  setHistorySearch: (historySearch) => set({ historySearch }),
+  markSettingsSaved: () => set({ settingsSavedAt: Date.now() })
+}));

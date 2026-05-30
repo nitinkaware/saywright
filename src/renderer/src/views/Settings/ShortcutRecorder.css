@@ -1,0 +1,20 @@
+.shortcut-recorder {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  text-align: left;
+  transition: border-color var(--motion-fade) var(--ease-out-quart);
+}
+
+.shortcut-recorder:focus,
+.shortcut-recorder:focus-visible,
+.shortcut-recorder--capturing {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+.shortcut-recorder--capturing {
+  color: var(--accent);
+}

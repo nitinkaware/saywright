@@ -1,8 +1,15 @@
 import { BrowserWindow, Menu, Tray, app, clipboard, globalShortcut, ipcMain, screen, shell } from 'electron';
 import { join } from 'node:path';
 import { deliverCleanedText } from './delivery';
-import { addHistoryEntry, closeHistoryStore, initializeHistoryStore, listHistory, pruneHistory } from './historyStore';
-import { runDictationPipeline, type DictationPipelineInput } from './openaiPipeline';
+import {
+  addHistoryEntry,
+  closeHistoryStore,
+  deleteHistoryEntry,
+  initializeHistoryStore,
+  listHistory,
+  pruneHistory
+} from './historyStore';
+import { runCleanup, runTranscription, type CleanupInput, type TranscriptionInput } from './openaiPipeline';
 import { loadSettings, normalizeSettings, saveSettings } from './settingsStore';
 import { createTrayIcon } from './trayIcon';
 import type { DictationCompletionResult, DictationHistoryEntry } from '../shared/history';
@@ -149,8 +156,8 @@ function sendRecorderCommand(channel: string): void {
 }
 
 function createOverlayWindow(): void {
-  const width = 360;
-  const height = 124;
+  const width = 380;
+  const height = 108;
   const workArea = screen.getPrimaryDisplay().workArea;
 
   overlayWindow = new BrowserWindow({
@@ -196,8 +203,32 @@ function createOverlayWindow(): void {
   }
 }
 
+function overlayBoundsForState(state: OverlayState): { width: number; height: number } {
+  return {
+    width: 380,
+    height: state.state === 'processing' ? 120 : 96
+  };
+}
+
+function applyOverlayBounds(state: OverlayState): void {
+  if (!overlayWindow) {
+    return;
+  }
+
+  const { width, height } = overlayBoundsForState(state);
+  const workArea = screen.getPrimaryDisplay().workArea;
+
+  overlayWindow.setBounds({
+    x: workArea.x + workArea.width - width - 24,
+    y: workArea.y + 24,
+    width,
+    height
+  });
+}
+
 function sendOverlayState(state: OverlayState): void {
   latestOverlayState = state;
+  applyOverlayBounds(state);
   overlayWindow?.webContents.send('overlay:state', state);
   updateTrayMenu();
 }
@@ -275,8 +306,12 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
 });
 
-ipcMain.handle('dictation:process', async (_event, input: DictationPipelineInput) => {
-  return runDictationPipeline(input);
+ipcMain.handle('dictation:transcribe', async (_event, input: TranscriptionInput) => {
+  return runTranscription(input);
+});
+
+ipcMain.handle('dictation:cleanup', async (_event, input: CleanupInput) => {
+  return runCleanup(input);
 });
 
 ipcMain.handle('clipboard:write-text', (_event, text: string) => {
@@ -309,6 +344,15 @@ ipcMain.handle('dictation:complete', async (_event, text: string, behavior: Retu
 });
 
 ipcMain.handle('history:list', (): DictationHistoryEntry[] => {
+  return safeListHistory();
+});
+
+ipcMain.handle('history:delete', (_event, id: unknown): DictationHistoryEntry[] => {
+  if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) {
+    throw new Error('Invalid history entry id.');
+  }
+
+  deleteHistoryEntry(id);
   return safeListHistory();
 });
 

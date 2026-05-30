@@ -1,3 +1,4 @@
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 import { resolve } from 'node:path';
 
@@ -18,6 +19,8 @@ export default defineConfig({
   },
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
+    plugins: [react()],
+    publicDir: resolve(__dirname, 'src/renderer/public'),
     build: {
       rollupOptions: {
         input: {

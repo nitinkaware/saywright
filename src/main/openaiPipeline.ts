@@ -15,14 +15,31 @@ export interface DictationPipelineResult {
   cleanedText: string;
 }
 
-export async function runDictationPipeline(input: DictationPipelineInput): Promise<DictationPipelineResult> {
-  const apiKey = input.apiKey?.trim() || process.env.OPENAI_API_KEY;
+export interface TranscriptionInput {
+  apiKey?: string;
+  audioBuffer: ArrayBuffer;
+  mimeType: string;
+  transcriptionModel: string;
+}
 
-  if (!apiKey) {
+export interface CleanupInput {
+  apiKey?: string;
+  rawText: string;
+  cleanupModel: string;
+}
+
+function resolveApiKey(apiKey?: string): string {
+  const resolved = apiKey?.trim() || process.env.OPENAI_API_KEY;
+
+  if (!resolved) {
     throw new Error('OpenAI API key is required. Enter it in the prototype settings or set OPENAI_API_KEY.');
   }
 
-  const client = new OpenAI({ apiKey });
+  return resolved;
+}
+
+export async function runTranscription(input: TranscriptionInput): Promise<{ rawText: string }> {
+  const client = new OpenAI({ apiKey: resolveApiKey(input.apiKey) });
   const extension = extensionFromMimeType(input.mimeType);
   const audioFile = await toFile(
     new Uint8Array(input.audioBuffer),
@@ -42,10 +59,15 @@ export async function runDictationPipeline(input: DictationPipelineInput): Promi
     throw new Error('OpenAI returned an empty transcription.');
   }
 
+  return { rawText };
+}
+
+export async function runCleanup(input: CleanupInput): Promise<{ cleanedText: string }> {
+  const client = new OpenAI({ apiKey: resolveApiKey(input.apiKey) });
   const cleanup = await client.responses.create({
     model: input.cleanupModel,
     instructions: DEFAULT_CLEANUP_PROMPT,
-    input: rawText
+    input: input.rawText
   });
 
   const cleanedText = cleanup.output_text?.trim();
@@ -54,10 +76,18 @@ export async function runDictationPipeline(input: DictationPipelineInput): Promi
     throw new Error('OpenAI returned an empty cleanup response.');
   }
 
-  return {
+  return { cleanedText };
+}
+
+export async function runDictationPipeline(input: DictationPipelineInput): Promise<DictationPipelineResult> {
+  const { rawText } = await runTranscription(input);
+  const { cleanedText } = await runCleanup({
+    apiKey: input.apiKey,
     rawText,
-    cleanedText
-  };
+    cleanupModel: input.cleanupModel
+  });
+
+  return { rawText, cleanedText };
 }
 
 function normalizeTranscription(transcription: unknown): string {

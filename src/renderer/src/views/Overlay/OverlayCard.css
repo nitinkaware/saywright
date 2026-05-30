@@ -1,0 +1,179 @@
+@import "../../styles/fonts.css";
+@import "../../styles/tokens.css";
+@import "../../styles/interaction.css";
+@import "../../styles/ghost-button.css";
+
+html,
+body,
+#overlay {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+#overlay {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-xs);
+  box-sizing: border-box;
+}
+
+.overlay-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--paper) 96%, transparent);
+}
+
+.overlay-card__track {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.overlay-card__track-line {
+  height: 1px;
+  background: var(--rule);
+  transform-origin: left center;
+  transform: scaleX(0.15);
+  animation: overlay-track-walk 2s var(--ease-out-quart) infinite;
+}
+
+.overlay-card--transcribing .overlay-card__track-line {
+  background: var(--state-processing);
+}
+
+.overlay-card--cleaning .overlay-card__track-line {
+  background: var(--accent);
+}
+
+.overlay-card--ready .overlay-card__track-line {
+  background: var(--state-done);
+  transform: scaleX(1);
+  animation: none;
+}
+
+.overlay-card__track-label {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+.overlay-card__row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 56px auto;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.overlay-card__row:has(.overlay-card__cancel) {
+  grid-template-columns: 12px minmax(0, 1fr) 56px minmax(52px, auto);
+}
+
+.overlay-card__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.overlay-card[data-state='recording'] .overlay-card__dot {
+  background: var(--accent);
+  animation: overlay-dot-breathe 1.8s ease-in-out infinite;
+}
+
+.overlay-card[data-state='processing'] .overlay-card__dot {
+  background: var(--state-processing);
+}
+
+.overlay-card[data-state='done'] .overlay-card__dot {
+  background: var(--state-done);
+}
+
+.overlay-card[data-state='error'] .overlay-card__dot {
+  background: var(--state-error);
+}
+
+.overlay-card__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.overlay-card__copy strong,
+.overlay-card__copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overlay-card__copy strong {
+  font-size: var(--text-2xs);
+}
+
+.overlay-card__copy span {
+  color: var(--ink-3);
+  font-size: var(--text-3xs);
+}
+
+.overlay-card__timer {
+  justify-self: end;
+  min-width: 4.5ch;
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.overlay-card__cancel {
+  justify-self: end;
+  min-height: 32px;
+  padding: 0 var(--space-xs);
+}
+
+@keyframes overlay-dot-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-track-walk {
+  0% {
+    transform: scaleX(0.1);
+  }
+
+  50% {
+    transform: scaleX(0.75);
+  }
+
+  100% {
+    transform: scaleX(0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay-card__dot,
+  .overlay-card__track-line {
+    animation: none !important;
+  }
+}

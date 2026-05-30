@@ -1,0 +1,47 @@
+.processing-track {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.processing-track__line {
+  height: 1px;
+  background: var(--rule);
+  transform-origin: left center;
+  transform: scaleX(0.12);
+  animation: processing-walk 2.4s var(--ease-out-quart) infinite;
+}
+
+.processing-track--transcribing .processing-track__line {
+  background: var(--state-processing);
+}
+
+.processing-track--cleaning .processing-track__line {
+  background: var(--accent);
+  animation-duration: 1.8s;
+}
+
+.processing-track--ready .processing-track__line {
+  background: var(--state-done);
+  transform: scaleX(1);
+  animation: none;
+}
+
+.processing-track__label {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+@keyframes processing-walk {
+  0% {
+    transform: scaleX(0.08);
+  }
+
+  50% {
+    transform: scaleX(0.72);
+  }
+
+  100% {
+    transform: scaleX(0.2);
+  }
+}

@@ -1,0 +1,73 @@
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--statusbar-height);
+  min-height: 100vh;
+}
+
+.app-shell__content {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+.app-shell__rail {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.app-shell__statusbar {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.view-panel {
+  padding: var(--space-2xl) var(--space-xl) var(--space-xl);
+  animation: view-enter var(--motion-tab) var(--ease-out-quart);
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.02em;
+}
+
+.mono-micro {
+  font-family: var(--font-mono);
+  font-size: var(--text-3xs);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.hairline-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--space-sm) 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.hairline-input:focus,
+.hairline-input:focus-visible {
+  border-bottom-color: var(--accent);
+}
+
+.hairline-input::placeholder {
+  color: var(--ink-3);
+}

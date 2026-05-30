@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DictationPipelineInput, DictationPipelineResult } from '../main/openaiPipeline';
+import type { CleanupInput, TranscriptionInput } from '../main/openaiPipeline';
 import type { DictationCompletionResult, DictationHistoryEntry } from '../shared/history';
 import type { AppSettings, DeliveryResult, ReturnBehavior, SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
@@ -7,9 +7,11 @@ import type { OverlayState } from '../shared/overlay';
 export interface WisperApi {
   getSettings: () => Promise<SaveSettingsResult>;
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
-  processDictation: (input: DictationPipelineInput) => Promise<DictationPipelineResult>;
+  transcribeDictation: (input: TranscriptionInput) => Promise<{ rawText: string }>;
+  cleanupDictation: (input: CleanupInput) => Promise<{ cleanedText: string }>;
   completeDictation: (text: string, behavior: ReturnBehavior) => Promise<DictationCompletionResult>;
   getHistory: () => Promise<DictationHistoryEntry[]>;
+  deleteHistoryEntry: (id: number) => Promise<DictationHistoryEntry[]>;
   writeClipboard: (text: string) => Promise<boolean>;
   deliverText: (text: string, behavior: ReturnBehavior) => Promise<DeliveryResult>;
   updateOverlay: (state: OverlayState) => void;
@@ -24,9 +26,11 @@ export interface WisperApi {
 const api: WisperApi = {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
-  processDictation: (input) => ipcRenderer.invoke('dictation:process', input),
+  transcribeDictation: (input) => ipcRenderer.invoke('dictation:transcribe', input),
+  cleanupDictation: (input) => ipcRenderer.invoke('dictation:cleanup', input),
   completeDictation: (text, behavior) => ipcRenderer.invoke('dictation:complete', text, behavior),
   getHistory: () => ipcRenderer.invoke('history:list'),
+  deleteHistoryEntry: (id) => ipcRenderer.invoke('history:delete', id),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
   deliverText: (text, behavior) => ipcRenderer.invoke('text:deliver', text, behavior),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),

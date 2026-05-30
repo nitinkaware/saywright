@@ -85,6 +85,13 @@ export function listHistory(limit: number): DictationHistoryEntry[] {
   return rows.map(readHistoryEntry);
 }
 
+export function deleteHistoryEntry(id: number): boolean {
+  const database = requireDatabase();
+  const result = database.prepare('DELETE FROM dictation_history WHERE id = ?').run(id);
+
+  return result.changes > 0;
+}
+
 export function pruneHistory(limit: number): void {
   const database = requireDatabase();
   database.prepare(`
