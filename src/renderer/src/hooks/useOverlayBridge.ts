@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { buildOverlayState } from '../recorder/buildOverlayState';
+import type { OverlayState } from '../../../shared/overlay';
 import { useAppStore } from '../state/appStore';
 
 export function useOverlayBridge(): void {
@@ -9,13 +9,13 @@ export function useOverlayBridge(): void {
   const processingPhase = useAppStore((s) => s.processingPhase);
 
   useEffect(() => {
-    window.wisper.updateOverlay(
-      buildOverlayState({
-        recorderState,
-        message,
-        timer,
-        processingPhase
-      })
-    );
+    const overlayState: OverlayState = {
+      state: recorderState,
+      processingPhase: recorderState === 'processing' ? processingPhase : 'idle',
+      timer,
+      statusMessage: message
+    };
+
+    window.wisper.updateOverlay(overlayState);
   }, [recorderState, timer, message, processingPhase]);
 }

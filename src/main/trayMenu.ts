@@ -1,0 +1,71 @@
+import { Menu, Tray, app } from 'electron';
+import type { AppState } from './appState';
+import { saveSettings } from './settingsStore';
+import { createTrayIcon } from './trayIcon';
+import { hideOverlay } from './windows/overlayWindow';
+import { sendRecorderCommand, showMainWindow } from './windows/mainWindow';
+import type { ReturnBehavior } from '../shared/settings';
+
+export function createTray(state: AppState): void {
+  state.tray = new Tray(createTrayIcon());
+  state.tray.setToolTip('Wisper');
+  state.tray.on('click', () => showMainWindow(state));
+  updateTrayMenu(state);
+}
+
+export function updateTrayMenu(state: AppState): void {
+  if (!state.tray) {
+    return;
+  }
+
+  const recorderState = state.recorderState;
+  const isRecording = recorderState === 'recording';
+  const isProcessing = recorderState === 'processing';
+  const isAutoPaste = state.settings.returnBehavior === 'autoPaste';
+
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'Show Wisper',
+      click: () => showMainWindow(state)
+    },
+    {
+      label: isRecording ? 'Stop Recording' : 'Start Recording',
+      enabled: !isProcessing,
+      click: () => sendRecorderCommand(state, 'recorder:toggle-from-shortcut')
+    },
+    {
+      label: 'Hide Overlay',
+      click: () => hideOverlay(state)
+    },
+    {
+      label: `Return: ${isAutoPaste ? 'Auto-paste' : 'Copy only'}`,
+      click: () => {
+        void toggleReturnBehavior(state);
+      }
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit Wisper',
+      click: () => {
+        state.isQuitting = true;
+        app.quit();
+      }
+    }
+  ]);
+
+  state.tray.setContextMenu(menu);
+}
+
+async function toggleReturnBehavior(state: AppState): Promise<void> {
+  const returnBehavior: ReturnBehavior =
+    state.settings.returnBehavior === 'autoPaste' ? 'copy' : 'autoPaste';
+  state.settings = await saveSettings({
+    ...state.settings,
+    returnBehavior
+  });
+  updateTrayMenu(state);
+  state.mainWindow?.webContents.send('settings:changed', {
+    settings: state.settings,
+    shortcutRegistered: state.shortcutRegistered
+  });
+}

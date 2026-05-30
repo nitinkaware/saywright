@@ -2,13 +2,13 @@ import { create } from 'zustand';
 import type { DictationHistoryEntry } from '../../../shared/history';
 import type { AppSettings } from '../../../shared/settings';
 import { DEFAULT_SETTINGS } from '../../../shared/settings';
-import type { OverlayProcessingPhase, RecorderState } from '../../../shared/overlay';
+import type { ProcessingPhase, RecorderState } from '../../../shared/overlay';
 import type { AppView } from '../app/router';
 
 export interface RecorderSnapshot {
   recorderState: RecorderState;
   message: string;
-  processingPhase: OverlayProcessingPhase;
+  processingPhase: ProcessingPhase;
   timer?: string;
   lastRecordingDuration?: string;
 }
@@ -21,7 +21,7 @@ interface AppStore {
   message: string;
   cleanedText: string;
   revealKey: number;
-  processingPhase: OverlayProcessingPhase;
+  processingPhase: ProcessingPhase;
   settings: AppSettings;
   shortcutRegistered: boolean;
   history: DictationHistoryEntry[];

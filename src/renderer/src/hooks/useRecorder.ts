@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
+import type { ActiveProcessingPhase } from '../../../shared/overlay';
+import { createAudioRecorder, type AudioRecorder } from '../recorder/audioRecorder';
+import { storeMessageForPhase } from '../recorder/processingPresentation';
 import type { RecorderSnapshot } from '../state/appStore';
 import { useAppStore } from '../state/appStore';
 
@@ -6,11 +9,6 @@ export interface RecorderControls {
   toggleRecording: () => Promise<void>;
   cancelRecording: () => void;
   copyCleanedText: () => Promise<void>;
-}
-
-function preferredMimeType(): string {
-  const options = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
-  return options.find((type) => MediaRecorder.isTypeSupported(type)) ?? '';
 }
 
 function formatDuration(elapsedMs: number): string {
@@ -21,12 +19,9 @@ function formatDuration(elapsedMs: number): string {
 }
 
 export function useRecorder(): RecorderControls {
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<BlobPart[]>([]);
+  const audioRecorderRef = useRef<AudioRecorder | null>(null);
   const recordingStartedAtRef = useRef(0);
   const timerHandleRef = useRef<number | undefined>(undefined);
-  const shouldProcessRef = useRef(false);
-  const activeMimeTypeRef = useRef('');
 
   const applyRecorderSnapshot = useAppStore((s) => s.applyRecorderSnapshot);
   const setTimer = useAppStore((s) => s.setTimer);
@@ -46,99 +41,95 @@ export function useRecorder(): RecorderControls {
   );
 
   const updateTimer = useCallback(() => {
-    const duration = formatDuration(Date.now() - recordingStartedAtRef.current);
-    setTimer(duration);
+    setTimer(formatDuration(Date.now() - recordingStartedAtRef.current));
   }, [setTimer]);
 
-  const processRecording = useCallback(async () => {
-    const { settings } = useAppStore.getState();
+  const processRecording = useCallback(
+    async (audio: Blob, mimeType: string) => {
+      const { settings } = useAppStore.getState();
 
-    try {
-      const audioBlob = new Blob(chunksRef.current, { type: activeMimeTypeRef.current || 'audio/webm' });
-      const audioBuffer = await audioBlob.arrayBuffer();
-      const transcriptionModel = settings.transcriptionModel.trim() || 'whisper-1';
-      const cleanupModel = settings.cleanupModel.trim() || 'gpt-5.4-mini';
+      try {
+        const result = await window.wisper.runDictation({
+          apiKey: settings.apiKey,
+          audioBuffer: await audio.arrayBuffer(),
+          mimeType,
+          transcriptionModel: settings.transcriptionModel.trim() || 'whisper-1',
+          cleanupModel: settings.cleanupModel.trim() || 'gpt-5.4-mini'
+        });
 
-      commitSnapshot({
+        setCleanedText(result.cleanedText, true);
+        setHistory(result.history);
+        commitSnapshot({
+          recorderState: 'done',
+          message: result.delivery.message,
+          processingPhase: 'idle'
+        });
+      } catch (error) {
+        console.error(error);
+        commitSnapshot({
+          recorderState: 'error',
+          message: error instanceof Error ? error.message : 'Something went wrong.',
+          processingPhase: 'idle'
+        });
+      }
+    },
+    [commitSnapshot, setCleanedText, setHistory]
+  );
+
+  const processRecordingRef = useRef(processRecording);
+  processRecordingRef.current = processRecording;
+
+  const commitSnapshotRef = useRef(commitSnapshot);
+  commitSnapshotRef.current = commitSnapshot;
+
+  const updateTimerRef = useRef(updateTimer);
+  updateTimerRef.current = updateTimer;
+
+  useEffect(() => {
+    const recorder = createAudioRecorder((event) => {
+      if (event.kind === 'started') {
+        recordingStartedAtRef.current = Date.now();
+        timerHandleRef.current = window.setInterval(() => updateTimerRef.current(), 250);
+        commitSnapshotRef.current({
+          recorderState: 'recording',
+          message: 'Recording...',
+          processingPhase: 'idle'
+        });
+        return;
+      }
+
+      window.clearInterval(timerHandleRef.current);
+
+      if (event.kind === 'canceled') {
+        commitSnapshotRef.current({
+          recorderState: 'idle',
+          message: 'Recording canceled.',
+          processingPhase: 'idle',
+          timer: '00:00'
+        });
+        return;
+      }
+
+      const lastRecordingDuration = formatDuration(Date.now() - recordingStartedAtRef.current);
+      commitSnapshotRef.current({
         recorderState: 'processing',
-        message: 'Transcribing audio...',
-        processingPhase: 'transcribing'
+        message: storeMessageForPhase('transcribing'),
+        processingPhase: 'transcribing',
+        lastRecordingDuration
       });
+      void processRecordingRef.current(event.audio, event.mimeType);
+    });
 
-      const { rawText } = await window.wisper.transcribeDictation({
-        apiKey: settings.apiKey,
-        audioBuffer,
-        mimeType: audioBlob.type,
-        transcriptionModel
-      });
+    audioRecorderRef.current = recorder;
 
-      commitSnapshot({
-        recorderState: 'processing',
-        message: 'Cleaning up text...',
-        processingPhase: 'cleaning'
-      });
-
-      const { cleanedText } = await window.wisper.cleanupDictation({
-        apiKey: settings.apiKey,
-        rawText,
-        cleanupModel
-      });
-
-      const completion = await window.wisper.completeDictation(
-        cleanedText,
-        settings.returnBehavior === 'autoPaste' ? 'autoPaste' : 'copy'
-      );
-
-      setCleanedText(cleanedText, true);
-      setHistory(completion.history);
-      commitSnapshot({
-        recorderState: 'done',
-        message: completion.delivery.message,
-        processingPhase: 'idle'
-      });
-    } catch (error) {
-      console.error(error);
-      commitSnapshot({
-        recorderState: 'error',
-        message: error instanceof Error ? error.message : 'Something went wrong.',
-        processingPhase: 'idle'
-      });
-    }
-  }, [commitSnapshot, setCleanedText, setHistory]);
+    return () => {
+      window.clearInterval(timerHandleRef.current);
+    };
+  }, []);
 
   const startRecording = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      chunksRef.current = [];
-      shouldProcessRef.current = true;
-      activeMimeTypeRef.current = preferredMimeType();
-      const recorder = activeMimeTypeRef.current
-        ? new MediaRecorder(stream, { mimeType: activeMimeTypeRef.current })
-        : new MediaRecorder(stream);
-
-      recorder.addEventListener('dataavailable', (event) => {
-        if (event.data.size > 0) {
-          chunksRef.current.push(event.data);
-        }
-      });
-
-      recorder.addEventListener('stop', () => {
-        stream.getTracks().forEach((track) => track.stop());
-
-        if (shouldProcessRef.current) {
-          void processRecording();
-        }
-      });
-
-      recorderRef.current = recorder;
-      recorder.start();
-      recordingStartedAtRef.current = Date.now();
-      timerHandleRef.current = window.setInterval(updateTimer, 250);
-      commitSnapshot({
-        recorderState: 'recording',
-        message: 'Recording...',
-        processingPhase: 'idle'
-      });
+      await audioRecorderRef.current?.start();
     } catch (error) {
       commitSnapshot({
         recorderState: 'error',
@@ -146,42 +137,15 @@ export function useRecorder(): RecorderControls {
         processingPhase: 'idle'
       });
     }
-  }, [commitSnapshot, processRecording, updateTimer]);
+  }, [commitSnapshot]);
 
   const stopRecording = useCallback(() => {
-    const recorder = recorderRef.current;
-
-    if (!recorder || recorder.state === 'inactive') {
-      return;
-    }
-
-    const lastRecordingDuration = formatDuration(Date.now() - recordingStartedAtRef.current);
-    commitSnapshot({
-      recorderState: 'processing',
-      message: 'Processing audio...',
-      processingPhase: 'transcribing',
-      lastRecordingDuration
-    });
-    recorder.stop();
-    window.clearInterval(timerHandleRef.current);
-  }, [commitSnapshot]);
+    audioRecorderRef.current?.stop();
+  }, []);
 
   const cancelRecording = useCallback(() => {
-    shouldProcessRef.current = false;
-
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop();
-    }
-
-    chunksRef.current = [];
-    window.clearInterval(timerHandleRef.current);
-    commitSnapshot({
-      recorderState: 'idle',
-      message: 'Recording canceled.',
-      processingPhase: 'idle',
-      timer: '00:00'
-    });
-  }, [commitSnapshot]);
+    audioRecorderRef.current?.cancel();
+  }, []);
 
   const toggleRecording = useCallback(async () => {
     const { recorderState } = useAppStore.getState();
@@ -210,6 +174,18 @@ export function useRecorder(): RecorderControls {
   }, [setMessage]);
 
   useEffect(() => {
+    const unsubscribePhase = window.wisper.onDictationPhase((phase: ActiveProcessingPhase) => {
+      if (useAppStore.getState().recorderState !== 'processing') {
+        return;
+      }
+
+      commitSnapshot({
+        recorderState: 'processing',
+        message: storeMessageForPhase(phase),
+        processingPhase: phase
+      });
+    });
+
     const unsubscribeToggle = window.wisper.onToggleFromShortcut(() => {
       void toggleRecording();
     });
@@ -221,10 +197,11 @@ export function useRecorder(): RecorderControls {
     });
 
     return () => {
+      unsubscribePhase();
       unsubscribeToggle();
       unsubscribeCancel();
     };
-  }, [cancelRecording, toggleRecording]);
+  }, [cancelRecording, commitSnapshot, toggleRecording]);
 
   return { toggleRecording, cancelRecording, copyCleanedText };
 }

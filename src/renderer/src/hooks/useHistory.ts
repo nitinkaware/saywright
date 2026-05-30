@@ -18,10 +18,14 @@ export function useHistoryActions(): {
 
   const deleteEntry = useCallback(
     async (id: number) => {
-      const entries = await window.wisper.deleteHistoryEntry(id);
-      setHistory(entries);
+      try {
+        const entries = await window.wisper.deleteHistoryEntry(id);
+        setHistory(entries);
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : 'Unable to delete history entry.');
+      }
     },
-    [setHistory]
+    [setHistory, setMessage]
   );
 
   return { copyEntry, deleteEntry };

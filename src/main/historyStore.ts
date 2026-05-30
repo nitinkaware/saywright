@@ -82,7 +82,7 @@ export function listHistory(limit: number): DictationHistoryEntry[] {
     LIMIT ?
   `).all(limit);
 
-  return rows.map(readHistoryEntry);
+  return rows.map(mapHistoryRow);
 }
 
 export function deleteHistoryEntry(id: number): boolean {
@@ -113,9 +113,20 @@ export function closeHistoryStore(): void {
   db = null;
 }
 
+export function safeListHistory(limit: number): DictationHistoryEntry[] {
+  try {
+    return listHistory(limit);
+  } catch (error) {
+    console.warn('Unable to load dictation history.', error);
+    return [];
+  }
+}
+
 function runMigrations(database: DatabaseSync): void {
   const appliedRows = database.prepare('SELECT id FROM schema_migrations').all();
-  const applied = new Set(appliedRows.map((row) => readStringColumn(row, 'id')));
+  const applied = new Set(
+    appliedRows.map((row) => String((row as Record<string, unknown>).id ?? ''))
+  );
   const recordMigration = database.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)');
 
   for (const migration of MIGRATIONS) {
@@ -148,51 +159,14 @@ function databasePath(): string {
   return join(app.getPath('userData'), DATABASE_FILE);
 }
 
-function readHistoryEntry(row: unknown): DictationHistoryEntry {
-  const record = requireRecord(row);
-  const returnBehavior = record.return_behavior === 'autoPaste' ? 'autoPaste' : 'copy';
+function mapHistoryRow(row: unknown): DictationHistoryEntry {
+  const record = row as Record<string, unknown>;
 
   return {
-    id: requireNumberColumn(record, 'id'),
-    cleanedText: requireStringColumn(record, 'cleaned_text'),
-    createdAt: requireStringColumn(record, 'created_at'),
-    returnBehavior,
-    pasted: requireNumberColumn(record, 'pasted') === 1
+    id: record.id as number,
+    cleanedText: record.cleaned_text as string,
+    createdAt: record.created_at as string,
+    returnBehavior: record.return_behavior === 'autoPaste' ? 'autoPaste' : 'copy',
+    pasted: record.pasted === 1
   };
-}
-
-function readStringColumn(row: unknown, column: string): string {
-  if (isRecord(row) && typeof row[column] === 'string') {
-    return row[column];
-  }
-
-  return '';
-}
-
-function requireRecord(row: unknown): Record<string, unknown> {
-  if (isRecord(row)) {
-    return row;
-  }
-
-  throw new Error('History row is not an object.');
-}
-
-function requireStringColumn(row: Record<string, unknown>, column: string): string {
-  if (typeof row[column] === 'string') {
-    return row[column];
-  }
-
-  throw new Error(`History row is missing string column "${column}".`);
-}
-
-function requireNumberColumn(row: Record<string, unknown>, column: string): number {
-  if (typeof row[column] === 'number') {
-    return row[column];
-  }
-
-  throw new Error(`History row is missing numeric column "${column}".`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }

@@ -86,7 +86,7 @@ export function SettingsView() {
     <div className="view-panel settings-view">
       <header className="settings-view__header">
         <h1 className="settings-view__title">Settings</h1>
-        <p className="settings-view__saved mono-micro">{savedLabel || error}</p>
+        <p className="settings-view__saved mono-micro">{error || savedLabel}</p>
       </header>
 
       <section className="settings-section">

@@ -1,0 +1,114 @@
+import { clipboard, ipcMain } from 'electron';
+import type { AppState } from '../appState';
+import { runDictation } from '../dictationRun';
+import {
+  closeHistoryStore,
+  deleteHistoryEntry,
+  initializeHistoryStore,
+  pruneHistory,
+  safeListHistory
+} from '../historyStore';
+import { loadSettings, normalizeSettings, saveSettings } from '../settingsStore';
+import { rebindShortcut } from '../shortcuts';
+import { updateTrayMenu } from '../trayMenu';
+import { hideOverlay, sendOverlayState, showOverlay } from '../windows/overlayWindow';
+import { sendRecorderCommand } from '../windows/mainWindow';
+import type { DictationRunInput } from '../../shared/dictation';
+import type { DictationHistoryEntry } from '../../shared/history';
+import type { OverlayState } from '../../shared/overlay';
+import type { SaveSettingsResult } from '../../shared/settings';
+
+export function registerIpcHandlers(state: AppState): void {
+  ipcMain.handle('dictation:run', async (event, input: DictationRunInput) => {
+    const sender = event.sender;
+
+    return runDictation(input, {
+      returnBehavior: state.settings.returnBehavior,
+      historyLimit: state.settings.historyLimit,
+      onPhase: (phase) => {
+        sender.send('dictation:phase', phase);
+      }
+    });
+  });
+
+  ipcMain.handle('clipboard:write-text', (_event, text: string) => {
+    clipboard.writeText(text);
+    return true;
+  });
+
+  ipcMain.handle('history:list', (): DictationHistoryEntry[] =>
+    safeListHistory(state.settings.historyLimit)
+  );
+
+  ipcMain.handle('history:delete', (_event, id: unknown): DictationHistoryEntry[] => {
+    if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) {
+      throw new Error('Invalid history entry id.');
+    }
+
+    deleteHistoryEntry(id);
+    return safeListHistory(state.settings.historyLimit);
+  });
+
+  ipcMain.on('overlay:update', (_event, overlayState: OverlayState) => {
+    if (overlayState.state === 'idle') {
+      sendOverlayState(state, overlayState);
+      hideOverlay(state);
+      return;
+    }
+
+    showOverlay(state, overlayState);
+  });
+
+  ipcMain.on('overlay:hide', () => {
+    hideOverlay(state);
+  });
+
+  ipcMain.on('overlay:cancel-recording', () => {
+    sendRecorderCommand(state, 'recorder:cancel-from-overlay');
+  });
+
+  ipcMain.handle('settings:get', (): SaveSettingsResult => ({
+    settings: state.settings,
+    shortcutRegistered: state.shortcutRegistered
+  }));
+
+  ipcMain.handle('settings:save', async (_event, candidate: unknown): Promise<SaveSettingsResult> => {
+    const nextSettings = normalizeSettings(candidate);
+    const previousSettings = state.settings;
+
+    if (nextSettings.shortcut !== previousSettings.shortcut || !state.shortcutRegistered) {
+      rebindShortcut(state, nextSettings.shortcut, previousSettings.shortcut);
+    }
+
+    state.settings = await saveSettings(nextSettings);
+
+    try {
+      pruneHistory(state.settings.historyLimit);
+    } catch (error) {
+      console.warn('Unable to prune dictation history.', error);
+    }
+
+    updateTrayMenu(state);
+
+    return {
+      settings: state.settings,
+      shortcutRegistered: state.shortcutRegistered
+    };
+  });
+}
+
+export async function bootstrapApp(state: AppState): Promise<void> {
+  state.settings = await loadSettings();
+
+  try {
+    await initializeHistoryStore();
+    pruneHistory(state.settings.historyLimit);
+  } catch (error) {
+    console.warn('History database is not available.', error);
+  }
+}
+
+export function teardownApp(state: AppState): void {
+  clearTimeout(state.overlayHideTimer);
+  closeHistoryStore();
+}

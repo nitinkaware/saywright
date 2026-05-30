@@ -1,14 +1,13 @@
 export type RecorderState = 'idle' | 'recording' | 'processing' | 'done' | 'error';
 
-export type OverlayProcessingPhase = 'idle' | 'transcribing' | 'cleaning' | 'ready';
+export type ProcessingPhase = 'idle' | 'transcribing' | 'cleaning' | 'delivering';
+
+/** Phases emitted during an in-flight dictation pipeline (never idle). */
+export type ActiveProcessingPhase = Exclude<ProcessingPhase, 'idle'>;
 
 export interface OverlayState {
   state: RecorderState;
-  label: string;
-  message: string;
+  processingPhase: ProcessingPhase;
   timer: string;
-  canCancel: boolean;
-  processingPhase: OverlayProcessingPhase;
-  trackLabel: string;
-  overlayPhaseClass: string;
+  statusMessage: string;
 }

@@ -1,38 +1,34 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { CleanupInput, TranscriptionInput } from '../main/openaiPipeline';
-import type { DictationCompletionResult, DictationHistoryEntry } from '../shared/history';
-import type { AppSettings, DeliveryResult, ReturnBehavior, SaveSettingsResult } from '../shared/settings';
+import type { DictationRunInput, DictationRunResult } from '../shared/dictation';
+import type { ActiveProcessingPhase } from '../shared/overlay';
+import type { DictationHistoryEntry } from '../shared/history';
+import type { AppSettings, SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
 
 export interface WisperApi {
   getSettings: () => Promise<SaveSettingsResult>;
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
-  transcribeDictation: (input: TranscriptionInput) => Promise<{ rawText: string }>;
-  cleanupDictation: (input: CleanupInput) => Promise<{ cleanedText: string }>;
-  completeDictation: (text: string, behavior: ReturnBehavior) => Promise<DictationCompletionResult>;
+  runDictation: (input: DictationRunInput) => Promise<DictationRunResult>;
   getHistory: () => Promise<DictationHistoryEntry[]>;
   deleteHistoryEntry: (id: number) => Promise<DictationHistoryEntry[]>;
   writeClipboard: (text: string) => Promise<boolean>;
-  deliverText: (text: string, behavior: ReturnBehavior) => Promise<DeliveryResult>;
   updateOverlay: (state: OverlayState) => void;
   hideOverlay: () => void;
   cancelFromOverlay: () => void;
   onToggleFromShortcut: (callback: () => void) => () => void;
   onCancelFromOverlay: (callback: () => void) => () => void;
   onOverlayState: (callback: (state: OverlayState) => void) => () => void;
-  onSettingsChanged: (callback: (settings: AppSettings) => void) => () => void;
+  onDictationPhase: (callback: (phase: ActiveProcessingPhase) => void) => () => void;
+  onSettingsChanged: (callback: (result: SaveSettingsResult) => void) => () => void;
 }
 
 const api: WisperApi = {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
-  transcribeDictation: (input) => ipcRenderer.invoke('dictation:transcribe', input),
-  cleanupDictation: (input) => ipcRenderer.invoke('dictation:cleanup', input),
-  completeDictation: (text, behavior) => ipcRenderer.invoke('dictation:complete', text, behavior),
+  runDictation: (input) => ipcRenderer.invoke('dictation:run', input),
   getHistory: () => ipcRenderer.invoke('history:list'),
   deleteHistoryEntry: (id) => ipcRenderer.invoke('history:delete', id),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
-  deliverText: (text, behavior) => ipcRenderer.invoke('text:deliver', text, behavior),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),
   hideOverlay: () => ipcRenderer.send('overlay:hide'),
   cancelFromOverlay: () => ipcRenderer.send('overlay:cancel-recording'),
@@ -60,8 +56,17 @@ const api: WisperApi = {
       ipcRenderer.removeListener('overlay:state', listener);
     };
   },
+  onDictationPhase: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, phase: ActiveProcessingPhase): void =>
+      callback(phase);
+    ipcRenderer.on('dictation:phase', listener);
+
+    return () => {
+      ipcRenderer.removeListener('dictation:phase', listener);
+    };
+  },
   onSettingsChanged: (callback) => {
-    const listener = (_event: Electron.IpcRendererEvent, settings: AppSettings): void => callback(settings);
+    const listener = (_event: Electron.IpcRendererEvent, result: SaveSettingsResult): void => callback(result);
     ipcRenderer.on('settings:changed', listener);
 
     return () => {
