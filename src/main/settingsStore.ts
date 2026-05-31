@@ -46,7 +46,8 @@ export function normalizeSettings(candidate: unknown): AppSettings {
     monthlyBudgetUsd: clampMonthlyBudgetUsd(source.monthlyBudgetUsd),
     budgetWarningThresholdPercent: clampBudgetWarningThresholdPercent(
       source.budgetWarningThresholdPercent
-    )
+    ),
+    onboardingCompleted: source.onboardingCompleted === true
   };
 }
 

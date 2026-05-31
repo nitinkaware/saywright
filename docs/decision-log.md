@@ -117,3 +117,35 @@ Reason: The cleanup prompt is part of Wisper's product quality. End users should
 Decision: Store local history in `wisper.db` using Electron's bundled `node:sqlite`, with code-based startup migrations and a default retention limit of 50 entries capped at 300.
 
 Reason: SQLite gives Wisper a durable local history without introducing a Wisper backend or a native SQLite npm dependency. Storing only cleaned text keeps the history useful while avoiding persistence of raw transcripts.
+
+## 2026-05-27
+
+### Use Registry-Backed Model Selection
+
+Decision: Replace free-text model fields with dropdowns backed by a local model and pricing registry.
+
+Reason: Cost estimates depend on known pricing. Restricting selection to supported model IDs prevents unsupported user-entered model names from silently producing misleading usage totals.
+
+### Track Estimated Local Usage And Monthly Budget
+
+Decision: Track estimated per-dictation cost locally using audio duration, cleanup token usage, and local model pricing. Add a warn-only monthly budget.
+
+Reason: Wisper makes frequent API calls during daily use. Local estimates give the user cost visibility without adding OpenAI billing API dependencies or extra network calls in the dictation path. Budget warnings should inform, not block, recording.
+
+### Keep Usage Analytics Separate From History CRUD
+
+Decision: Keep SQLite in one database, but separate history CRUD from usage aggregation/query logic.
+
+Reason: History entries and usage analytics share stored rows but have different responsibilities. Separate modules reduce coupling and avoid row-mapping drift as usage features grow.
+
+### Add Setup And Health Check As A First-Class Tab
+
+Decision: Add a `SETUP` rail tab for API key, microphone, shortcut, auto-paste, storage, and budget health. Route first launch to Setup when onboarding is incomplete or the API key is missing.
+
+Reason: Wisper depends on OS permissions and user configuration. A visible health surface makes installation/debugging explicit without blocking normal usage once core setup is complete.
+
+### Keep Health Checks Lightweight By Default
+
+Decision: Baseline health checks stay local. The OpenAI API key is only tested when the user clicks `Test key`.
+
+Reason: Opening Setup should not create network traffic or cost. Active tests should be intentional user actions.

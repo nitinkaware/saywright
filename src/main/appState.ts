@@ -1,6 +1,14 @@
 import type { BrowserWindow, Tray } from 'electron';
+import type { HealthCheckResult } from '../shared/health';
 import type { OverlayState, RecorderState } from '../shared/overlay';
 import { DEFAULT_SETTINGS, type AppSettings } from '../shared/settings';
+
+interface ApiKeyTestCache {
+  apiKey: string;
+  cleanupModel: string;
+  transcriptionModel: string;
+  result: HealthCheckResult;
+}
 
 export interface AppState {
   mainWindow: BrowserWindow | null;
@@ -10,6 +18,7 @@ export interface AppState {
   shortcutRegistered: boolean;
   recorderState: RecorderState;
   latestOverlayState: OverlayState | null;
+  apiKeyTestCache: ApiKeyTestCache | null;
   overlayHideTimer: NodeJS.Timeout | undefined;
   isQuitting: boolean;
 }
@@ -23,6 +32,7 @@ export function createAppState(): AppState {
     shortcutRegistered: false,
     recorderState: 'idle',
     latestOverlayState: null,
+    apiKeyTestCache: null,
     overlayHideTimer: undefined,
     isQuitting: false
   };

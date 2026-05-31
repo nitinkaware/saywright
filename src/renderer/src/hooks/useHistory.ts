@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useAppStore } from '../state/appStore';
+import { refreshHealthSummary } from './useSettings';
 
 export function useHistoryActions(): {
   copyEntry: (text: string) => Promise<void>;
@@ -26,6 +27,7 @@ export function useHistoryActions(): {
         ]);
         setHistory(entries);
         setUsageSummary(usageSummary);
+        void refreshHealthSummary();
       } catch (error) {
         setMessage(error instanceof Error ? error.message : 'Unable to delete history entry.');
       }

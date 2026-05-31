@@ -15,6 +15,7 @@ export interface AppSettings {
   monthlyBudgetEnabled: boolean;
   monthlyBudgetUsd: number;
   budgetWarningThresholdPercent: number;
+  onboardingCompleted: boolean;
 }
 
 export type ReturnBehavior = 'copy' | 'autoPaste';
@@ -44,7 +45,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   historyLimit: DEFAULT_HISTORY_LIMIT,
   monthlyBudgetEnabled: false,
   monthlyBudgetUsd: DEFAULT_MONTHLY_BUDGET_USD,
-  budgetWarningThresholdPercent: DEFAULT_BUDGET_WARNING_THRESHOLD_PERCENT
+  budgetWarningThresholdPercent: DEFAULT_BUDGET_WARNING_THRESHOLD_PERCENT,
+  onboardingCompleted: false
 };
 
 export interface SaveSettingsResult {

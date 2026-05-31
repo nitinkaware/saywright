@@ -5,6 +5,7 @@ import type { DictationHistoryEntry } from '../shared/history';
 import type { AppSettings, SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
 import type { UsageSummary } from '../shared/usage';
+import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../shared/health';
 
 export interface WisperApi {
   getSettings: () => Promise<SaveSettingsResult>;
@@ -13,6 +14,11 @@ export interface WisperApi {
   getHistory: () => Promise<DictationHistoryEntry[]>;
   deleteHistoryEntry: (id: number) => Promise<DictationHistoryEntry[]>;
   getUsageSummary: () => Promise<UsageSummary>;
+  getHealthSummary: () => Promise<HealthSummary>;
+  testApiKey: () => Promise<HealthCheckResult>;
+  requestMicrophone: () => Promise<HealthCheckResult>;
+  promptAccessibility: () => Promise<HealthCheckResult>;
+  openPrivacyPane: (target: PrivacyPaneTarget) => Promise<void>;
   writeClipboard: (text: string) => Promise<boolean>;
   updateOverlay: (state: OverlayState) => void;
   hideOverlay: () => void;
@@ -31,6 +37,11 @@ const api: WisperApi = {
   getHistory: () => ipcRenderer.invoke('history:list'),
   deleteHistoryEntry: (id) => ipcRenderer.invoke('history:delete', id),
   getUsageSummary: () => ipcRenderer.invoke('usage:summary'),
+  getHealthSummary: () => ipcRenderer.invoke('health:get-summary'),
+  testApiKey: () => ipcRenderer.invoke('health:test-api-key'),
+  requestMicrophone: () => ipcRenderer.invoke('health:request-microphone'),
+  promptAccessibility: () => ipcRenderer.invoke('health:prompt-accessibility'),
+  openPrivacyPane: (target) => ipcRenderer.invoke('system:open-privacy-pane', target),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),
   hideOverlay: () => ipcRenderer.send('overlay:hide'),

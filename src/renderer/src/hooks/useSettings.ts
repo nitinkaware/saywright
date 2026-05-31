@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react';
+import { resolveStartupView } from '../../../shared/setupRouting';
 import {
   clampBudgetWarningThresholdPercent,
   clampHistoryLimit,
@@ -7,22 +8,33 @@ import {
   normalizeTranscriptionModel,
   type AppSettings
 } from '../../../shared/settings';
+import type { HealthSummary } from '../../../shared/health';
 import { useAppStore } from '../state/appStore';
 
+export async function refreshHealthSummary(): Promise<HealthSummary> {
+  const healthSummary = await window.wisper.getHealthSummary();
+  useAppStore.getState().setHealthSummary(healthSummary);
+  return healthSummary;
+}
+
 async function loadSettingsIntoStore(): Promise<void> {
-  const { setSettings, setHistory, setMessage } = useAppStore.getState();
+  const { setSettings, setHistory, setMessage, setActiveView, setHealthSummary } = useAppStore.getState();
   const result = await window.wisper.getSettings();
   setSettings(result.settings, result.shortcutRegistered);
-  const [history, usageSummary] = await Promise.all([
+  const [history, usageSummary, healthSummary] = await Promise.all([
     window.wisper.getHistory(),
-    window.wisper.getUsageSummary()
+    window.wisper.getUsageSummary(),
+    window.wisper.getHealthSummary()
   ]);
   setHistory(history);
   useAppStore.getState().setUsageSummary(usageSummary);
+  setHealthSummary(healthSummary);
 
   if (!result.settings.apiKey) {
     setMessage('Enter an API key or set OPENAI_API_KEY, then start a recording.');
   }
+
+  setActiveView(resolveStartupView(result.settings, healthSummary));
 }
 
 export function useSettingsBootstrap(): void {
@@ -34,8 +46,13 @@ export function useSettingsBootstrap(): void {
     });
 
     const unsubscribe = window.wisper.onSettingsChanged((result) => {
-      const { setSettings, setMessage: setStatusMessage } = useAppStore.getState();
+      const { setSettings, setMessage: setStatusMessage, setActiveView } = useAppStore.getState();
       setSettings(result.settings, result.shortcutRegistered);
+      void refreshHealthSummary().then((healthSummary) => {
+        if (resolveStartupView(result.settings, healthSummary) === 'setup') {
+          setActiveView('setup');
+        }
+      });
       setStatusMessage('Settings updated from tray.');
     });
 
@@ -55,6 +72,11 @@ export function useSaveSettings(): (settings: AppSettings) => Promise<void> {
       const result = await window.wisper.saveSettings(settings);
       setSettings(result.settings, result.shortcutRegistered);
       markSettingsSaved();
+      const healthSummary = await refreshHealthSummary();
+
+      if (resolveStartupView(result.settings, healthSummary) === 'setup') {
+        useAppStore.getState().setActiveView('setup');
+      }
 
       if (result.settings.historyLimit !== previousLimit) {
         const [history, usageSummary] = await Promise.all([
@@ -69,6 +91,8 @@ export function useSaveSettings(): (settings: AppSettings) => Promise<void> {
   );
 }
 
+type SettingsFormPayload = Omit<AppSettings, 'onboardingCompleted'>;
+
 export function readSettingsFromForm(form: {
   apiKey: string;
   transcriptionModel: string;
@@ -79,7 +103,7 @@ export function readSettingsFromForm(form: {
   monthlyBudgetEnabled: boolean;
   monthlyBudgetUsd: string;
   budgetWarningThresholdPercent: string;
-}): AppSettings {
+}): SettingsFormPayload {
   return {
     apiKey: form.apiKey.trim(),
     transcriptionModel: normalizeTranscriptionModel(form.transcriptionModel),

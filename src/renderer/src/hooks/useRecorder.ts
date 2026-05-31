@@ -5,6 +5,7 @@ import { createAudioRecorder, type AudioRecorder } from '../recorder/audioRecord
 import { storeMessageForPhase } from '../recorder/processingPresentation';
 import type { RecorderSnapshot } from '../state/appStore';
 import { useAppStore } from '../state/appStore';
+import { refreshHealthSummary } from './useSettings';
 
 export interface RecorderControls {
   toggleRecording: () => Promise<void>;
@@ -64,6 +65,7 @@ export function useRecorder(): RecorderControls {
         setCleanedText(result.cleanedText, true);
         setHistory(result.history);
         setUsageSummary(result.usageSummary);
+        void refreshHealthSummary();
         commitSnapshot({
           recorderState: 'done',
           message: result.budgetStatus.message || result.delivery.message,

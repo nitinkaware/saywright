@@ -4,7 +4,7 @@
 
 Wisper is a desktop app for macOS and Windows that turns spoken input into clean, usable text. A user starts recording with a global shortcut, speaks naturally, and the app transcribes the audio using OpenAI. The raw transcript is then sent to an OpenAI text model for cleanup before being copied or pasted into the active app.
 
-The MVP should feel fast, private, and keyboard-friendly.
+The MVP should feel fast, private, keyboard-friendly, and clear about setup/permission readiness.
 
 ## MVP Goal
 
@@ -70,12 +70,13 @@ The initial user is a developer or knowledge worker who writes many messages, no
 - Global shortcut configuration.
 - Audio recording.
 - OpenAI API key entry.
-- Secure local API key storage using the operating system credential store where possible.
+- Local API key storage for the prototype.
 - OpenAI transcription request.
 - OpenAI cleanup request.
 - Default cleanup prompt.
 - Copy cleaned text to clipboard.
 - Basic settings screen.
+- Setup and health-check screen for API key, microphone, shortcut, auto-paste, storage, and budget readiness.
 - Basic error states for missing API key, microphone permission, transcription failure, cleanup failure, and network failure.
 
 ### Strongly Preferred
@@ -86,6 +87,7 @@ The initial user is a developer or knowledge worker who writes many messages, no
 - Cancel current recording.
 - Model selection for transcription and cleanup.
 - Minimal local history for cleaned text.
+- Estimated local usage and monthly budget warnings.
 
 ### Nice To Have After MVP
 
@@ -94,7 +96,6 @@ The initial user is a developer or knowledge worker who writes many messages, no
 - Multiple prompt presets.
 - Preview-before-paste mode.
 - Undo last paste.
-- Cost estimate per request.
 - Streaming transcription.
 - Local transcription option.
 - Auto-update and signed installers.
@@ -111,8 +112,10 @@ The MVP settings screen should include:
 - Default return behavior:
   - Copy to clipboard.
   - Auto-paste into active app.
-  - Preview then copy/paste.
 - History entries to keep, defaulting to 50 with a hard cap of 300.
+- Monthly budget warning settings.
+
+Model fields should be dropdowns backed by a local supported-model registry, not free-text inputs.
 
 ## Internal Cleanup Prompt Direction
 
@@ -138,10 +141,12 @@ The cleanup model should receive clear instructions:
 - No Wisper backend is required.
 - API key is stored locally.
 - Settings are stored locally.
+- Usage estimates and budget settings are stored locally.
 - Cleanup instructions are internal app behavior rather than an exposed prompt preset.
 - Local history stores cleaned text only, not raw transcripts.
 - Audio and transcript data are sent to OpenAI because transcription and cleanup require OpenAI API calls in the MVP.
 - The app should communicate this clearly in onboarding or settings.
+- Setup checks should be local by default; API key validation should only call OpenAI when the user explicitly tests the key.
 
 ## Non-Goals For MVP
 
@@ -166,12 +171,11 @@ The MVP is successful if:
 - The app does not require a backend controlled by us.
 - The privacy model is easy to understand.
 - The app feels reliable enough for daily personal use.
+- The app clearly reports whether required setup items are ready.
 
 ## Open Questions
 
 - Should the first shortcut be press-and-hold, toggle, or both?
-- Should the first release default to auto-paste or clipboard-only?
-- Should local history be enabled or disabled by default?
-- Which OpenAI transcription and cleanup models should be the default?
+- Should production API-key storage move to macOS Keychain / Windows Credential Manager before wider distribution?
 - How much of the recording and processing state should be visible in the overlay?
 - Should the app support multiple cleanup modes in MVP, or only one strong default mode?

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Prove the core Wisper workflow before investing in polished UX, installers, history, or secure key storage.
+Prove the core Wisper workflow before investing in production distribution, secure key storage, or advanced prompt quality tooling.
 
 The spike should answer one question:
 
@@ -19,7 +19,7 @@ Can an Electron app reliably record speech, send it to OpenAI for transcription,
 - Browser `MediaRecorder` audio capture.
 - OpenAI audio transcription request.
 - OpenAI cleanup request.
-- Clipboard copy of cleaned text.
+- Clipboard copy and opt-in macOS auto-paste of cleaned text.
 - Floating always-on-top overlay for recording feedback.
 - Tray/menu bar controls for showing the app, toggling recording, hiding the overlay, and quitting.
 - Basic visible states:
@@ -29,35 +29,39 @@ Can an Electron app reliably record speech, send it to OpenAI for transcription,
   - done
   - error
 - Basic error handling for microphone permission, missing API key, and API failures.
+- Local cleaned-text history.
+- Local estimated usage and monthly budget warnings.
+- Setup health checks for core permissions and configuration.
 
 ### Out Of Scope
 
 - Production UI polish.
 - Secure API key storage.
-- App packaging.
+- Signed/notarized production app packaging.
 - Signed installers.
 - Auto-update.
-- Local history.
-- Auto-paste into the active app.
 - Multiple cleanup modes.
 - Custom vocabulary.
+- Prompt eval tooling.
 
 ## Prototype Decisions
 
 - Use Electron with TypeScript and electron-vite.
 - Record audio in the renderer process using `navigator.mediaDevices` and `MediaRecorder`.
 - Run OpenAI API calls in the main process.
-- Use the operating system clipboard as the default return mechanism for this spike.
+- Use the operating system clipboard as the default return mechanism, with opt-in macOS auto-paste.
 - Keep `Copy only` as the default return behavior and allow `Auto-paste` as an opt-in macOS setting.
 - Allow API key entry in the prototype UI, with `OPENAI_API_KEY` as a fallback for local development.
-- Save the API key in the same local JSON settings file for this prototype only. Replace this with OS credential storage before treating the app as production-ready.
+- Save the API key in the same local JSON settings file for this prototype only. Replace this with OS credential storage before broader distribution.
+- Use SQLite for cleaned-text history and local usage estimates.
+- Keep Setup health checks local by default; only test the OpenAI API key when the user explicitly clicks the test action.
 
 ## Default Models For Spike
 
 - Transcription: `whisper-1`
 - Cleanup: `gpt-5.4-mini`
 
-These are prototype defaults only. The user can edit both in the UI, and final MVP defaults should be revisited before packaging. `gpt-5.4-mini` is currently chosen for a stronger quality/cost balance on technical and professional writing cleanup.
+These are prototype defaults only. The user selects models from registry-backed dropdowns so local usage estimates can map selected models to known pricing. `gpt-5.4-mini` is currently chosen for a stronger quality/cost balance on technical and professional writing cleanup.
 
 ## Validation Checklist
 
@@ -72,6 +76,8 @@ These are prototype defaults only. The user can edit both in the UI, and final M
 - User can manually copy the cleaned text again.
 - Missing API key produces a readable error.
 - Failed API request produces a readable error.
+- Setup tab reports API key, microphone, shortcut, auto-paste, storage, and budget readiness.
+- Usage tab reports estimated today/month cost and budget status.
 
 ## Known Risks
 
@@ -81,7 +87,8 @@ These are prototype defaults only. The user can edit both in the UI, and final M
 - Clipboard return is easier than auto-paste but less magical.
 - API key entry in the prototype is not secure storage and must not be treated as production behavior.
 - Unsigned local macOS builds may show normal trust, microphone, and automation permission prompts.
+- Local pricing estimates depend on maintaining current model pricing in the registry.
 
 ## Exit Criteria
 
-The spike is complete when the dictation loop works at least once end to end on macOS and the remaining issues are documented clearly enough to decide the next implementation milestone.
+The spike is complete when the dictation loop works end to end on macOS, Setup can report readiness, and the remaining production issues are documented clearly enough to decide the next implementation milestone.

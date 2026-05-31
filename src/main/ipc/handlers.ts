@@ -9,6 +9,13 @@ import {
   safeListHistory
 } from '../historyStore';
 import { safeGetUsageSummary } from '../usageStore';
+import {
+  getHealthSummary,
+  openPrivacyPane,
+  promptAccessibilityAccess,
+  requestMicrophoneAccess,
+  testApiKey
+} from '../healthService';
 import { loadSettings, normalizeSettings, saveSettings } from '../settingsStore';
 import { rebindShortcut } from '../shortcuts';
 import { updateTrayMenu } from '../trayMenu';
@@ -19,6 +26,7 @@ import type { DictationHistoryEntry } from '../../shared/history';
 import type { OverlayState } from '../../shared/overlay';
 import type { SaveSettingsResult } from '../../shared/settings';
 import type { UsageSummary } from '../../shared/usage';
+import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../../shared/health';
 
 export function registerIpcHandlers(state: AppState): void {
   ipcMain.handle('dictation:run', async (event, input: DictationRunInput) => {
@@ -48,6 +56,22 @@ export function registerIpcHandlers(state: AppState): void {
   );
 
   ipcMain.handle('usage:summary', (): UsageSummary => safeGetUsageSummary());
+
+  ipcMain.handle('health:get-summary', (): HealthSummary => getHealthSummary(state));
+
+  ipcMain.handle('health:test-api-key', (): Promise<HealthCheckResult> => testApiKey(state));
+
+  ipcMain.handle('health:request-microphone', (): Promise<HealthCheckResult> =>
+    requestMicrophoneAccess()
+  );
+
+  ipcMain.handle('health:prompt-accessibility', (): HealthCheckResult =>
+    promptAccessibilityAccess()
+  );
+
+  ipcMain.handle('system:open-privacy-pane', (_event, target: PrivacyPaneTarget): Promise<void> =>
+    openPrivacyPane(target)
+  );
 
   ipcMain.handle('history:delete', (_event, id: unknown): DictationHistoryEntry[] => {
     if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) {

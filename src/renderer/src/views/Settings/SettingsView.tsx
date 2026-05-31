@@ -82,7 +82,7 @@ export function SettingsView() {
   const persist = async (nextForm: typeof form): Promise<void> => {
     try {
       setError('');
-      const payload = readSettingsFromForm(nextForm);
+      const payload = { ...settings, ...readSettingsFromForm(nextForm) };
       await saveSettings(payload);
       setSavedLabel(formatSavedAt(Date.now()));
     } catch (saveError) {
