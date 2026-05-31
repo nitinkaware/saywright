@@ -4,6 +4,7 @@ import type { AppState } from './appState';
 import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../shared/health';
 import { listHistory } from './historyStore';
 import { getUsageSummary } from './usageStore';
+import { canAutoPasteOnPlatform, isWindowsPlatform } from '../shared/platform';
 
 type MediaAccessStatus = ReturnType<typeof systemPreferences.getMediaAccessStatus>;
 
@@ -110,7 +111,7 @@ export async function openPrivacyPane(target: PrivacyPaneTarget): Promise<void> 
     return;
   }
 
-  if (process.platform === 'win32' && target === 'microphone') {
+  if (isWindowsPlatform(process.platform) && target === 'microphone') {
     await shell.openExternal('ms-settings:privacy-microphone');
   }
 }
@@ -158,6 +159,18 @@ function microphoneCheck(): HealthCheckResult {
     };
   }
 
+  if (isWindowsPlatform(process.platform) && (status === 'unknown' || status === 'not-determined')) {
+    return {
+      id: 'microphone',
+      label: 'Microphone',
+      status: 'ready',
+      message: 'Microphone access will be requested when recording starts.',
+      required: true,
+      detail: 'Windows manages microphone permission at recording time.',
+      actions: [{ id: 'openMicrophoneSettings', label: 'Open settings' }]
+    };
+  }
+
   return {
     id: 'microphone',
     label: 'Microphone',
@@ -199,7 +212,7 @@ function autoPasteCheck(state: AppState): HealthCheckResult {
     };
   }
 
-  if (process.platform === 'darwin') {
+  if (canAutoPasteOnPlatform(process.platform)) {
     return autoPastePermissionCheck();
   }
 
@@ -219,7 +232,7 @@ function autoPasteUnavailableCheck(): HealthCheckResult {
 }
 
 function autoPastePermissionCheck(): HealthCheckResult {
-  if (process.platform !== 'darwin') {
+  if (!canAutoPasteOnPlatform(process.platform)) {
     return autoPasteUnavailableCheck();
   }
 

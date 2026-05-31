@@ -11,6 +11,7 @@ import {
   SUPPORTED_CLEANUP_MODELS,
   SUPPORTED_TRANSCRIPTION_MODELS
 } from '../../../../shared/modelRegistry';
+import { canAutoPasteOnPlatform } from '../../../../shared/platform';
 import type { ReturnBehavior } from '../../../../shared/settings';
 import { readSettingsFromForm, useSaveSettings } from '../../hooks/useSettings';
 import { useAppStore } from '../../state/appStore';
@@ -37,6 +38,7 @@ export function SettingsView() {
   const settings = useAppStore((s) => s.settings);
   const settingsSavedAt = useAppStore((s) => s.settingsSavedAt);
   const saveSettings = useSaveSettings();
+  const canAutoPaste = canAutoPasteOnPlatform(window.wisper.platform);
 
   const [form, setForm] = useState({
     apiKey: settings.apiKey,
@@ -176,6 +178,7 @@ export function SettingsView() {
             <span className="settings-row__label">Global shortcut</span>
             <ShortcutRecorder
               value={form.shortcut}
+              platform={window.wisper.platform}
               onChange={(shortcut) => {
                 const nextForm = { ...form, shortcut };
                 setForm(nextForm);
@@ -184,12 +187,20 @@ export function SettingsView() {
             />
           </div>
           <div className="settings-row">
-            <span className="settings-row__label">Return behavior</span>
+            <span className="settings-row__label">
+              Return behavior
+              {!canAutoPaste ? <small>Auto-paste is macOS-only in this build.</small> : null}
+            </span>
             <SegmentedControl<ReturnBehavior>
               value={form.returnBehavior}
               options={[
                 { value: 'copy', label: 'copy' },
-                { value: 'autoPaste', label: 'auto-paste' }
+                {
+                  value: 'autoPaste',
+                  label: 'auto-paste',
+                  disabled: !canAutoPaste,
+                  title: canAutoPaste ? undefined : 'Auto-paste is macOS-only in this build.'
+                }
               ]}
               onChange={(returnBehavior) => {
                 const nextForm = { ...form, returnBehavior };

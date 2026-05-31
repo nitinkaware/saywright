@@ -21,3 +21,8 @@
   color: var(--ink);
   background: var(--accent-quiet);
 }
+
+.segmented__option:disabled {
+  cursor: not-allowed;
+  color: var(--ink-4);
+}

@@ -48,3 +48,8 @@
   padding-left: var(--space-sm);
   color: var(--accent);
 }
+
+.rail__item:focus,
+.rail__item:focus-visible {
+  outline: none;
+}

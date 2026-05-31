@@ -10,6 +10,7 @@ import {
   normalizeTranscriptionModel,
   type AppSettings
 } from '../shared/settings';
+import { canAutoPasteOnPlatform } from '../shared/platform';
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -34,13 +35,14 @@ export async function saveSettings(settings: AppSettings): Promise<AppSettings> 
 
 export function normalizeSettings(candidate: unknown): AppSettings {
   const source = isRecord(candidate) ? candidate : {};
+  const returnBehavior = readReturnBehavior(source.returnBehavior);
 
   return {
     apiKey: readOptionalString(source.apiKey),
     shortcut: readString(source.shortcut, DEFAULT_SETTINGS.shortcut),
     transcriptionModel: normalizeTranscriptionModel(source.transcriptionModel),
     cleanupModel: normalizeCleanupModel(source.cleanupModel),
-    returnBehavior: readReturnBehavior(source.returnBehavior),
+    returnBehavior: canAutoPasteOnPlatform(process.platform) ? returnBehavior : 'copy',
     historyLimit: clampHistoryLimit(source.historyLimit),
     monthlyBudgetEnabled: source.monthlyBudgetEnabled === true,
     monthlyBudgetUsd: clampMonthlyBudgetUsd(source.monthlyBudgetUsd),

@@ -57,6 +57,7 @@ The initial user is a developer or knowledge worker who writes many messages, no
 
 - MVP should support copying the cleaned text to clipboard.
 - MVP should support opt-in auto-paste into the active app on macOS if technically reliable.
+- Windows MVP should remain copy-only until Windows paste simulation is implemented and tested.
 - If auto-paste is unreliable on either platform, clipboard-first behavior is acceptable for MVP.
 - The user should be able to see the final cleaned text before or after it is returned.
 
@@ -79,6 +80,7 @@ The initial user is a developer or knowledge worker who writes many messages, no
 - Setup and health-check screen for API key, microphone, shortcut, auto-paste, storage, and budget readiness.
 - Basic error states for missing API key, microphone permission, transcription failure, cleanup failure, and network failure.
 - Failed-dictation recovery that keeps audio locally for retry until cleaned text is generated or the recovery item is deleted/expires.
+- Unsigned local Windows x64 build artifacts for early testing: unpacked app and NSIS installer.
 
 ### Strongly Preferred
 
@@ -112,7 +114,7 @@ The MVP settings screen should include:
 - Cleanup model.
 - Default return behavior:
   - Copy to clipboard.
-  - Auto-paste into active app.
+  - Auto-paste into active app on supported platforms.
 - History entries to keep, defaulting to 50 with a hard cap of 300.
 - Monthly budget warning settings.
 
@@ -150,6 +152,7 @@ The cleanup model should receive clear instructions:
 - Audio and transcript data are sent to OpenAI because transcription and cleanup require OpenAI API calls in the MVP.
 - The app should communicate this clearly in onboarding or settings.
 - Setup checks should be local by default; API key validation should only call OpenAI when the user explicitly tests the key.
+- Windows copy-only builds should not expose Auto-paste as an enabled setting.
 
 ## Non-Goals For MVP
 

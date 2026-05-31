@@ -9,6 +9,7 @@ import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../sha
 import type { DictationRecoveryRun } from '../shared/recovery';
 
 export interface WisperApi {
+  platform: NodeJS.Platform;
   getSettings: () => Promise<SaveSettingsResult>;
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
   runDictation: (input: DictationRunInput) => Promise<DictationRunResult>;
@@ -35,6 +36,7 @@ export interface WisperApi {
 }
 
 const api: WisperApi = {
+  platform: process.platform,
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   runDictation: (input) => ipcRenderer.invoke('dictation:run', input),

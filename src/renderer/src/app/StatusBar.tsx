@@ -36,7 +36,7 @@ export function StatusBar() {
   }
 
   const shortcut = shortcutRegistered
-    ? `${formatShortcutForDisplay(settings.shortcut)}  to record`
+    ? `${formatShortcutForDisplay(settings.shortcut, window.wisper.platform)}  to record`
     : 'shortcut unavailable';
 
   return (

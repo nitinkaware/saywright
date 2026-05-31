@@ -8,8 +8,11 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "icons:mac": "node scripts/generate-icons.mjs",
+    "icons:win": "node scripts/generate-windows-icon.mjs",
     "pack:mac": "npm run icons:mac && npm run build && electron-builder --mac dir --arm64",
     "dist:mac": "npm run icons:mac && npm run build && electron-builder --mac --arm64",
+    "pack:win": "npm run icons:win && npm run build && electron-builder --win dir --x64",
+    "dist:win": "npm run icons:win && npm run build && electron-builder --win --x64",
     "typecheck": "tsc --noEmit",
     "fonts:download": "node scripts/download-fonts.mjs"
   },
@@ -69,6 +72,29 @@
         "NSMicrophoneUsageDescription": "Wisper needs microphone access for dictation.",
         "NSAppleEventsUsageDescription": "Wisper uses automation to paste cleaned text when Auto-paste is enabled."
       }
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "${productName}-${version}-${arch}-setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
     },
     "dmg": {
       "artifactName": "${productName}-${version}-${arch}.${ext}"

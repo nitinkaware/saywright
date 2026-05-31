@@ -15,7 +15,10 @@ export function createTrayIcon(): NativeImage {
   drawRoundedBar(bitmap, pixelSize, scaleFactor, 11.9, 7.8, 1.5, 4.6, 0.75, 185);
 
   const icon = nativeImage.createFromBitmap(bitmap, { width: pixelSize, height: pixelSize, scaleFactor });
-  icon.setTemplateImage(true);
+
+  if (process.platform === 'darwin') {
+    icon.setTemplateImage(true);
+  }
 
   return icon;
 }

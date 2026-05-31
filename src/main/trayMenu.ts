@@ -5,6 +5,7 @@ import { createTrayIcon } from './trayIcon';
 import { hideOverlay } from './windows/overlayWindow';
 import { sendRecorderCommand, showMainWindow } from './windows/mainWindow';
 import type { ReturnBehavior } from '../shared/settings';
+import { canAutoPasteOnPlatform } from '../shared/platform';
 
 export function createTray(state: AppState): void {
   state.tray = new Tray(createTrayIcon());
@@ -29,6 +30,7 @@ export function updateTrayMenu(state: AppState): void {
   const isRecording = recorderState === 'recording';
   const isProcessing = recorderState === 'processing';
   const isAutoPaste = state.settings.returnBehavior === 'autoPaste';
+  const canAutoPaste = canAutoPasteOnPlatform(process.platform);
 
   const menu = Menu.buildFromTemplate([
     {
@@ -45,7 +47,8 @@ export function updateTrayMenu(state: AppState): void {
       click: () => hideOverlay(state)
     },
     {
-      label: `Return: ${isAutoPaste ? 'Auto-paste' : 'Copy only'}`,
+      label: `Return: ${isAutoPaste && canAutoPaste ? 'Auto-paste' : 'Copy only'}`,
+      enabled: canAutoPaste,
       click: () => {
         void toggleReturnBehavior(state);
       }
@@ -64,6 +67,10 @@ export function updateTrayMenu(state: AppState): void {
 }
 
 async function toggleReturnBehavior(state: AppState): Promise<void> {
+  if (!canAutoPasteOnPlatform(process.platform)) {
+    return;
+  }
+
   const returnBehavior: ReturnBehavior =
     state.settings.returnBehavior === 'autoPaste' ? 'copy' : 'autoPaste';
   state.settings = await saveSettings({

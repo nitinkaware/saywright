@@ -100,11 +100,17 @@ Decision: Use `electron-builder` to produce unsigned Apple Silicon `.app` and `.
 
 Reason: This is enough for personal daily testing without needing Apple Developer signing or notarization. Universal builds, Windows installers, and production signing can come later.
 
+### Generate Unsigned Local Windows Builds For Copy-Only MVP
+
+Decision: Use `electron-builder` to produce unsigned Windows x64 unpacked and NSIS installer artifacts under `release/`.
+
+Reason: This gives a shareable Windows build for early friend testing while avoiding signing, auto-update, and Windows auto-paste complexity. Windows users get the core dictation flow with clipboard copy, history, usage, setup, and recovery.
+
 ### Use A Custom Generated App Icon
 
-Decision: Use a project-owned SVG app icon source and generate `build/icon.icns` for macOS packaging.
+Decision: Use a project-owned SVG app icon source and generate platform-specific package icons from it.
 
-Reason: The packaged app should no longer use the default Electron icon. Keeping the SVG and generation script in the repo makes future icon tweaks reproducible.
+Reason: The packaged app should no longer use the default Electron icon. Keeping the SVG and generation scripts in the repo makes future icon tweaks reproducible across macOS and Windows.
 
 ### Keep Cleanup Instructions Internal
 

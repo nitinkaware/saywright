@@ -19,7 +19,7 @@ export function RecordControl({ onToggle, onCancel }: RecordControlProps) {
   const isRecording = recorderState === 'recording';
   const isProcessing = recorderState === 'processing';
   const shortcut = shortcutRegistered
-    ? formatShortcutForDisplay(settings.shortcut)
+    ? formatShortcutForDisplay(settings.shortcut, window.wisper.platform)
     : 'unavailable';
   const returnLabel = settings.returnBehavior === 'autoPaste' ? 'auto-paste' : 'copy';
 

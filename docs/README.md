@@ -1,6 +1,6 @@
 # Wisper Documentation
 
-Wisper is a desktop dictation assistant for macOS and Windows. The core workflow is simple: press a shortcut, speak naturally, transcribe the audio with OpenAI, clean up the raw transcript with an LLM, and paste the final text into the active app.
+Wisper is a desktop dictation assistant for macOS and Windows. The core workflow is simple: press a shortcut, speak naturally, transcribe the audio with OpenAI, clean up the raw transcript with an LLM, and return the final text by clipboard copy or supported auto-paste.
 
 This folder tracks the product direction, MVP requirements, progress, implementation decisions, and post-MVP feature direction.
 
@@ -16,3 +16,10 @@ This folder tracks the product direction, MVP requirements, progress, implementa
 Build a personal-use Electron desktop app that makes high-quality dictation available anywhere on the machine, while keeping API keys, user settings, internal cleanup behavior, usage estimates, setup status, and optional history local to the user's device.
 
 The app will use OpenAI for transcription and text cleanup in the MVP. Audio and text must be sent to OpenAI for those steps, but the app should not require a separate Wisper backend, user account, analytics service, or cloud storage.
+
+## Local Build Commands
+
+- macOS Apple Silicon: `npm run pack:mac` for `.app`, `npm run dist:mac` for `.app` plus `.dmg`.
+- Windows x64: `npm run pack:win` for an unpacked app, `npm run dist:win` for unpacked app plus NSIS `.exe` installer.
+
+Windows builds are copy-only in this milestone. Auto-paste remains macOS-only until a Windows paste simulation milestone is implemented and tested.

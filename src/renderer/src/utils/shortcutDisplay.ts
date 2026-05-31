@@ -1,16 +1,18 @@
-export function formatShortcutForDisplay(accelerator: string): string {
+import type { PlatformName } from '../../../shared/platform';
+
+export function formatShortcutForDisplay(accelerator: string, platform: PlatformName): string {
   return accelerator
     .split('+')
     .map((part) => {
       switch (part) {
         case 'CommandOrControl':
-          return '⌘';
+          return platform === 'win32' ? 'Ctrl' : '⌘';
         case 'Command':
           return '⌘';
         case 'Control':
-          return '⌃';
+          return platform === 'win32' ? 'Ctrl' : '⌃';
         case 'Alt':
-          return '⌥';
+          return platform === 'win32' ? 'Alt' : '⌥';
         case 'Shift':
           return '⇧';
         case 'Space':

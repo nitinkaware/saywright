@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
+import type { PlatformName } from '../../../../shared/platform';
 import { acceleratorFromKeyboardEvent, formatShortcutForDisplay } from '../../utils/shortcutDisplay';
 import './ShortcutRecorder.css';
 
 interface ShortcutRecorderProps {
   value: string;
+  platform: PlatformName;
   onChange: (value: string) => void;
 }
 
-export function ShortcutRecorder({ value, onChange }: ShortcutRecorderProps) {
+export function ShortcutRecorder({ value, platform, onChange }: ShortcutRecorderProps) {
   const [capturing, setCapturing] = useState(false);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export function ShortcutRecorder({ value, onChange }: ShortcutRecorderProps) {
       onClick={() => setCapturing(true)}
       onBlur={() => setCapturing(false)}
     >
-      {capturing ? 'press keys…' : formatShortcutForDisplay(value)}
+      {capturing ? 'press keys…' : formatShortcutForDisplay(value, platform)}
     </button>
   );
 }

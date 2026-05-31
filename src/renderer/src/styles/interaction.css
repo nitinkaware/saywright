@@ -26,7 +26,6 @@
 
 /* Buttons & clickable rows: neutral hairline ring */
 button:focus-visible,
-.rail__item:focus-visible,
 .segmented__option:focus-visible,
 .record-control__button:focus-visible,
 .history-row__main:focus-visible,
