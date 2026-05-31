@@ -189,7 +189,7 @@ export function SettingsView() {
           <div className="settings-row">
             <span className="settings-row__label">
               Return behavior
-              {!canAutoPaste ? <small>Auto-paste is macOS-only in this build.</small> : null}
+              {!canAutoPaste ? <small>Auto-paste is unavailable on this platform.</small> : null}
             </span>
             <SegmentedControl<ReturnBehavior>
               value={form.returnBehavior}
@@ -199,7 +199,7 @@ export function SettingsView() {
                   value: 'autoPaste',
                   label: 'auto-paste',
                   disabled: !canAutoPaste,
-                  title: canAutoPaste ? undefined : 'Auto-paste is macOS-only in this build.'
+                  title: canAutoPaste ? undefined : 'Auto-paste is unavailable on this platform.'
                 }
               ]}
               onChange={(returnBehavior) => {

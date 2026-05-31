@@ -18,7 +18,7 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 | UI flow draft | Done | Current rail flow includes Setup, Dictate, History, Usage, and Settings. |
 | OpenAI API spike | Done | Main-process pipeline transcribes audio and cleans text with OpenAI. Setup now includes an explicit API-key test action. |
 | Audio recording spike | Done | Renderer uses browser `MediaRecorder`; microphone readiness is exposed in Setup. |
-| Clipboard/paste spike | Done | Copy-only return behavior is default on all platforms. Opt-in macOS auto-paste copies first, then simulates paste with fallback messaging. Windows stays copy-only for now. |
+| Clipboard/paste spike | Done | Copy-only return behavior is default on all platforms. Opt-in auto-paste copies first, then simulates paste with fallback messaging on macOS and Windows. |
 | Local history database | Done | SQLite-backed cleaned-text history uses startup migrations, retention limit, recent-entry copy/delete, and usage fields. |
 | Failed dictation recovery | Done | Failed recordings are kept locally for retry, successful recordings remove temporary audio, and cleanup-stage failures retry from saved raw transcript. |
 | Usage and budget tracking | Done | Local estimated usage is tracked per dictation, with today/month totals, model split, and warn-only monthly budget. |
@@ -33,7 +33,7 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 3. Generate and smoke-test fresh macOS and Windows builds after recovery and packaging changes.
 4. Decide whether Prompt Quality Loop is next: store raw transcript, add private eval examples, and compare prompt/model outputs.
 5. Decide when to move API key storage from local JSON to OS credential storage.
-6. Validate Windows copy-only behavior with a real Windows user before adding Windows auto-paste.
+6. Validate Windows auto-paste with a real Windows user in browser, chat, editor, and admin/elevated app scenarios.
 
 ## Risks To Track
 
@@ -42,7 +42,7 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 | Cross-platform microphone recording may be awkward in Electron | High | Spike early before polishing UI. |
 | Global shortcuts can conflict with existing system/app shortcuts | Medium | Make shortcut configurable from MVP. |
 | Auto-paste may be inconsistent across apps | Medium | Keep clipboard-first fallback. |
-| Windows auto-paste may need native input simulation | Medium | Keep Windows copy-only until a dedicated auto-paste milestone is tested. |
+| Windows auto-paste may be blocked in elevated apps | Medium | Keep clipboard-first fallback and validate normal desktop apps before considering a native helper. |
 | API key storage differs by OS | Medium | Use OS credential storage through a proven package. |
 | Latency may make the app feel slow | High | Keep overlay honest about state and choose fast defaults. |
 | Failed OpenAI or cleanup calls can force the user to repeat long dictation | High | Save recovery audio in parallel, keep failed runs retryable, and delete successful audio by default. |

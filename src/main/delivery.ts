@@ -16,20 +16,9 @@ export async function deliverCleanedText(text: string, behavior: ReturnBehavior)
     };
   }
 
-  if (process.platform !== 'darwin') {
-    return {
-      behavior,
-      pasted: false,
-      message: 'Auto-paste is currently macOS-only in this prototype. Text copied instead.'
-    };
-  }
-
   try {
     await sleep(80);
-    await execFileAsync('osascript', [
-      '-e',
-      'tell application "System Events" to keystroke "v" using command down'
-    ]);
+    await pasteIntoActiveApp();
 
     return {
       behavior,
@@ -50,4 +39,28 @@ function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, milliseconds);
   });
+}
+
+async function pasteIntoActiveApp(): Promise<void> {
+  if (process.platform === 'darwin') {
+    await execFileAsync('osascript', [
+      '-e',
+      'tell application "System Events" to keystroke "v" using command down'
+    ]);
+    return;
+  }
+
+  if (process.platform === 'win32') {
+    await execFileAsync('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-Command',
+      "$shell = New-Object -ComObject WScript.Shell; $shell.SendKeys('^v')"
+    ]);
+    return;
+  }
+
+  throw new Error('Auto-paste is not supported on this platform.');
 }

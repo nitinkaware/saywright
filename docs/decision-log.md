@@ -84,9 +84,9 @@ Reason: Messages like "Hello there. I am just testing..." read better when the o
 
 ### Add Auto-Paste As An Opt-In Return Behavior
 
-Decision: Keep `Copy only` as the default return behavior and add `Auto-paste` as an opt-in setting for macOS.
+Decision: Keep `Copy only` as the default return behavior and add `Auto-paste` as an opt-in setting for macOS and Windows.
 
-Reason: Auto-paste improves the daily dictation loop by inserting cleaned text into the focused app without submitting it, but clipboard-only remains the safer default while the prototype is being validated.
+Reason: Auto-paste improves the daily dictation loop by inserting cleaned text into the focused app without submitting it, but clipboard-only remains the safer default while the prototype is being validated. Windows uses clipboard-first `Ctrl+V` simulation and may be blocked by elevated/admin app boundaries.
 
 ### Format Status Updates As Separate Item Lines
 
@@ -100,11 +100,11 @@ Decision: Use `electron-builder` to produce unsigned Apple Silicon `.app` and `.
 
 Reason: This is enough for personal daily testing without needing Apple Developer signing or notarization. Universal builds, Windows installers, and production signing can come later.
 
-### Generate Unsigned Local Windows Builds For Copy-Only MVP
+### Generate Unsigned Local Windows Builds
 
 Decision: Use `electron-builder` to produce unsigned Windows x64 unpacked and NSIS installer artifacts under `release/`.
 
-Reason: This gives a shareable Windows build for early friend testing while avoiding signing, auto-update, and Windows auto-paste complexity. Windows users get the core dictation flow with clipboard copy, history, usage, setup, and recovery.
+Reason: This gives a shareable Windows build for early friend testing while avoiding signing and auto-update complexity. Windows users get the core dictation flow with clipboard copy, opt-in auto-paste, history, usage, setup, and recovery.
 
 ### Use A Custom Generated App Icon
 

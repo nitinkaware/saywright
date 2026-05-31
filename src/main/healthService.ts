@@ -224,7 +224,7 @@ function autoPasteUnavailableCheck(): HealthCheckResult {
     id: 'autoPaste',
     label: 'Auto-paste',
     status: 'unavailable',
-    message: 'Auto-paste is macOS-only in this prototype.',
+    message: 'Auto-paste is unavailable on this platform.',
     required: false,
     detail: 'Wisper will copy cleaned text instead.',
     actions: [{ id: 'settings', label: 'Open settings' }]
@@ -234,6 +234,18 @@ function autoPasteUnavailableCheck(): HealthCheckResult {
 function autoPastePermissionCheck(): HealthCheckResult {
   if (!canAutoPasteOnPlatform(process.platform)) {
     return autoPasteUnavailableCheck();
+  }
+
+  if (isWindowsPlatform(process.platform)) {
+    return {
+      id: 'autoPaste',
+      label: 'Auto-paste',
+      status: 'ready',
+      message: 'Windows auto-paste is enabled.',
+      required: false,
+      detail: 'Wisper copies first, then simulates Ctrl+V in the active app.',
+      actions: []
+    };
   }
 
   const trusted = systemPreferences.isTrustedAccessibilityClient(false);

@@ -49,8 +49,8 @@ Can an Electron app reliably record speech, send it to OpenAI for transcription,
 - Use Electron with TypeScript and electron-vite.
 - Record audio in the renderer process using `navigator.mediaDevices` and `MediaRecorder`.
 - Run OpenAI API calls in the main process.
-- Use the operating system clipboard as the default return mechanism, with opt-in macOS auto-paste.
-- Keep `Copy only` as the default return behavior. Windows remains copy-only in the first shareable build.
+- Use the operating system clipboard as the default return mechanism, with opt-in macOS and Windows auto-paste.
+- Keep `Copy only` as the default return behavior.
 - Allow API key entry in the prototype UI, with `OPENAI_API_KEY` as a fallback for local development.
 - Save the API key in the same local JSON settings file for this prototype only. Replace this with OS credential storage before broader distribution.
 - Use SQLite for cleaned-text history and local usage estimates.
@@ -73,8 +73,8 @@ These are prototype defaults only. The user selects models from registry-backed 
 - OpenAI transcription returns raw text.
 - Cleanup request returns improved text.
 - Cleaned text is copied to clipboard.
-- Auto-paste mode inserts cleaned text into the active macOS text field without submitting it.
-- Windows build copies cleaned text to clipboard and does not offer Auto-paste.
+- Auto-paste mode inserts cleaned text into the active macOS or Windows text field without submitting it.
+- Windows Auto-paste copies first, then simulates `Ctrl+V` in the active app.
 - User can manually copy the cleaned text again.
 - Missing API key produces a readable error.
 - Failed API request produces a readable error.
@@ -88,10 +88,11 @@ These are prototype defaults only. The user selects models from registry-backed 
 - OpenAI transcription model support may vary by audio format.
 - Global shortcut registration can fail if another app owns the shortcut.
 - Clipboard return is easier than auto-paste but less magical.
+- Windows Auto-paste can be blocked by elevated/admin app boundaries.
 - API key entry in the prototype is not secure storage and must not be treated as production behavior.
 - Unsigned local macOS and Windows builds may show normal trust, microphone, and automation/security prompts.
 - Local pricing estimates depend on maintaining current model pricing in the registry.
 
 ## Exit Criteria
 
-The spike is complete when the dictation loop works end to end on macOS and Windows copy-only builds, Setup can report readiness, and the remaining production issues are documented clearly enough to decide the next implementation milestone.
+The spike is complete when the dictation loop works end to end on macOS and Windows builds, Setup can report readiness, and the remaining production issues are documented clearly enough to decide the next implementation milestone.

@@ -57,7 +57,7 @@ The initial user is a developer or knowledge worker who writes many messages, no
 
 - MVP should support copying the cleaned text to clipboard.
 - MVP should support opt-in auto-paste into the active app on macOS if technically reliable.
-- Windows MVP should remain copy-only until Windows paste simulation is implemented and tested.
+- Windows MVP should support opt-in auto-paste by copying first and simulating `Ctrl+V` in the active app.
 - If auto-paste is unreliable on either platform, clipboard-first behavior is acceptable for MVP.
 - The user should be able to see the final cleaned text before or after it is returned.
 
@@ -152,7 +152,7 @@ The cleanup model should receive clear instructions:
 - Audio and transcript data are sent to OpenAI because transcription and cleanup require OpenAI API calls in the MVP.
 - The app should communicate this clearly in onboarding or settings.
 - Setup checks should be local by default; API key validation should only call OpenAI when the user explicitly tests the key.
-- Windows copy-only builds should not expose Auto-paste as an enabled setting.
+- Windows Auto-paste may fail in elevated/admin app boundaries; clipboard copy remains the fallback.
 
 ## Non-Goals For MVP
 

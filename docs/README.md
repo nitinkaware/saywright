@@ -22,4 +22,4 @@ The app will use OpenAI for transcription and text cleanup in the MVP. Audio and
 - macOS Apple Silicon: `npm run pack:mac` for `.app`, `npm run dist:mac` for `.app` plus `.dmg`.
 - Windows x64: `npm run pack:win` for an unpacked app, `npm run dist:win` for unpacked app plus NSIS `.exe` installer.
 
-Windows builds are copy-only in this milestone. Auto-paste remains macOS-only until a Windows paste simulation milestone is implemented and tested.
+Windows Auto-paste is available in this milestone. It copies first, then simulates `Ctrl+V` in the active app; elevated/admin apps may reject simulated input.
