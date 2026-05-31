@@ -6,6 +6,7 @@ export function useHistoryActions(): {
   deleteEntry: (id: number) => Promise<void>;
 } {
   const setHistory = useAppStore((s) => s.setHistory);
+  const setUsageSummary = useAppStore((s) => s.setUsageSummary);
   const setMessage = useAppStore((s) => s.setMessage);
 
   const copyEntry = useCallback(
@@ -19,13 +20,17 @@ export function useHistoryActions(): {
   const deleteEntry = useCallback(
     async (id: number) => {
       try {
-        const entries = await window.wisper.deleteHistoryEntry(id);
+        const [entries, usageSummary] = await Promise.all([
+          window.wisper.deleteHistoryEntry(id),
+          window.wisper.getUsageSummary()
+        ]);
         setHistory(entries);
+        setUsageSummary(usageSummary);
       } catch (error) {
         setMessage(error instanceof Error ? error.message : 'Unable to delete history entry.');
       }
     },
-    [setHistory, setMessage]
+    [setHistory, setMessage, setUsageSummary]
   );
 
   return { copyEntry, deleteEntry };

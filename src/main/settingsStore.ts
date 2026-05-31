@@ -1,7 +1,15 @@
 import { app } from 'electron';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { DEFAULT_SETTINGS, clampHistoryLimit, type AppSettings } from '../shared/settings';
+import {
+  DEFAULT_SETTINGS,
+  clampBudgetWarningThresholdPercent,
+  clampHistoryLimit,
+  clampMonthlyBudgetUsd,
+  normalizeCleanupModel,
+  normalizeTranscriptionModel,
+  type AppSettings
+} from '../shared/settings';
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -30,10 +38,15 @@ export function normalizeSettings(candidate: unknown): AppSettings {
   return {
     apiKey: readOptionalString(source.apiKey),
     shortcut: readString(source.shortcut, DEFAULT_SETTINGS.shortcut),
-    transcriptionModel: readString(source.transcriptionModel, DEFAULT_SETTINGS.transcriptionModel),
-    cleanupModel: readString(source.cleanupModel, DEFAULT_SETTINGS.cleanupModel),
+    transcriptionModel: normalizeTranscriptionModel(source.transcriptionModel),
+    cleanupModel: normalizeCleanupModel(source.cleanupModel),
     returnBehavior: readReturnBehavior(source.returnBehavior),
-    historyLimit: clampHistoryLimit(source.historyLimit)
+    historyLimit: clampHistoryLimit(source.historyLimit),
+    monthlyBudgetEnabled: source.monthlyBudgetEnabled === true,
+    monthlyBudgetUsd: clampMonthlyBudgetUsd(source.monthlyBudgetUsd),
+    budgetWarningThresholdPercent: clampBudgetWarningThresholdPercent(
+      source.budgetWarningThresholdPercent
+    )
   };
 }
 

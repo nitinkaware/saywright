@@ -1,5 +1,6 @@
 import { processingPresentation } from '../recorder/processingPresentation';
 import { formatShortcutForDisplay } from '../utils/shortcutDisplay';
+import { formatUsd } from '../../../shared/format';
 import { useAppStore } from '../state/appStore';
 import './StatusBar.css';
 
@@ -10,6 +11,7 @@ export function StatusBar() {
   const message = useAppStore((s) => s.message);
   const settings = useAppStore((s) => s.settings);
   const history = useAppStore((s) => s.history);
+  const usageSummary = useAppStore((s) => s.usageSummary);
   const shortcutRegistered = useAppStore((s) => s.shortcutRegistered);
 
   let left = '· idle';
@@ -42,7 +44,8 @@ export function StatusBar() {
       <span className="statusbar__segment mono-micro">{left}</span>
       <span className="statusbar__segment mono-micro statusbar__center">{shortcut}</span>
       <span className="statusbar__segment mono-micro statusbar__right">
-        {history.length} entries · {settings.cleanupModel}
+        {formatUsd(usageSummary.month.totalCostUsd)} month · {history.length} entries ·{' '}
+        {settings.cleanupModel}
       </span>
     </footer>
   );

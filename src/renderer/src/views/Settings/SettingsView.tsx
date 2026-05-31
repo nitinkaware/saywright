@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { MAX_HISTORY_LIMIT, MIN_HISTORY_LIMIT } from '../../../../shared/settings';
+import {
+  MAX_BUDGET_WARNING_THRESHOLD_PERCENT,
+  MAX_HISTORY_LIMIT,
+  MAX_MONTHLY_BUDGET_USD,
+  MIN_BUDGET_WARNING_THRESHOLD_PERCENT,
+  MIN_HISTORY_LIMIT,
+  MIN_MONTHLY_BUDGET_USD
+} from '../../../../shared/settings';
+import {
+  SUPPORTED_CLEANUP_MODELS,
+  SUPPORTED_TRANSCRIPTION_MODELS
+} from '../../../../shared/modelRegistry';
 import type { ReturnBehavior } from '../../../../shared/settings';
 import { readSettingsFromForm, useSaveSettings } from '../../hooks/useSettings';
 import { useAppStore } from '../../state/appStore';
@@ -33,7 +44,10 @@ export function SettingsView() {
     cleanupModel: settings.cleanupModel,
     shortcut: settings.shortcut,
     returnBehavior: settings.returnBehavior,
-    historyLimit: String(settings.historyLimit)
+    historyLimit: String(settings.historyLimit),
+    monthlyBudgetEnabled: settings.monthlyBudgetEnabled,
+    monthlyBudgetUsd: String(settings.monthlyBudgetUsd),
+    budgetWarningThresholdPercent: String(settings.budgetWarningThresholdPercent)
   });
   const [error, setError] = useState('');
   const [savedLabel, setSavedLabel] = useState('');
@@ -45,7 +59,10 @@ export function SettingsView() {
       cleanupModel: settings.cleanupModel,
       shortcut: settings.shortcut,
       returnBehavior: settings.returnBehavior,
-      historyLimit: String(settings.historyLimit)
+      historyLimit: String(settings.historyLimit),
+      monthlyBudgetEnabled: settings.monthlyBudgetEnabled,
+      monthlyBudgetUsd: String(settings.monthlyBudgetUsd),
+      budgetWarningThresholdPercent: String(settings.budgetWarningThresholdPercent)
     });
   }, [settings]);
 
@@ -90,90 +107,172 @@ export function SettingsView() {
       </header>
 
       <section className="settings-section">
-        <h2 className="settings-section__label mono-micro">01 · account</h2>
-        <label className="settings-field">
-          <span>OpenAI API key</span>
-          <input
-            className="hairline-input"
-            type="password"
-            autoComplete="off"
-            value={form.apiKey}
-            placeholder="sk-..."
-            onChange={(event) => updateField('apiKey', event.target.value)}
-            onBlur={handleBlur}
-          />
-          <small>Stored locally for this prototype.</small>
-        </label>
-      </section>
-
-      <section className="settings-section">
-        <h2 className="settings-section__label mono-micro">02 · models</h2>
-        <label className="settings-field">
-          <span>Transcription model</span>
-          <input
-            className="hairline-input"
-            value={form.transcriptionModel}
-            onChange={(event) => updateField('transcriptionModel', event.target.value)}
-            onBlur={handleBlur}
-          />
-        </label>
-        <label className="settings-field">
-          <span>Cleanup model</span>
-          <input
-            className="hairline-input"
-            value={form.cleanupModel}
-            onChange={(event) => updateField('cleanupModel', event.target.value)}
-            onBlur={handleBlur}
-          />
-        </label>
-      </section>
-
-      <section className="settings-section">
-        <h2 className="settings-section__label mono-micro">03 · shortcut & delivery</h2>
-        <div className="settings-field">
-          <span>Global shortcut</span>
-          <ShortcutRecorder
-            value={form.shortcut}
-            onChange={(shortcut) => {
-              const nextForm = { ...form, shortcut };
-              setForm(nextForm);
-              void persist(nextForm);
-            }}
-          />
-        </div>
-        <div className="settings-field">
-          <span>Return behavior</span>
-          <SegmentedControl<ReturnBehavior>
-            value={form.returnBehavior}
-            options={[
-              { value: 'copy', label: 'copy' },
-              { value: 'autoPaste', label: 'auto-paste' }
-            ]}
-            onChange={(returnBehavior) => {
-              const nextForm = { ...form, returnBehavior };
-              setForm(nextForm);
-              void persist(nextForm);
-            }}
-          />
+        <h2 className="settings-section__label">Account</h2>
+        <div className="settings-group">
+          <label className="settings-row">
+            <span className="settings-row__label">
+              OpenAI API key
+              <small>Stored locally for this prototype.</small>
+            </span>
+            <input
+              className="settings-input"
+              type="password"
+              autoComplete="off"
+              value={form.apiKey}
+              placeholder="sk-..."
+              onChange={(event) => updateField('apiKey', event.target.value)}
+              onBlur={handleBlur}
+            />
+          </label>
         </div>
       </section>
 
       <section className="settings-section">
-        <h2 className="settings-section__label mono-micro">04 · storage</h2>
-        <label className="settings-field">
-          <span>History entries to keep</span>
-          <input
-            className="hairline-input"
-            type="number"
-            min={MIN_HISTORY_LIMIT}
-            max={MAX_HISTORY_LIMIT}
-            step={1}
-            value={form.historyLimit}
-            onChange={(event) => updateField('historyLimit', event.target.value)}
-            onBlur={handleBlur}
-          />
-          <small>Cleaned text only. Maximum {MAX_HISTORY_LIMIT} entries.</small>
-        </label>
+        <h2 className="settings-section__label">Models</h2>
+        <div className="settings-group settings-group--split">
+          <label className="settings-row">
+            <span className="settings-row__label">Transcription model</span>
+            <select
+              className="settings-input settings-input--select"
+              value={form.transcriptionModel}
+              onChange={(event) => {
+                const nextForm = { ...form, transcriptionModel: event.target.value };
+                setForm(nextForm);
+                void persist(nextForm);
+              }}
+            >
+              {SUPPORTED_TRANSCRIPTION_MODELS.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="settings-row">
+            <span className="settings-row__label">Cleanup model</span>
+            <select
+              className="settings-input settings-input--select"
+              value={form.cleanupModel}
+              onChange={(event) => {
+                const nextForm = { ...form, cleanupModel: event.target.value };
+                setForm(nextForm);
+                void persist(nextForm);
+              }}
+            >
+              {SUPPORTED_CLEANUP_MODELS.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h2 className="settings-section__label">Shortcut & delivery</h2>
+        <div className="settings-group settings-group--split">
+          <div className="settings-row">
+            <span className="settings-row__label">Global shortcut</span>
+            <ShortcutRecorder
+              value={form.shortcut}
+              onChange={(shortcut) => {
+                const nextForm = { ...form, shortcut };
+                setForm(nextForm);
+                void persist(nextForm);
+              }}
+            />
+          </div>
+          <div className="settings-row">
+            <span className="settings-row__label">Return behavior</span>
+            <SegmentedControl<ReturnBehavior>
+              value={form.returnBehavior}
+              options={[
+                { value: 'copy', label: 'copy' },
+                { value: 'autoPaste', label: 'auto-paste' }
+              ]}
+              onChange={(returnBehavior) => {
+                const nextForm = { ...form, returnBehavior };
+                setForm(nextForm);
+                void persist(nextForm);
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h2 className="settings-section__label">Budget</h2>
+        <div className="settings-group">
+          <label className="settings-row settings-row--check">
+            <input
+              type="checkbox"
+              checked={form.monthlyBudgetEnabled}
+              onChange={(event) => {
+                const nextForm = { ...form, monthlyBudgetEnabled: event.target.checked };
+                setForm(nextForm);
+                void persist(nextForm);
+              }}
+            />
+            <span>Enable monthly budget warnings</span>
+          </label>
+        </div>
+        <div className="settings-group settings-group--split">
+          <label className="settings-row">
+            <span className="settings-row__label">
+              Monthly budget
+              <small>USD. Wisper warns only; recording is never blocked.</small>
+            </span>
+            <input
+              className="settings-input"
+              type="number"
+              min={MIN_MONTHLY_BUDGET_USD}
+              max={MAX_MONTHLY_BUDGET_USD}
+              step={0.5}
+              value={form.monthlyBudgetUsd}
+              onChange={(event) => updateField('monthlyBudgetUsd', event.target.value)}
+              onBlur={handleBlur}
+            />
+          </label>
+          <label className="settings-row">
+            <span className="settings-row__label">
+              Warning threshold
+              <small>Show a warning when estimated usage reaches this percentage.</small>
+            </span>
+            <input
+              className="settings-input"
+              type="number"
+              min={MIN_BUDGET_WARNING_THRESHOLD_PERCENT}
+              max={MAX_BUDGET_WARNING_THRESHOLD_PERCENT}
+              step={1}
+              value={form.budgetWarningThresholdPercent}
+              onChange={(event) => updateField('budgetWarningThresholdPercent', event.target.value)}
+              onBlur={handleBlur}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h2 className="settings-section__label">Storage</h2>
+        <div className="settings-group">
+          <label className="settings-row">
+            <span className="settings-row__label">
+              History entries to keep
+              <small>Cleaned text and estimated usage. Maximum {MAX_HISTORY_LIMIT} entries.</small>
+            </span>
+            <input
+              className="settings-input"
+              type="number"
+              min={MIN_HISTORY_LIMIT}
+              max={MAX_HISTORY_LIMIT}
+              step={1}
+              value={form.historyLimit}
+              onChange={(event) => updateField('historyLimit', event.target.value)}
+              onBlur={handleBlur}
+            />
+          </label>
+        </div>
       </section>
     </div>
   );

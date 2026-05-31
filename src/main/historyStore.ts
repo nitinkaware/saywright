@@ -1,52 +1,11 @@
-import { app } from 'electron';
-import { mkdir } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import type { DictationHistoryEntry } from '../shared/history';
 import type { ReturnBehavior } from '../shared/settings';
-
-const DATABASE_FILE = 'wisper.db';
-const MIGRATIONS = [
-  {
-    id: '001_create_dictation_history',
-    up: (database: DatabaseSync): void => {
-      database.exec(`
-        CREATE TABLE IF NOT EXISTS dictation_history (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          cleaned_text TEXT NOT NULL,
-          created_at TEXT NOT NULL,
-          return_behavior TEXT NOT NULL,
-          pasted INTEGER NOT NULL DEFAULT 0
-        ) STRICT;
-
-      `);
-    }
-  },
-  {
-    id: '002_drop_unused_history_created_at_index',
-    up: (database: DatabaseSync): void => {
-      database.exec('DROP INDEX IF EXISTS idx_dictation_history_created_at;');
-    }
-  }
-];
-
-let db: DatabaseSync | null = null;
+import { mapUsageFields, type UsageEstimate } from '../shared/usage';
+import { closeDatabase, initializeDatabase, requireDatabase } from './database';
+import { MIGRATIONS } from './schemaMigrations';
 
 export async function initializeHistoryStore(): Promise<void> {
-  const path = databasePath();
-  await mkdir(dirname(path), { recursive: true });
-
-  db = new DatabaseSync(path, { timeout: 1000 });
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      id TEXT PRIMARY KEY,
-      applied_at TEXT NOT NULL
-    ) STRICT;
-  `);
-
-  runMigrations(db);
+  await initializeDatabase(MIGRATIONS);
 }
 
 export function addHistoryEntry(input: {
@@ -54,14 +13,43 @@ export function addHistoryEntry(input: {
   returnBehavior: ReturnBehavior;
   pasted: boolean;
   historyLimit: number;
+  usageEstimate: UsageEstimate;
 }): DictationHistoryEntry {
   const database = requireDatabase();
   const createdAt = new Date().toISOString();
   const insert = database.prepare(`
-    INSERT INTO dictation_history (cleaned_text, created_at, return_behavior, pasted)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO dictation_history (
+      cleaned_text,
+      created_at,
+      return_behavior,
+      pasted,
+      audio_duration_ms,
+      transcription_model,
+      cleanup_model,
+      cleanup_input_tokens,
+      cleanup_output_tokens,
+      estimated_transcription_cost_usd,
+      estimated_cleanup_cost_usd,
+      estimated_total_cost_usd,
+      usage_estimate_status
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  const result = insert.run(input.cleanedText, createdAt, input.returnBehavior, input.pasted ? 1 : 0);
+  const result = insert.run(
+    input.cleanedText,
+    createdAt,
+    input.returnBehavior,
+    input.pasted ? 1 : 0,
+    input.usageEstimate.audioDurationMs,
+    input.usageEstimate.transcriptionModel,
+    input.usageEstimate.cleanupModel,
+    input.usageEstimate.cleanupInputTokens,
+    input.usageEstimate.cleanupOutputTokens,
+    input.usageEstimate.estimatedTranscriptionCostUsd,
+    input.usageEstimate.estimatedCleanupCostUsd,
+    input.usageEstimate.estimatedTotalCostUsd,
+    input.usageEstimate.usageEstimateStatus
+  );
   pruneHistory(input.historyLimit);
 
   return {
@@ -69,14 +57,29 @@ export function addHistoryEntry(input: {
     cleanedText: input.cleanedText,
     createdAt,
     returnBehavior: input.returnBehavior,
-    pasted: input.pasted
+    pasted: input.pasted,
+    ...input.usageEstimate
   };
 }
 
 export function listHistory(limit: number): DictationHistoryEntry[] {
   const database = requireDatabase();
   const rows = database.prepare(`
-    SELECT id, cleaned_text, created_at, return_behavior, pasted
+    SELECT
+      id,
+      cleaned_text,
+      created_at,
+      return_behavior,
+      pasted,
+      audio_duration_ms,
+      transcription_model,
+      cleanup_model,
+      cleanup_input_tokens,
+      cleanup_output_tokens,
+      estimated_transcription_cost_usd,
+      estimated_cleanup_cost_usd,
+      estimated_total_cost_usd,
+      usage_estimate_status
     FROM dictation_history
     ORDER BY id DESC
     LIMIT ?
@@ -106,11 +109,7 @@ export function pruneHistory(limit: number): void {
 }
 
 export function closeHistoryStore(): void {
-  if (db?.isOpen) {
-    db.close();
-  }
-
-  db = null;
+  closeDatabase();
 }
 
 export function safeListHistory(limit: number): DictationHistoryEntry[] {
@@ -122,51 +121,24 @@ export function safeListHistory(limit: number): DictationHistoryEntry[] {
   }
 }
 
-function runMigrations(database: DatabaseSync): void {
-  const appliedRows = database.prepare('SELECT id FROM schema_migrations').all();
-  const applied = new Set(
-    appliedRows.map((row) => String((row as Record<string, unknown>).id ?? ''))
-  );
-  const recordMigration = database.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)');
-
-  for (const migration of MIGRATIONS) {
-    if (applied.has(migration.id)) {
-      continue;
-    }
-
-    database.exec('BEGIN');
-
-    try {
-      migration.up(database);
-      recordMigration.run(migration.id, new Date().toISOString());
-      database.exec('COMMIT');
-    } catch (error) {
-      database.exec('ROLLBACK');
-      throw error;
-    }
-  }
-}
-
-function requireDatabase(): DatabaseSync {
-  if (!db?.isOpen) {
-    throw new Error('History database is not available.');
-  }
-
-  return db;
-}
-
-function databasePath(): string {
-  return join(app.getPath('userData'), DATABASE_FILE);
-}
-
 function mapHistoryRow(row: unknown): DictationHistoryEntry {
   const record = row as Record<string, unknown>;
+  const usage = mapUsageFields(record);
 
   return {
     id: record.id as number,
     cleanedText: record.cleaned_text as string,
     createdAt: record.created_at as string,
     returnBehavior: record.return_behavior === 'autoPaste' ? 'autoPaste' : 'copy',
-    pasted: record.pasted === 1
+    pasted: record.pasted === 1,
+    audioDurationMs: usage.audioDurationMs,
+    transcriptionModel: usage.transcriptionModel,
+    cleanupModel: usage.cleanupModel,
+    cleanupInputTokens: usage.cleanupInputTokens,
+    cleanupOutputTokens: usage.cleanupOutputTokens,
+    estimatedTranscriptionCostUsd: usage.estimatedTranscriptionCostUsd,
+    estimatedCleanupCostUsd: usage.estimatedCleanupCostUsd,
+    estimatedTotalCostUsd: usage.estimatedTotalCostUsd,
+    usageEstimateStatus: usage.usageEstimateStatus
   };
 }

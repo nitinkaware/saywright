@@ -5,6 +5,7 @@ import { useSettingsBootstrap } from '../hooks/useSettings';
 import { DictateView } from '../views/Dictate/DictateView';
 import { HistoryView } from '../views/History/HistoryView';
 import { SettingsView } from '../views/Settings/SettingsView';
+import { UsageView } from '../views/Usage/UsageView';
 import { Rail } from './Rail';
 import { StatusBar } from './StatusBar';
 import '../styles/base.css';
@@ -23,6 +24,7 @@ export function App() {
       <main className="app-shell__content">
         {activeView === 'dictate' && <DictateView recorder={recorder} />}
         {activeView === 'history' && <HistoryView />}
+        {activeView === 'usage' && <UsageView />}
         {activeView === 'settings' && <SettingsView />}
       </main>
       <StatusBar />

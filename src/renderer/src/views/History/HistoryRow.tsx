@@ -1,26 +1,12 @@
 import { useState } from 'react';
 import type { DictationHistoryEntry } from '../../../../shared/history';
+import { formatShortDate, formatUsd } from '../../../../shared/format';
 import './HistoryRow.css';
 
 interface HistoryRowProps {
   entry: DictationHistoryEntry;
   onCopy: (text: string) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit'
-  }).format(date);
 }
 
 export function HistoryRow({ entry, onCopy, onDelete }: HistoryRowProps) {
@@ -38,9 +24,15 @@ export function HistoryRow({ entry, onCopy, onDelete }: HistoryRowProps) {
           onClick={() => setExpanded((value) => !value)}
         >
           <time className="history-row__date mono" dateTime={entry.createdAt}>
-            {formatDate(entry.createdAt)}
+            {formatShortDate(entry.createdAt)}
           </time>
           <span className="history-row__preview">{preview}</span>
+          <span className="history-row__cost mono-micro">
+            {formatUsd(entry.estimatedTotalCostUsd, {
+              unavailableLabel: 'usage unavailable',
+              suffix: 'estimated'
+            })}
+          </span>
         </button>
         <span className="history-row__actions">
           <button type="button" className="ghost-button" onClick={() => void onCopy(entry.cleanedText)}>

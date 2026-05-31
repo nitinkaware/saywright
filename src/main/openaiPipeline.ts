@@ -6,6 +6,12 @@ import type { DictationRunInput } from '../shared/dictation';
 export interface DictationPipelineResult {
   rawText: string;
   cleanedText: string;
+  cleanupUsage: CleanupUsage;
+}
+
+export interface CleanupUsage {
+  inputTokens: number;
+  outputTokens: number;
 }
 
 function resolveApiKey(apiKey?: string): string {
@@ -25,8 +31,12 @@ export async function runTranscriptionAndCleanup(
   const client = new OpenAI({ apiKey: resolveApiKey(input.apiKey) });
   const rawText = await transcribe(client, input);
   hooks?.afterTranscribe?.();
-  const cleanedText = await cleanup(client, input.cleanupModel, rawText);
-  return { rawText, cleanedText };
+  const cleanupResult = await cleanup(client, input.cleanupModel, rawText);
+  return {
+    rawText,
+    cleanedText: cleanupResult.cleanedText,
+    cleanupUsage: cleanupResult.usage
+  };
 }
 
 async function transcribe(client: OpenAI, input: DictationRunInput): Promise<string> {
@@ -52,7 +62,11 @@ async function transcribe(client: OpenAI, input: DictationRunInput): Promise<str
   return rawText;
 }
 
-async function cleanup(client: OpenAI, cleanupModel: string, rawText: string): Promise<string> {
+async function cleanup(
+  client: OpenAI,
+  cleanupModel: string,
+  rawText: string
+): Promise<{ cleanedText: string; usage: CleanupUsage }> {
   const response = await client.responses.create({
     model: cleanupModel,
     instructions: DEFAULT_CLEANUP_PROMPT,
@@ -65,9 +79,25 @@ async function cleanup(client: OpenAI, cleanupModel: string, rawText: string): P
     throw new Error('OpenAI returned an empty cleanup response.');
   }
 
-  return cleanedText;
+  return {
+    cleanedText,
+    usage: readCleanupUsage(response.usage)
+  };
 }
 
 function extensionFromMimeType(mimeType: string): string {
   return mimeType.includes('mp4') ? 'mp4' : 'webm';
+}
+
+function readCleanupUsage(usage: unknown): CleanupUsage {
+  const record = usage as Record<string, unknown> | undefined;
+
+  return {
+    inputTokens: readTokenCount(record?.input_tokens),
+    outputTokens: readTokenCount(record?.output_tokens)
+  };
+}
+
+function readTokenCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
 }

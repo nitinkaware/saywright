@@ -4,6 +4,7 @@ import type { ActiveProcessingPhase } from '../shared/overlay';
 import type { DictationHistoryEntry } from '../shared/history';
 import type { AppSettings, SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
+import type { UsageSummary } from '../shared/usage';
 
 export interface WisperApi {
   getSettings: () => Promise<SaveSettingsResult>;
@@ -11,6 +12,7 @@ export interface WisperApi {
   runDictation: (input: DictationRunInput) => Promise<DictationRunResult>;
   getHistory: () => Promise<DictationHistoryEntry[]>;
   deleteHistoryEntry: (id: number) => Promise<DictationHistoryEntry[]>;
+  getUsageSummary: () => Promise<UsageSummary>;
   writeClipboard: (text: string) => Promise<boolean>;
   updateOverlay: (state: OverlayState) => void;
   hideOverlay: () => void;
@@ -28,6 +30,7 @@ const api: WisperApi = {
   runDictation: (input) => ipcRenderer.invoke('dictation:run', input),
   getHistory: () => ipcRenderer.invoke('history:list'),
   deleteHistoryEntry: (id) => ipcRenderer.invoke('history:delete', id),
+  getUsageSummary: () => ipcRenderer.invoke('usage:summary'),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),
   hideOverlay: () => ipcRenderer.send('overlay:hide'),

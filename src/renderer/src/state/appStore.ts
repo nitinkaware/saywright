@@ -3,6 +3,7 @@ import type { DictationHistoryEntry } from '../../../shared/history';
 import type { AppSettings } from '../../../shared/settings';
 import { DEFAULT_SETTINGS } from '../../../shared/settings';
 import type { ProcessingPhase, RecorderState } from '../../../shared/overlay';
+import { EMPTY_USAGE_TOTALS, type UsageSummary } from '../../../shared/usage';
 import type { AppView } from '../app/router';
 
 export interface RecorderSnapshot {
@@ -25,6 +26,7 @@ interface AppStore {
   settings: AppSettings;
   shortcutRegistered: boolean;
   history: DictationHistoryEntry[];
+  usageSummary: UsageSummary;
   historySearch: string;
   settingsSavedAt: number | null;
   setActiveView: (view: AppView) => void;
@@ -34,6 +36,7 @@ interface AppStore {
   setCleanedText: (text: string, reveal?: boolean) => void;
   setSettings: (settings: AppSettings, shortcutRegistered: boolean) => void;
   setHistory: (history: DictationHistoryEntry[]) => void;
+  setUsageSummary: (usageSummary: UsageSummary) => void;
   setHistorySearch: (query: string) => void;
   markSettingsSaved: () => void;
 }
@@ -50,6 +53,11 @@ export const useAppStore = create<AppStore>((set) => ({
   settings: { ...DEFAULT_SETTINGS },
   shortcutRegistered: false,
   history: [],
+  usageSummary: {
+    today: { ...EMPTY_USAGE_TOTALS },
+    month: { ...EMPTY_USAGE_TOTALS },
+    recent: []
+  },
   historySearch: '',
   settingsSavedAt: null,
   setActiveView: (view) => set({ activeView: view }),
@@ -72,6 +80,7 @@ export const useAppStore = create<AppStore>((set) => ({
     })),
   setSettings: (settings, shortcutRegistered) => set({ settings, shortcutRegistered }),
   setHistory: (history) => set({ history }),
+  setUsageSummary: (usageSummary) => set({ usageSummary }),
   setHistorySearch: (historySearch) => set({ historySearch }),
   markSettingsSaved: () => set({ settingsSavedAt: Date.now() })
 }));

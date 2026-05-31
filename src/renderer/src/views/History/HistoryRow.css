@@ -12,7 +12,7 @@
 
 .history-row__main {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-columns: 132px minmax(0, 1fr) auto;
   gap: var(--space-lg);
   width: 100%;
   padding: 0;
@@ -45,6 +45,11 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   transition: color var(--motion-fade) var(--ease-out-quart);
+}
+
+.history-row__cost {
+  color: var(--ink-3);
+  white-space: nowrap;
 }
 
 .history-row__actions {

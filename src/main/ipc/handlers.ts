@@ -8,6 +8,7 @@ import {
   pruneHistory,
   safeListHistory
 } from '../historyStore';
+import { safeGetUsageSummary } from '../usageStore';
 import { loadSettings, normalizeSettings, saveSettings } from '../settingsStore';
 import { rebindShortcut } from '../shortcuts';
 import { updateTrayMenu } from '../trayMenu';
@@ -17,6 +18,7 @@ import type { DictationRunInput } from '../../shared/dictation';
 import type { DictationHistoryEntry } from '../../shared/history';
 import type { OverlayState } from '../../shared/overlay';
 import type { SaveSettingsResult } from '../../shared/settings';
+import type { UsageSummary } from '../../shared/usage';
 
 export function registerIpcHandlers(state: AppState): void {
   ipcMain.handle('dictation:run', async (event, input: DictationRunInput) => {
@@ -25,6 +27,11 @@ export function registerIpcHandlers(state: AppState): void {
     return runDictation(input, {
       returnBehavior: state.settings.returnBehavior,
       historyLimit: state.settings.historyLimit,
+      budget: {
+        monthlyBudgetEnabled: state.settings.monthlyBudgetEnabled,
+        monthlyBudgetUsd: state.settings.monthlyBudgetUsd,
+        budgetWarningThresholdPercent: state.settings.budgetWarningThresholdPercent
+      },
       onPhase: (phase) => {
         sender.send('dictation:phase', phase);
       }
@@ -39,6 +46,8 @@ export function registerIpcHandlers(state: AppState): void {
   ipcMain.handle('history:list', (): DictationHistoryEntry[] =>
     safeListHistory(state.settings.historyLimit)
   );
+
+  ipcMain.handle('usage:summary', (): UsageSummary => safeGetUsageSummary());
 
   ipcMain.handle('history:delete', (_event, id: unknown): DictationHistoryEntry[] => {
     if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) {

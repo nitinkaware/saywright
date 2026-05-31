@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { ActiveProcessingPhase } from '../../../shared/overlay';
+import { DEFAULT_CLEANUP_MODEL, DEFAULT_TRANSCRIPTION_MODEL } from '../../../shared/modelRegistry';
 import { createAudioRecorder, type AudioRecorder } from '../recorder/audioRecorder';
 import { storeMessageForPhase } from '../recorder/processingPresentation';
 import type { RecorderSnapshot } from '../state/appStore';
@@ -27,6 +28,7 @@ export function useRecorder(): RecorderControls {
   const setTimer = useAppStore((s) => s.setTimer);
   const setCleanedText = useAppStore((s) => s.setCleanedText);
   const setHistory = useAppStore((s) => s.setHistory);
+  const setUsageSummary = useAppStore((s) => s.setUsageSummary);
   const setMessage = useAppStore((s) => s.setMessage);
 
   const commitSnapshot = useCallback(
@@ -47,21 +49,24 @@ export function useRecorder(): RecorderControls {
   const processRecording = useCallback(
     async (audio: Blob, mimeType: string) => {
       const { settings } = useAppStore.getState();
+      const audioDurationMs = Date.now() - recordingStartedAtRef.current;
 
       try {
         const result = await window.wisper.runDictation({
           apiKey: settings.apiKey,
           audioBuffer: await audio.arrayBuffer(),
+          audioDurationMs,
           mimeType,
-          transcriptionModel: settings.transcriptionModel.trim() || 'whisper-1',
-          cleanupModel: settings.cleanupModel.trim() || 'gpt-5.4-mini'
+          transcriptionModel: settings.transcriptionModel.trim() || DEFAULT_TRANSCRIPTION_MODEL,
+          cleanupModel: settings.cleanupModel.trim() || DEFAULT_CLEANUP_MODEL
         });
 
         setCleanedText(result.cleanedText, true);
         setHistory(result.history);
+        setUsageSummary(result.usageSummary);
         commitSnapshot({
           recorderState: 'done',
-          message: result.delivery.message,
+          message: result.budgetStatus.message || result.delivery.message,
           processingPhase: 'idle'
         });
       } catch (error) {
@@ -73,7 +78,7 @@ export function useRecorder(): RecorderControls {
         });
       }
     },
-    [commitSnapshot, setCleanedText, setHistory]
+    [commitSnapshot, setCleanedText, setHistory, setUsageSummary]
   );
 
   const processRecordingRef = useRef(processRecording);
