@@ -49,6 +49,38 @@
   list-style: none;
 }
 
+.history-view__recovery {
+  margin-top: var(--space-xl);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.history-view__section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--rule);
+}
+
+.history-view__section-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.history-view__section-heading span {
+  color: var(--ink-3);
+}
+
+.history-view__list--recovery {
+  margin-top: var(--space-xs);
+}
+
 .history-view__hint {
   margin: var(--space-2xl) 0 0;
   color: var(--ink-3);

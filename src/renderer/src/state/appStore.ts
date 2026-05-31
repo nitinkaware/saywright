@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from '../../../shared/settings';
 import type { ProcessingPhase, RecorderState } from '../../../shared/overlay';
 import { EMPTY_USAGE_TOTALS, type UsageSummary } from '../../../shared/usage';
 import { EMPTY_HEALTH_SUMMARY, type HealthSummary } from '../../../shared/health';
+import type { DictationRecoveryRun } from '../../../shared/recovery';
 import type { AppView } from '../app/router';
 
 export interface RecorderSnapshot {
@@ -27,6 +28,7 @@ interface AppStore {
   settings: AppSettings;
   shortcutRegistered: boolean;
   history: DictationHistoryEntry[];
+  recoveryRuns: DictationRecoveryRun[];
   usageSummary: UsageSummary;
   healthSummary: HealthSummary;
   historySearch: string;
@@ -38,6 +40,7 @@ interface AppStore {
   setCleanedText: (text: string, reveal?: boolean) => void;
   setSettings: (settings: AppSettings, shortcutRegistered: boolean) => void;
   setHistory: (history: DictationHistoryEntry[]) => void;
+  setRecoveryRuns: (recoveryRuns: DictationRecoveryRun[]) => void;
   setUsageSummary: (usageSummary: UsageSummary) => void;
   setHealthSummary: (healthSummary: HealthSummary) => void;
   setHistorySearch: (query: string) => void;
@@ -56,6 +59,7 @@ export const useAppStore = create<AppStore>((set) => ({
   settings: { ...DEFAULT_SETTINGS },
   shortcutRegistered: false,
   history: [],
+  recoveryRuns: [],
   usageSummary: {
     today: { ...EMPTY_USAGE_TOTALS },
     month: { ...EMPTY_USAGE_TOTALS },
@@ -84,6 +88,7 @@ export const useAppStore = create<AppStore>((set) => ({
     })),
   setSettings: (settings, shortcutRegistered) => set({ settings, shortcutRegistered }),
   setHistory: (history) => set({ history }),
+  setRecoveryRuns: (recoveryRuns) => set({ recoveryRuns }),
   setUsageSummary: (usageSummary) => set({ usageSummary }),
   setHealthSummary: (healthSummary) => set({ healthSummary }),
   setHistorySearch: (historySearch) => set({ historySearch }),

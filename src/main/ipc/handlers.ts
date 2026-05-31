@@ -10,23 +10,30 @@ import {
 } from '../historyStore';
 import { safeGetUsageSummary } from '../usageStore';
 import {
+  cleanupRecoveryRuns,
+  deleteRecoveryRun,
+  safeListPublicRecoveryRuns
+} from '../recoveryStore';
+import {
   getHealthSummary,
   openPrivacyPane,
   promptAccessibilityAccess,
   requestMicrophoneAccess,
   testApiKey
 } from '../healthService';
+import { retryRecoveryRun } from '../dictationRecovery';
 import { loadSettings, normalizeSettings, saveSettings } from '../settingsStore';
 import { rebindShortcut } from '../shortcuts';
 import { updateTrayMenu } from '../trayMenu';
 import { hideOverlay, sendOverlayState, showOverlay } from '../windows/overlayWindow';
 import { sendRecorderCommand } from '../windows/mainWindow';
-import type { DictationRunInput } from '../../shared/dictation';
+import type { DictationRunInput, DictationRunResult } from '../../shared/dictation';
 import type { DictationHistoryEntry } from '../../shared/history';
 import type { OverlayState } from '../../shared/overlay';
 import type { SaveSettingsResult } from '../../shared/settings';
 import type { UsageSummary } from '../../shared/usage';
 import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../../shared/health';
+import type { DictationRecoveryRun } from '../../shared/recovery';
 
 export function registerIpcHandlers(state: AppState): void {
   ipcMain.handle('dictation:run', async (event, input: DictationRunInput) => {
@@ -54,6 +61,33 @@ export function registerIpcHandlers(state: AppState): void {
   ipcMain.handle('history:list', (): DictationHistoryEntry[] =>
     safeListHistory(state.settings.historyLimit)
   );
+
+  ipcMain.handle('recovery:list', (): DictationRecoveryRun[] => safeListPublicRecoveryRuns());
+
+  ipcMain.handle('recovery:retry', async (_event, id: unknown): Promise<DictationRunResult> => {
+    if (typeof id !== 'string' || !id) {
+      throw new Error('Invalid recovery recording id.');
+    }
+
+    return retryRecoveryRun(id, {
+      apiKey: state.settings.apiKey,
+      historyLimit: state.settings.historyLimit,
+      budget: {
+        monthlyBudgetEnabled: state.settings.monthlyBudgetEnabled,
+        monthlyBudgetUsd: state.settings.monthlyBudgetUsd,
+        budgetWarningThresholdPercent: state.settings.budgetWarningThresholdPercent
+      }
+    });
+  });
+
+  ipcMain.handle('recovery:delete', (_event, id: unknown): DictationRecoveryRun[] => {
+    if (typeof id !== 'string' || !id) {
+      throw new Error('Invalid recovery recording id.');
+    }
+
+    deleteRecoveryRun(id);
+    return safeListPublicRecoveryRuns();
+  });
 
   ipcMain.handle('usage:summary', (): UsageSummary => safeGetUsageSummary());
 
@@ -135,6 +169,7 @@ export async function bootstrapApp(state: AppState): Promise<void> {
 
   try {
     await initializeHistoryStore();
+    cleanupRecoveryRuns();
     pruneHistory(state.settings.historyLimit);
   } catch (error) {
     console.warn('History database is not available.', error);

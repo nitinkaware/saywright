@@ -20,6 +20,7 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 | Audio recording spike | Done | Renderer uses browser `MediaRecorder`; microphone readiness is exposed in Setup. |
 | Clipboard/paste spike | Done | Copy-only return behavior is default. Opt-in macOS auto-paste copies first, then simulates paste with fallback messaging. |
 | Local history database | Done | SQLite-backed cleaned-text history uses startup migrations, retention limit, recent-entry copy/delete, and usage fields. |
+| Failed dictation recovery | Done | Failed recordings are kept locally for retry, successful recordings remove temporary audio, and cleanup-stage failures retry from saved raw transcript. |
 | Usage and budget tracking | Done | Local estimated usage is tracked per dictation, with today/month totals, model split, and warn-only monthly budget. |
 | Setup and health check | Done | Setup tab reports API key, microphone, shortcut, auto-paste, storage, and budget readiness with active fix/test actions. |
 | MVP implementation | Done | Core dictation, cleanup, return behavior, packaging, local history, usage tracking, and setup readiness are usable for daily testing. |
@@ -27,11 +28,12 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 
 ## Immediate Next Steps
 
-1. Manually validate Setup tab actions on a packaged app: API-key test, microphone request, Accessibility prompt, and privacy-pane links.
-2. Generate and install a fresh macOS build after Setup/Health changes.
-3. Decide whether Prompt Quality Loop is next: store raw transcript, add private eval examples, and compare prompt/model outputs.
-4. Decide when to move API key storage from local JSON to OS credential storage.
-5. Plan Windows packaging and Windows-specific permission/auto-paste behavior.
+1. Manually validate failed-dictation recovery in the packaged app, including cleanup-only retry using `WISPER_SIMULATE_CLEANUP_FAILURE=1` in dev.
+2. Manually validate Setup tab actions on a packaged app: API-key test, microphone request, Accessibility prompt, and privacy-pane links.
+3. Generate and install a fresh macOS build after recovery changes.
+4. Decide whether Prompt Quality Loop is next: store raw transcript, add private eval examples, and compare prompt/model outputs.
+5. Decide when to move API key storage from local JSON to OS credential storage.
+6. Plan Windows packaging and Windows-specific permission/auto-paste behavior.
 
 ## Risks To Track
 
@@ -42,6 +44,7 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 | Auto-paste may be inconsistent across apps | Medium | Keep clipboard-first fallback. |
 | API key storage differs by OS | Medium | Use OS credential storage through a proven package. |
 | Latency may make the app feel slow | High | Keep overlay honest about state and choose fast defaults. |
+| Failed OpenAI or cleanup calls can force the user to repeat long dictation | High | Save recovery audio in parallel, keep failed runs retryable, and delete successful audio by default. |
 | Cleanup model may rewrite too much | Medium | Use a conservative default prompt and add modes later. |
 | Local pricing registry can become stale | Medium | Keep pricing isolated in the model registry and update it during release checks. |
 | OS permission detection may vary by macOS/Windows version | Medium | Setup should report graceful limited states and provide manual settings links. |

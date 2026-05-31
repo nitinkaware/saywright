@@ -55,6 +55,7 @@ Can an Electron app reliably record speech, send it to OpenAI for transcription,
 - Save the API key in the same local JSON settings file for this prototype only. Replace this with OS credential storage before broader distribution.
 - Use SQLite for cleaned-text history and local usage estimates.
 - Keep Setup health checks local by default; only test the OpenAI API key when the user explicitly clicks the test action.
+- Keep failed-dictation recovery off the happy-path latency budget: OpenAI should use the in-memory audio while the local recovery file is saved in parallel.
 
 ## Default Models For Spike
 
@@ -78,6 +79,7 @@ These are prototype defaults only. The user selects models from registry-backed 
 - Failed API request produces a readable error.
 - Setup tab reports API key, microphone, shortcut, auto-paste, storage, and budget readiness.
 - Usage tab reports estimated today/month cost and budget status.
+- History tab surfaces failed recovery recordings with retry/delete actions.
 
 ## Known Risks
 

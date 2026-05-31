@@ -149,3 +149,21 @@ Reason: Wisper depends on OS permissions and user configuration. A visible healt
 Decision: Baseline health checks stay local. The OpenAI API key is only tested when the user clicks `Test key`.
 
 Reason: Opening Setup should not create network traffic or cost. Active tests should be intentional user actions.
+
+### Preserve Failed Dictation Audio For Retry
+
+Decision: Save a temporary recovery copy of each recording in parallel with the normal in-memory OpenAI flow. Delete the audio after successful history save, but keep failed runs retryable for 14 days.
+
+Reason: The user should not have to repeat a long dictation because transcription, cleanup, delivery, or local persistence failed. Recovery should protect the expensive human input without adding noticeable latency to the happy path.
+
+### Retry Cleanup Failures From Saved Raw Transcript
+
+Decision: If transcription succeeds and cleanup fails, store the raw transcript with the recovery run and retry cleanup only.
+
+Reason: This avoids sending the same audio to transcription again, making retry faster and cheaper. The raw transcript is only exposed through the failed recovery row's `copy raw` action, not normal completed history.
+
+### Recovery Retry Uses Copy-Only Delivery
+
+Decision: Retries from the History recovery section always use copy-only delivery, even when the original dictation used auto-paste.
+
+Reason: A delayed retry should not paste into whatever app is focused later. Clipboard copy keeps retry predictable and avoids surprising inserts.

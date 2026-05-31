@@ -18,15 +18,24 @@ export async function refreshHealthSummary(): Promise<HealthSummary> {
 }
 
 async function loadSettingsIntoStore(): Promise<void> {
-  const { setSettings, setHistory, setMessage, setActiveView, setHealthSummary } = useAppStore.getState();
+  const {
+    setSettings,
+    setHistory,
+    setRecoveryRuns,
+    setMessage,
+    setActiveView,
+    setHealthSummary
+  } = useAppStore.getState();
   const result = await window.wisper.getSettings();
   setSettings(result.settings, result.shortcutRegistered);
-  const [history, usageSummary, healthSummary] = await Promise.all([
+  const [history, recoveryRuns, usageSummary, healthSummary] = await Promise.all([
     window.wisper.getHistory(),
+    window.wisper.getRecoveryRuns(),
     window.wisper.getUsageSummary(),
     window.wisper.getHealthSummary()
   ]);
   setHistory(history);
+  setRecoveryRuns(recoveryRuns);
   useAppStore.getState().setUsageSummary(usageSummary);
   setHealthSummary(healthSummary);
 

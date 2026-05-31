@@ -78,6 +78,7 @@ The initial user is a developer or knowledge worker who writes many messages, no
 - Basic settings screen.
 - Setup and health-check screen for API key, microphone, shortcut, auto-paste, storage, and budget readiness.
 - Basic error states for missing API key, microphone permission, transcription failure, cleanup failure, and network failure.
+- Failed-dictation recovery that keeps audio locally for retry until cleaned text is generated or the recovery item is deleted/expires.
 
 ### Strongly Preferred
 
@@ -144,6 +145,8 @@ The cleanup model should receive clear instructions:
 - Usage estimates and budget settings are stored locally.
 - Cleanup instructions are internal app behavior rather than an exposed prompt preset.
 - Local history stores cleaned text only, not raw transcripts.
+- Failed recovery rows may temporarily store audio metadata, a local audio file path, and raw transcript only when needed for retry.
+- Successful dictations should delete temporary recovery audio by default.
 - Audio and transcript data are sent to OpenAI because transcription and cleanup require OpenAI API calls in the MVP.
 - The app should communicate this clearly in onboarding or settings.
 - Setup checks should be local by default; API key validation should only call OpenAI when the user explicitly tests the key.

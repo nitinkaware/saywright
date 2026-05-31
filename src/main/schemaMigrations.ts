@@ -37,5 +37,30 @@ export const MIGRATIONS: DatabaseMigration[] = [
         ALTER TABLE dictation_history ADD COLUMN usage_estimate_status TEXT NOT NULL DEFAULT 'unavailable';
       `);
     }
+  },
+  {
+    id: '004_create_dictation_recovery_runs',
+    up: (database): void => {
+      database.exec(`
+        CREATE TABLE IF NOT EXISTS dictation_recovery_runs (
+          id TEXT PRIMARY KEY,
+          status TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          audio_path TEXT NOT NULL,
+          audio_mime_type TEXT NOT NULL,
+          audio_duration_ms INTEGER NOT NULL,
+          audio_size_bytes INTEGER,
+          transcription_model TEXT NOT NULL,
+          cleanup_model TEXT NOT NULL,
+          return_behavior TEXT NOT NULL,
+          raw_text TEXT,
+          failure_stage TEXT,
+          failure_message TEXT,
+          retry_count INTEGER NOT NULL DEFAULT 0,
+          last_retry_at TEXT
+        ) STRICT;
+      `);
+    }
   }
 ];

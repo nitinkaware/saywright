@@ -6,6 +6,7 @@ import type { AppSettings, SaveSettingsResult } from '../shared/settings';
 import type { OverlayState } from '../shared/overlay';
 import type { UsageSummary } from '../shared/usage';
 import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../shared/health';
+import type { DictationRecoveryRun } from '../shared/recovery';
 
 export interface WisperApi {
   getSettings: () => Promise<SaveSettingsResult>;
@@ -13,6 +14,9 @@ export interface WisperApi {
   runDictation: (input: DictationRunInput) => Promise<DictationRunResult>;
   getHistory: () => Promise<DictationHistoryEntry[]>;
   deleteHistoryEntry: (id: number) => Promise<DictationHistoryEntry[]>;
+  getRecoveryRuns: () => Promise<DictationRecoveryRun[]>;
+  retryRecoveryRun: (id: string) => Promise<DictationRunResult>;
+  deleteRecoveryRun: (id: string) => Promise<DictationRecoveryRun[]>;
   getUsageSummary: () => Promise<UsageSummary>;
   getHealthSummary: () => Promise<HealthSummary>;
   testApiKey: () => Promise<HealthCheckResult>;
@@ -36,6 +40,9 @@ const api: WisperApi = {
   runDictation: (input) => ipcRenderer.invoke('dictation:run', input),
   getHistory: () => ipcRenderer.invoke('history:list'),
   deleteHistoryEntry: (id) => ipcRenderer.invoke('history:delete', id),
+  getRecoveryRuns: () => ipcRenderer.invoke('recovery:list'),
+  retryRecoveryRun: (id) => ipcRenderer.invoke('recovery:retry', id),
+  deleteRecoveryRun: (id) => ipcRenderer.invoke('recovery:delete', id),
   getUsageSummary: () => ipcRenderer.invoke('usage:summary'),
   getHealthSummary: () => ipcRenderer.invoke('health:get-summary'),
   testApiKey: () => ipcRenderer.invoke('health:test-api-key'),

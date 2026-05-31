@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { formatDictationCompletionMessage } from '../../../shared/dictation';
 import type { ActiveProcessingPhase } from '../../../shared/overlay';
 import { DEFAULT_CLEANUP_MODEL, DEFAULT_TRANSCRIPTION_MODEL } from '../../../shared/modelRegistry';
 import { createAudioRecorder, type AudioRecorder } from '../recorder/audioRecorder';
@@ -29,6 +30,7 @@ export function useRecorder(): RecorderControls {
   const setTimer = useAppStore((s) => s.setTimer);
   const setCleanedText = useAppStore((s) => s.setCleanedText);
   const setHistory = useAppStore((s) => s.setHistory);
+  const setRecoveryRuns = useAppStore((s) => s.setRecoveryRuns);
   const setUsageSummary = useAppStore((s) => s.setUsageSummary);
   const setMessage = useAppStore((s) => s.setMessage);
 
@@ -64,15 +66,17 @@ export function useRecorder(): RecorderControls {
 
         setCleanedText(result.cleanedText, true);
         setHistory(result.history);
+        setRecoveryRuns(result.recoveryRuns);
         setUsageSummary(result.usageSummary);
         void refreshHealthSummary();
         commitSnapshot({
           recorderState: 'done',
-          message: result.budgetStatus.message || result.delivery.message,
+          message: formatDictationCompletionMessage(result),
           processingPhase: 'idle'
         });
       } catch (error) {
         console.error(error);
+        void window.wisper.getRecoveryRuns().then(setRecoveryRuns).catch(console.error);
         commitSnapshot({
           recorderState: 'error',
           message: error instanceof Error ? error.message : 'Something went wrong.',
@@ -80,7 +84,7 @@ export function useRecorder(): RecorderControls {
         });
       }
     },
-    [commitSnapshot, setCleanedText, setHistory, setUsageSummary]
+    [commitSnapshot, setCleanedText, setHistory, setRecoveryRuns, setUsageSummary]
   );
 
   const processRecordingRef = useRef(processRecording);

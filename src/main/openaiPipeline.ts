@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import { toFile } from 'openai/uploads';
 import { DEFAULT_CLEANUP_PROMPT } from './cleanupPrompt';
 import type { DictationRunInput } from '../shared/dictation';
+import { extensionFromMimeType } from './media';
 
 export interface DictationPipelineResult {
   rawText: string;
@@ -26,14 +27,28 @@ function resolveApiKey(apiKey?: string): string {
 
 export async function runTranscriptionAndCleanup(
   input: DictationRunInput,
-  hooks?: { afterTranscribe?: () => void }
+  hooks?: { afterTranscribe?: (rawText: string) => void }
 ): Promise<DictationPipelineResult> {
   const client = new OpenAI({ apiKey: resolveApiKey(input.apiKey) });
   const rawText = await transcribe(client, input);
-  hooks?.afterTranscribe?.();
+  hooks?.afterTranscribe?.(rawText);
   const cleanupResult = await cleanup(client, input.cleanupModel, rawText);
   return {
     rawText,
+    cleanedText: cleanupResult.cleanedText,
+    cleanupUsage: cleanupResult.usage
+  };
+}
+
+export async function runCleanupOnly(input: {
+  apiKey?: string;
+  cleanupModel: string;
+  rawText: string;
+}): Promise<{ cleanedText: string; cleanupUsage: CleanupUsage }> {
+  const client = new OpenAI({ apiKey: resolveApiKey(input.apiKey) });
+  const cleanupResult = await cleanup(client, input.cleanupModel, input.rawText);
+
+  return {
     cleanedText: cleanupResult.cleanedText,
     cleanupUsage: cleanupResult.usage
   };
@@ -67,6 +82,10 @@ async function cleanup(
   cleanupModel: string,
   rawText: string
 ): Promise<{ cleanedText: string; usage: CleanupUsage }> {
+  if (shouldSimulateCleanupFailure()) {
+    throw new Error('Dev simulation: cleanup failed after transcription succeeded.');
+  }
+
   const response = await client.responses.create({
     model: cleanupModel,
     instructions: DEFAULT_CLEANUP_PROMPT,
@@ -85,8 +104,8 @@ async function cleanup(
   };
 }
 
-function extensionFromMimeType(mimeType: string): string {
-  return mimeType.includes('mp4') ? 'mp4' : 'webm';
+function shouldSimulateCleanupFailure(): boolean {
+  return process.env.WISPER_SIMULATE_CLEANUP_FAILURE === '1';
 }
 
 function readCleanupUsage(usage: unknown): CleanupUsage {

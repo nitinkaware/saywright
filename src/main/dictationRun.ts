@@ -1,12 +1,9 @@
 import type { DictationRunInput, DictationRunResult } from '../shared/dictation';
 import type { ActiveProcessingPhase } from '../shared/overlay';
 import type { AppSettings, ReturnBehavior } from '../shared/settings';
-import { evaluateMonthlyBudget } from '../shared/budget';
-import { deliverCleanedText } from './delivery';
-import { addHistoryEntry, safeListHistory } from './historyStore';
-import { runTranscriptionAndCleanup } from './openaiPipeline';
-import { safeGetUsageSummary } from './usageStore';
-import { estimateUsage } from './usageEstimator';
+import { finalizeDictationSuccess } from './dictationCompletion';
+import { createActiveRecovery, runRecoverablePipeline } from './dictationRecovery';
+import { logTiming } from './timing';
 
 export interface RunDictationContext {
   returnBehavior: ReturnBehavior;
@@ -22,46 +19,30 @@ export async function runDictation(
   input: DictationRunInput,
   context: RunDictationContext
 ): Promise<DictationRunResult> {
+  const totalStartedAt = Date.now();
+  const recovery = createActiveRecovery(input, context.returnBehavior);
+
   context.onPhase('transcribing');
-  const { cleanedText, cleanupUsage } = await runTranscriptionAndCleanup(input, {
-    afterTranscribe: () => context.onPhase('cleaning')
-  });
+  const pipelineResult = await runRecoverablePipeline(input, recovery, context.onPhase);
 
   context.onPhase('delivering');
-  const delivery = await deliverCleanedText(cleanedText, context.returnBehavior);
-  const usageEstimate = estimateUsage({
-    audioDurationMs: input.audioDurationMs,
-    transcriptionModel: input.transcriptionModel,
-    cleanupModel: input.cleanupModel,
-    cleanupInputTokens: cleanupUsage.inputTokens,
-    cleanupOutputTokens: cleanupUsage.outputTokens
-  });
-
   try {
-    addHistoryEntry({
-      cleanedText,
-      returnBehavior: delivery.behavior,
-      pasted: delivery.pasted,
-      historyLimit: context.historyLimit,
-      usageEstimate
+    const result = await finalizeDictationSuccess({
+      cleanedText: pipelineResult.cleanedText,
+      deliveryBehavior: context.returnBehavior,
+      audioDurationMs: input.audioDurationMs,
+      transcriptionModel: input.transcriptionModel,
+      cleanupModel: input.cleanupModel,
+      cleanupUsage: pipelineResult.cleanupUsage,
+      context,
+      onHistorySaved: recovery.finishSucceeded,
+      onHistoryFailed: recovery.markHistoryFailed
     });
+
+    logTiming('dictation total', totalStartedAt);
+    return result;
   } catch (error) {
-    console.warn('Unable to save dictation history.', error);
+    await recovery.preserveFailed('delivery', error);
+    throw error;
   }
-
-  const usageSummary = safeGetUsageSummary();
-  const budgetStatus = evaluateMonthlyBudget({
-    enabled: context.budget.monthlyBudgetEnabled,
-    spentUsd: usageSummary.month.totalCostUsd,
-    limitUsd: context.budget.monthlyBudgetUsd,
-    thresholdPercent: context.budget.budgetWarningThresholdPercent
-  });
-
-  return {
-    cleanedText,
-    delivery,
-    history: safeListHistory(context.historyLimit),
-    usageSummary,
-    budgetStatus
-  };
 }
