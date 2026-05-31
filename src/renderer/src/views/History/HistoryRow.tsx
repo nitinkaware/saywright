@@ -11,8 +11,6 @@ interface HistoryRowProps {
 
 export function HistoryRow({ entry, onCopy, onDelete }: HistoryRowProps) {
   const [expanded, setExpanded] = useState(false);
-  const preview =
-    entry.cleanedText.length > 180 ? `${entry.cleanedText.slice(0, 180).trim()}…` : entry.cleanedText;
 
   return (
     <li className="history-row">
@@ -26,7 +24,11 @@ export function HistoryRow({ entry, onCopy, onDelete }: HistoryRowProps) {
           <time className="history-row__date mono" dateTime={entry.createdAt}>
             {formatShortDate(entry.createdAt)}
           </time>
-          <span className="history-row__preview">{preview}</span>
+          <span
+            className={`history-row__preview ${expanded ? 'history-row__preview--expanded' : ''}`}
+          >
+            {entry.cleanedText}
+          </span>
           <span className="history-row__cost mono-micro">
             {formatUsd(entry.estimatedTotalCostUsd, {
               unavailableLabel: 'usage unavailable',
@@ -46,10 +48,6 @@ export function HistoryRow({ entry, onCopy, onDelete }: HistoryRowProps) {
             delete
           </button>
         </span>
-      </div>
-
-      <div className={`history-row__detail ${expanded ? 'history-row__detail--open' : ''}`}>
-        <p className="history-row__full">{entry.cleanedText}</p>
       </div>
     </li>
   );
