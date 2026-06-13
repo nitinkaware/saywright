@@ -173,3 +173,11 @@ Reason: This avoids sending the same audio to transcription again, making retry 
 Decision: Retries from the History recovery section always use copy-only delivery, even when the original dictation used auto-paste.
 
 Reason: A delayed retry should not paste into whatever app is focused later. Clipboard copy keeps retry predictable and avoids surprising inserts.
+
+## 2026-06-09
+
+### Add Intent-Preserving Clarity Pass To Default Cleanup Prompt
+
+Decision: Extend the default cleanup prompt with an explicit clarity layer that untangles rambling speech, resolves obvious vague references, and removes pure repetition—while forbidding invented causes, upgraded certainty, or added substance.
+
+Reason: Mechanical cleanup alone leaves some dictation hard to follow when the raw transcript is repetitive or pronoun-heavy. A controlled clarity pass improves readability without turning the cleanup step into a rewrite assistant.

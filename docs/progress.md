@@ -25,13 +25,14 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 | Setup and health check | Done | Setup tab reports API key, microphone, shortcut, auto-paste, storage, and budget readiness with active fix/test actions. |
 | MVP implementation | Done | Core dictation, cleanup, return behavior, packaging, local history, usage tracking, and setup readiness are usable for daily testing. |
 | MVP packaging | In progress | macOS arm64 local packaging outputs unsigned `.app` and `.dmg`. Windows x64 packaging outputs an unpacked app and NSIS installer. Both are unsigned local builds under `release/`. |
+| Prompt clarity tuning | Done | Default cleanup prompt includes intent-preserving clarity rules without meaning drift. |
 
 ## Immediate Next Steps
 
 1. Manually validate failed-dictation recovery in the packaged app, including cleanup-only retry using `WISPER_SIMULATE_CLEANUP_FAILURE=1` in dev.
 2. Manually validate Setup tab actions on a packaged app: API-key test, microphone request, Accessibility prompt, and privacy-pane links.
 3. Generate and smoke-test fresh macOS and Windows builds after recovery and packaging changes.
-4. Decide whether Prompt Quality Loop is next: store raw transcript, add private eval examples, and compare prompt/model outputs.
+4. Spot-check real dictations after prompt changes for clarity gain without meaning drift.
 5. Decide when to move API key storage from local JSON to OS credential storage.
 6. Validate Windows auto-paste with a real Windows user in browser, chat, editor, and admin/elevated app scenarios.
 
@@ -53,7 +54,7 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 ## Parking Lot
 
 - Custom vocabulary for names, projects, APIs, and repeated technical terms.
-- Prompt Quality Loop with raw transcript storage and private eval cases.
+- Raw transcript storage in normal completed history for offline prompt comparison.
 - App-specific modes for Slack, email, browser, IDE, and ticketing tools.
 - Command mode for transformations like "make this shorter" or "turn this into a Jira comment."
 - Local transcription option for a future privacy-focused version.
