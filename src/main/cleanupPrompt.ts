@@ -1,3 +1,9 @@
+import {
+  MAX_VOCABULARY_HINT_CHARS,
+  MAX_VOCABULARY_HINTS,
+  type VocabularyEntry
+} from '../shared/vocabulary';
+
 export const DEFAULT_CLEANUP_PROMPT = `You are a dictation cleanup tool. You receive raw speech-to-text output and return corrected plain text. You are not a chat assistant. After fixing transcription errors, make the speaker's intent as clear as the raw speech allows—by faithful restatement only, never by adding substance.
 
 Output contract:
@@ -159,9 +165,146 @@ Technical preservation:
 * Use quotation marks for exact UI labels or phrases being discussed when it aids clarity.
 * Wrap natural clarifications or "for example" asides in parentheses.
 * Keep concise developer shorthand instead of expanding it.
+* When personal vocabulary hints are provided, use them as context-sensitive spelling and casing hints only. Prefer a vocabulary term when a spoken-like variant or nearby context clearly supports it. Do not force vocabulary terms into unrelated ordinary speech.
 
 Style:
 
 * Short greeting, thanks, or opener before the main message: opener on its own line, blank line, then body.
 * If the speaker used bullet-style listing without ordinals, use the indented numbered list format unless they clearly wanted a work-status rollup.
 `;
+
+export function buildCleanupInstructions(rawText = '', vocabulary: VocabularyEntry[] = []): string {
+  const vocabularyHints = buildVocabularyHints(rawText, vocabulary);
+
+  if (!vocabularyHints) {
+    return DEFAULT_CLEANUP_PROMPT;
+  }
+
+  return `${DEFAULT_CLEANUP_PROMPT}\n\n${vocabularyHints}`;
+}
+
+export function buildVocabularyHints(rawText: string, vocabulary: VocabularyEntry[]): string {
+  const rankedEntries = rankVocabularyEntries(rawText, vocabulary);
+  const hints: string[] = [];
+  let hintChars = 0;
+
+  for (const entry of rankedEntries) {
+    const hint = formatVocabularyHint(entry);
+    const nextHintChars = hintChars + hint.length + 1;
+
+    if (hints.length >= MAX_VOCABULARY_HINTS || nextHintChars > MAX_VOCABULARY_HINT_CHARS) {
+      break;
+    }
+
+    hints.push(hint);
+    hintChars = nextHintChars;
+  }
+
+  if (!hints.length) {
+    return '';
+  }
+
+  return [
+    'Vocab hints:',
+    'Use these only when the raw transcript context supports the term. They are hints, not unconditional replacements.',
+    ...hints
+  ].join('\n');
+}
+
+function formatVocabularyHint(entry: VocabularyEntry): string {
+  const term = compactText(entry.term, 48);
+  const aliases = entry.spokenLike
+    .map((spokenLike) => compactText(spokenLike, 36))
+    .filter(Boolean)
+    .slice(0, 5);
+  const context = compactText(entry.context, 90);
+  const details = [
+    aliases.length ? `<-${aliases.join(',')}` : '',
+    context ? `|${context}` : ''
+  ].join('');
+
+  return `${term}${details}`;
+}
+
+function rankVocabularyEntries(rawText: string, vocabulary: VocabularyEntry[]): VocabularyEntry[] {
+  const normalizedRawText = normalizeSearchText(rawText);
+
+  return vocabulary
+    .map((entry, index) => ({ entry, index, score: scoreVocabularyEntry(normalizedRawText, entry) }))
+    .filter(({ entry }) => entry.enabled && entry.term.trim())
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map(({ entry }) => entry);
+}
+
+function scoreVocabularyEntry(normalizedRawText: string, entry: VocabularyEntry): number {
+  if (!normalizedRawText) {
+    return 0;
+  }
+
+  let score = 0;
+  const term = normalizeSearchText(entry.term);
+
+  if (term && normalizedRawText.includes(term)) {
+    score += 8;
+  }
+
+  for (const spokenLike of entry.spokenLike) {
+    const alias = normalizeSearchText(spokenLike);
+
+    if (alias && normalizedRawText.includes(alias)) {
+      score += 6;
+    }
+  }
+
+  for (const keyword of contextKeywords(entry.context)) {
+    if (normalizedRawText.includes(keyword)) {
+      score += 1;
+    }
+  }
+
+  return score;
+}
+
+function contextKeywords(context: string): string[] {
+  const stopWords = new Set([
+    'about',
+    'after',
+    'and',
+    'are',
+    'for',
+    'from',
+    'into',
+    'that',
+    'the',
+    'this',
+    'used',
+    'when',
+    'with'
+  ]);
+
+  return normalizeSearchText(context)
+    .split(' ')
+    .filter((word) => word.length >= 4 && !stopWords.has(word))
+    .slice(0, 8);
+}
+
+function normalizeSearchText(value: string): string {
+  return sanitizeHintText(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function compactText(value: string, maxLength: number): string {
+  const sanitized = sanitizeHintText(value);
+
+  if (sanitized.length <= maxLength) {
+    return sanitized;
+  }
+
+  return sanitized.slice(0, maxLength - 1).trimEnd();
+}
+
+function sanitizeHintText(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
+}

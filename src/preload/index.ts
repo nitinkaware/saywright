@@ -7,6 +7,7 @@ import type { OverlayState } from '../shared/overlay';
 import type { UsageSummary } from '../shared/usage';
 import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../shared/health';
 import type { DictationRecoveryRun } from '../shared/recovery';
+import type { VocabularyEntry } from '../shared/vocabulary';
 
 export interface WisperApi {
   platform: NodeJS.Platform;
@@ -18,6 +19,10 @@ export interface WisperApi {
   getRecoveryRuns: () => Promise<DictationRecoveryRun[]>;
   retryRecoveryRun: (id: string) => Promise<DictationRunResult>;
   deleteRecoveryRun: (id: string) => Promise<DictationRecoveryRun[]>;
+  getVocabulary: () => Promise<VocabularyEntry[]>;
+  saveVocabulary: (entries: VocabularyEntry[]) => Promise<VocabularyEntry[]>;
+  importVocabularyJson: (json: string) => Promise<VocabularyEntry[]>;
+  exportVocabularyJson: () => Promise<string>;
   getUsageSummary: () => Promise<UsageSummary>;
   getHealthSummary: () => Promise<HealthSummary>;
   testApiKey: () => Promise<HealthCheckResult>;
@@ -45,6 +50,10 @@ const api: WisperApi = {
   getRecoveryRuns: () => ipcRenderer.invoke('recovery:list'),
   retryRecoveryRun: (id) => ipcRenderer.invoke('recovery:retry', id),
   deleteRecoveryRun: (id) => ipcRenderer.invoke('recovery:delete', id),
+  getVocabulary: () => ipcRenderer.invoke('vocabulary:list'),
+  saveVocabulary: (entries) => ipcRenderer.invoke('vocabulary:save', entries),
+  importVocabularyJson: (json) => ipcRenderer.invoke('vocabulary:import-json', json),
+  exportVocabularyJson: () => ipcRenderer.invoke('vocabulary:export-json'),
   getUsageSummary: () => ipcRenderer.invoke('usage:summary'),
   getHealthSummary: () => ipcRenderer.invoke('health:get-summary'),
   testApiKey: () => ipcRenderer.invoke('health:test-api-key'),

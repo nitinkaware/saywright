@@ -22,20 +22,23 @@ async function loadSettingsIntoStore(): Promise<void> {
     setSettings,
     setHistory,
     setRecoveryRuns,
+    setVocabulary,
     setMessage,
     setActiveView,
     setHealthSummary
   } = useAppStore.getState();
   const result = await window.wisper.getSettings();
   setSettings(result.settings, result.shortcutRegistered);
-  const [history, recoveryRuns, usageSummary, healthSummary] = await Promise.all([
+  const [history, recoveryRuns, vocabulary, usageSummary, healthSummary] = await Promise.all([
     window.wisper.getHistory(),
     window.wisper.getRecoveryRuns(),
+    window.wisper.getVocabulary(),
     window.wisper.getUsageSummary(),
     window.wisper.getHealthSummary()
   ]);
   setHistory(history);
   setRecoveryRuns(recoveryRuns);
+  setVocabulary(vocabulary);
   useAppStore.getState().setUsageSummary(usageSummary);
   setHealthSummary(healthSummary);
 

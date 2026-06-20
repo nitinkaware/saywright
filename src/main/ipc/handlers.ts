@@ -23,6 +23,12 @@ import {
 } from '../healthService';
 import { retryRecoveryRun } from '../dictationRecovery';
 import { loadSettings, normalizeSettings, saveSettings } from '../settingsStore';
+import {
+  exportVocabularyJson,
+  importVocabularyJson,
+  loadVocabulary,
+  saveVocabulary
+} from '../vocabularyStore';
 import { rebindShortcut } from '../shortcuts';
 import { updateTrayMenu } from '../trayMenu';
 import { hideOverlay, sendOverlayState, showOverlay } from '../windows/overlayWindow';
@@ -34,6 +40,7 @@ import type { SaveSettingsResult } from '../../shared/settings';
 import type { UsageSummary } from '../../shared/usage';
 import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../../shared/health';
 import type { DictationRecoveryRun } from '../../shared/recovery';
+import type { VocabularyEntry } from '../../shared/vocabulary';
 
 export function registerIpcHandlers(state: AppState): void {
   ipcMain.handle('dictation:run', async (event, input: DictationRunInput) => {
@@ -88,6 +95,26 @@ export function registerIpcHandlers(state: AppState): void {
     deleteRecoveryRun(id);
     return safeListPublicRecoveryRuns();
   });
+
+  ipcMain.handle('vocabulary:list', (): Promise<VocabularyEntry[]> => loadVocabulary());
+
+  ipcMain.handle('vocabulary:save', (_event, entries: unknown): Promise<VocabularyEntry[]> => {
+    if (!Array.isArray(entries)) {
+      throw new Error('Vocabulary must be a list of entries.');
+    }
+
+    return saveVocabulary(entries as VocabularyEntry[]);
+  });
+
+  ipcMain.handle('vocabulary:import-json', (_event, rawJson: unknown): Promise<VocabularyEntry[]> => {
+    if (typeof rawJson !== 'string') {
+      throw new Error('Vocabulary import must be JSON text.');
+    }
+
+    return importVocabularyJson(rawJson);
+  });
+
+  ipcMain.handle('vocabulary:export-json', (): Promise<string> => exportVocabularyJson());
 
   ipcMain.handle('usage:summary', (): UsageSummary => safeGetUsageSummary());
 

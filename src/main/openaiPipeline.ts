@@ -1,8 +1,9 @@
 import OpenAI from 'openai';
 import { toFile } from 'openai/uploads';
-import { DEFAULT_CLEANUP_PROMPT } from './cleanupPrompt';
+import { buildCleanupInstructions } from './cleanupPrompt';
 import type { DictationRunInput } from '../shared/dictation';
 import { extensionFromMimeType } from './media';
+import { loadVocabulary } from './vocabularyStore';
 
 export interface DictationPipelineResult {
   rawText: string;
@@ -88,7 +89,7 @@ async function cleanup(
 
   const response = await client.responses.create({
     model: cleanupModel,
-    instructions: DEFAULT_CLEANUP_PROMPT,
+    instructions: buildCleanupInstructions(rawText, await loadVocabulary()),
     input: rawText
   });
 
