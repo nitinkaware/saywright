@@ -82,7 +82,7 @@ function buildVocabularyHints(rawTranscript, entries) {
 
   return [
     'Vocab hints:',
-    'Use these only when the raw transcript context supports the term. They are hints, not unconditional replacements.',
+    'Format: canonical<-heard-as|context. If heard-as clearly appears, output canonical exactly unless meaning changes.',
     ...hints
   ].join('\n');
 }

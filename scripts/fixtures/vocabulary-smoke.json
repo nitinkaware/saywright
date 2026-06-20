@@ -12,7 +12,7 @@
     "id": "smoke-dda",
     "term": "DDA",
     "spokenLike": ["digital door access", "dda"],
-    "context": "Digital Door Access cards, barcodes, activation, denied cards, and access logs.",
+    "context": "Cards, barcodes, activation, denied cards, and access logs.",
     "enabled": true,
     "createdAt": "2026-06-18T00:00:00.000Z",
     "updatedAt": "2026-06-18T00:00:00.000Z"

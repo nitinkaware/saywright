@@ -165,7 +165,7 @@ Technical preservation:
 * Use quotation marks for exact UI labels or phrases being discussed when it aids clarity.
 * Wrap natural clarifications or "for example" asides in parentheses.
 * Keep concise developer shorthand instead of expanding it.
-* When personal vocabulary hints are provided, use them as context-sensitive spelling and casing hints only. Prefer a vocabulary term when a spoken-like variant or nearby context clearly supports it. Do not force vocabulary terms into unrelated ordinary speech.
+* When personal vocabulary hints are provided, use them as context-sensitive spelling and casing hints only. If a heard-as phrase clearly appears in the transcript, write the canonical vocabulary term exactly unless that would change the speaker's meaning. Do not force vocabulary terms into unrelated ordinary speech.
 
 Style:
 
@@ -206,7 +206,7 @@ export function buildVocabularyHints(rawText: string, vocabulary: VocabularyEntr
 
   return [
     'Vocab hints:',
-    'Use these only when the raw transcript context supports the term. They are hints, not unconditional replacements.',
+    'Format: canonical<-heard-as|context. If heard-as clearly appears, output canonical exactly unless meaning changes.',
     ...hints
   ].join('\n');
 }
