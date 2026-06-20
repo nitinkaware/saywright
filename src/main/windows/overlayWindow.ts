@@ -4,11 +4,29 @@ import type { AppState } from '../appState';
 import type { OverlayState } from '../../shared/overlay';
 import { updateTrayMenu } from '../trayMenu';
 
-const OVERLAY_WIDTH = 380;
+const OVERLAY_WIDTH = 400;
 const OVERLAY_MARGIN = 24;
 
+function overlayHeight(state: OverlayState): number {
+  switch (state.state) {
+    case 'processing':
+      return 140;
+    case 'recording':
+      return 120;
+    case 'done':
+    case 'error':
+      return 92;
+    case 'idle':
+      return 80;
+    default: {
+      const exhaustive: never = state.state;
+      return exhaustive;
+    }
+  }
+}
+
 export function overlayFrame(state: OverlayState): { width: number; height: number; x: number; y: number } {
-  const height = state.state === 'processing' ? 120 : 96;
+  const height = overlayHeight(state);
   const workArea = screen.getPrimaryDisplay().workArea;
 
   return {
@@ -24,7 +42,8 @@ export function createOverlayWindow(state: AppState): void {
     state: 'idle',
     processingPhase: 'idle',
     timer: '00:00',
-    statusMessage: ''
+    statusMessage: '',
+    cleanupStyle: null
   };
   const frame = overlayFrame(initial);
 

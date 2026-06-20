@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
 import {
-  CLEANUP_STYLE_LABELS,
   formatDictationCompletionMessage,
   type CleanupStyle
 } from '../../../shared/dictation';
@@ -109,8 +108,9 @@ export function useRecorder(): RecorderControls {
         timerHandleRef.current = window.setInterval(() => updateTimerRef.current(), 250);
         commitSnapshotRef.current({
           recorderState: 'recording',
-          message: `speak now · ${CLEANUP_STYLE_LABELS[cleanupStyleRef.current]}`,
-          processingPhase: 'idle'
+          message: 'speak now',
+          processingPhase: 'idle',
+          cleanupStyle: cleanupStyleRef.current
         });
         return;
       }

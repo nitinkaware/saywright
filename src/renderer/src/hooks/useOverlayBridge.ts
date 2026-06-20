@@ -7,15 +7,17 @@ export function useOverlayBridge(): void {
   const timer = useAppStore((s) => s.timer);
   const message = useAppStore((s) => s.message);
   const processingPhase = useAppStore((s) => s.processingPhase);
+  const recordingCleanupStyle = useAppStore((s) => s.recordingCleanupStyle);
 
   useEffect(() => {
     const overlayState: OverlayState = {
       state: recorderState,
       processingPhase: recorderState === 'processing' ? processingPhase : 'idle',
       timer,
-      statusMessage: message
+      statusMessage: message,
+      cleanupStyle: recordingCleanupStyle
     };
 
     window.wisper.updateOverlay(overlayState);
-  }, [recorderState, timer, message, processingPhase]);
+  }, [recorderState, timer, message, processingPhase, recordingCleanupStyle]);
 }
