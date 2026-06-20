@@ -44,6 +44,7 @@ function formatSavedAt(timestamp: number | null): string {
 export function SettingsView() {
   const settings = useAppStore((s) => s.settings);
   const vocabulary = useAppStore((s) => s.vocabulary);
+  const cleanupShortcutRegistered = useAppStore((s) => s.cleanupShortcutRegistered);
   const settingsSavedAt = useAppStore((s) => s.settingsSavedAt);
   const setVocabulary = useAppStore((s) => s.setVocabulary);
   const saveSettings = useSaveSettings();
@@ -53,7 +54,7 @@ export function SettingsView() {
     apiKey: settings.apiKey,
     transcriptionModel: settings.transcriptionModel,
     cleanupModel: settings.cleanupModel,
-    shortcut: settings.shortcut,
+    cleanupShortcuts: { ...settings.cleanupShortcuts },
     returnBehavior: settings.returnBehavior,
     historyLimit: String(settings.historyLimit),
     monthlyBudgetEnabled: settings.monthlyBudgetEnabled,
@@ -72,7 +73,7 @@ export function SettingsView() {
       apiKey: settings.apiKey,
       transcriptionModel: settings.transcriptionModel,
       cleanupModel: settings.cleanupModel,
-      shortcut: settings.shortcut,
+      cleanupShortcuts: { ...settings.cleanupShortcuts },
       returnBehavior: settings.returnBehavior,
       historyLimit: String(settings.historyLimit),
       monthlyBudgetEnabled: settings.monthlyBudgetEnabled,
@@ -117,6 +118,21 @@ export function SettingsView() {
   const updateField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]): void => {
     const nextForm = { ...form, [key]: value };
     setForm(nextForm);
+  };
+
+  const updateCleanupShortcut = (
+    style: keyof typeof form.cleanupShortcuts,
+    shortcut: string
+  ): void => {
+    const nextForm = {
+      ...form,
+      cleanupShortcuts: {
+        ...form.cleanupShortcuts,
+        [style]: shortcut
+      }
+    };
+    setForm(nextForm);
+    void persist(nextForm);
   };
 
   const handleBlur = (): void => {
@@ -285,15 +301,14 @@ export function SettingsView() {
         <h2 className="settings-section__label">Shortcut & delivery</h2>
         <div className="settings-group settings-group--split">
           <div className="settings-row">
-            <span className="settings-row__label">Global shortcut</span>
+            <span className="settings-row__label">
+              Default shortcut
+              <small>Uses Wisper's conservative cleanup.</small>
+            </span>
             <ShortcutRecorder
-              value={form.shortcut}
+              value={form.cleanupShortcuts.default}
               platform={window.wisper.platform}
-              onChange={(shortcut) => {
-                const nextForm = { ...form, shortcut };
-                setForm(nextForm);
-                void persist(nextForm);
-              }}
+              onChange={(shortcut) => updateCleanupShortcut('default', shortcut)}
             />
           </div>
           <div className="settings-row">
@@ -317,6 +332,38 @@ export function SettingsView() {
                 setForm(nextForm);
                 void persist(nextForm);
               }}
+            />
+          </div>
+        </div>
+        <div className="settings-group settings-group--split">
+          <div className="settings-row">
+            <span className="settings-row__label">
+              Clear shortcut
+              <small>
+                {cleanupShortcutRegistered.clear
+                  ? 'Reshapes rough speech into clearer writing.'
+                  : 'Unavailable. Choose another shortcut if needed.'}
+              </small>
+            </span>
+            <ShortcutRecorder
+              value={form.cleanupShortcuts.clear}
+              platform={window.wisper.platform}
+              onChange={(shortcut) => updateCleanupShortcut('clear', shortcut)}
+            />
+          </div>
+          <div className="settings-row">
+            <span className="settings-row__label">
+              Polished shortcut
+              <small>
+                {cleanupShortcutRegistered.polished
+                  ? 'Makes dictation sound ready to send.'
+                  : 'Unavailable. Choose another shortcut if needed.'}
+              </small>
+            </span>
+            <ShortcutRecorder
+              value={form.cleanupShortcuts.polished}
+              platform={window.wisper.platform}
+              onChange={(shortcut) => updateCleanupShortcut('polished', shortcut)}
             />
           </div>
         </div>

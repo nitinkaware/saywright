@@ -8,6 +8,7 @@ import type {
   DictationRecoveryStatus
 } from '../shared/recovery';
 import type { ReturnBehavior } from '../shared/settings';
+import { normalizeCleanupStyle, type CleanupStyle } from '../shared/dictation';
 import { readNumber, readNullableNumber, readString } from '../shared/usage';
 import { requireDatabase } from './database';
 import { extensionFromMimeType } from './media';
@@ -28,6 +29,7 @@ const RECOVERY_RUN_COLUMNS = `
   audio_size_bytes,
   transcription_model,
   cleanup_model,
+  cleanup_style,
   return_behavior,
   raw_text,
   failure_stage,
@@ -41,6 +43,7 @@ export interface RecoveryRunInput {
   mimeType: string;
   transcriptionModel: string;
   cleanupModel: string;
+  cleanupStyle: CleanupStyle;
   returnBehavior: ReturnBehavior;
 }
 
@@ -70,6 +73,7 @@ export async function startRecoverySession(
     audioSizeBytes: null,
     transcriptionModel: input.transcriptionModel,
     cleanupModel: input.cleanupModel,
+    cleanupStyle: input.cleanupStyle,
     returnBehavior: input.returnBehavior,
     rawText: null,
     failureStage: null,
@@ -104,6 +108,7 @@ export function toPublicRecoveryRun(run: StoredRecoveryRun): DictationRecoveryRu
     audioSizeBytes: run.audioSizeBytes,
     transcriptionModel: run.transcriptionModel,
     cleanupModel: run.cleanupModel,
+    cleanupStyle: run.cleanupStyle,
     returnBehavior: run.returnBehavior,
     rawText: run.rawText,
     failureStage: run.failureStage,
@@ -271,6 +276,7 @@ function insertRecoveryRun(run: StoredRecoveryRun): StoredRecoveryRun {
       audio_size_bytes,
       transcription_model,
       cleanup_model,
+      cleanup_style,
       return_behavior,
       raw_text,
       failure_stage,
@@ -278,7 +284,7 @@ function insertRecoveryRun(run: StoredRecoveryRun): StoredRecoveryRun {
       retry_count,
       last_retry_at
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     run.id,
     run.status,
@@ -290,6 +296,7 @@ function insertRecoveryRun(run: StoredRecoveryRun): StoredRecoveryRun {
     run.audioSizeBytes,
     run.transcriptionModel,
     run.cleanupModel,
+    run.cleanupStyle,
     run.returnBehavior,
     run.rawText,
     run.failureStage,
@@ -357,6 +364,7 @@ function mapRecoveryRow(row: unknown): StoredRecoveryRun {
     audioSizeBytes: readNullableNumber(record.audio_size_bytes),
     transcriptionModel: readString(record.transcription_model),
     cleanupModel: readString(record.cleanup_model),
+    cleanupStyle: normalizeCleanupStyle(record.cleanup_style),
     returnBehavior: record.return_behavior === 'autoPaste' ? 'autoPaste' : 'copy',
     rawText: readNullableString(record.raw_text),
     failureStage: readFailureStage(record.failure_stage),

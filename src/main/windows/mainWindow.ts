@@ -1,6 +1,11 @@
 import { BrowserWindow, shell } from 'electron';
 import { join } from 'node:path';
 import type { AppState } from '../appState';
+import type { CleanupStyle } from '../../shared/dictation';
+
+type RecorderCommand =
+  | ['recorder:toggle-from-shortcut', CleanupStyle]
+  | ['recorder:cancel-from-overlay'];
 
 export function createMainWindow(state: AppState): BrowserWindow {
   const window = new BrowserWindow({
@@ -53,13 +58,25 @@ export function showMainWindow(state: AppState): void {
   state.mainWindow?.focus();
 }
 
-export function sendRecorderCommand(state: AppState, channel: string): void {
+export function sendRecorderCommand(state: AppState, ...command: RecorderCommand): void {
+  const [channel, cleanupStyle] = command;
+
   if (!state.mainWindow) {
     const createdWindow = createMainWindow(state);
 
     createdWindow.webContents.once('did-finish-load', () => {
+      if (channel === 'recorder:toggle-from-shortcut') {
+        createdWindow.webContents.send(channel, cleanupStyle);
+        return;
+      }
+
       createdWindow.webContents.send(channel);
     });
+    return;
+  }
+
+  if (channel === 'recorder:toggle-from-shortcut') {
+    state.mainWindow.webContents.send(channel, cleanupStyle);
     return;
   }
 

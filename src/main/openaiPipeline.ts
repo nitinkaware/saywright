@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
 import { toFile } from 'openai/uploads';
 import { buildCleanupInstructions } from './cleanupPrompt';
-import type { DictationRunInput } from '../shared/dictation';
+import type { CleanupStyle, DictationRunInput } from '../shared/dictation';
 import { extensionFromMimeType } from './media';
 import { loadVocabulary } from './vocabularyStore';
 
@@ -33,7 +33,7 @@ export async function runTranscriptionAndCleanup(
   const client = new OpenAI({ apiKey: resolveApiKey(input.apiKey) });
   const rawText = await transcribe(client, input);
   hooks?.afterTranscribe?.(rawText);
-  const cleanupResult = await cleanup(client, input.cleanupModel, rawText);
+  const cleanupResult = await cleanup(client, input.cleanupModel, input.cleanupStyle, rawText);
   return {
     rawText,
     cleanedText: cleanupResult.cleanedText,
@@ -44,10 +44,11 @@ export async function runTranscriptionAndCleanup(
 export async function runCleanupOnly(input: {
   apiKey?: string;
   cleanupModel: string;
+  cleanupStyle: CleanupStyle;
   rawText: string;
 }): Promise<{ cleanedText: string; cleanupUsage: CleanupUsage }> {
   const client = new OpenAI({ apiKey: resolveApiKey(input.apiKey) });
-  const cleanupResult = await cleanup(client, input.cleanupModel, input.rawText);
+  const cleanupResult = await cleanup(client, input.cleanupModel, input.cleanupStyle, input.rawText);
 
   return {
     cleanedText: cleanupResult.cleanedText,
@@ -81,6 +82,7 @@ async function transcribe(client: OpenAI, input: DictationRunInput): Promise<str
 async function cleanup(
   client: OpenAI,
   cleanupModel: string,
+  cleanupStyle: CleanupStyle,
   rawText: string
 ): Promise<{ cleanedText: string; usage: CleanupUsage }> {
   if (shouldSimulateCleanupFailure()) {
@@ -89,7 +91,11 @@ async function cleanup(
 
   const response = await client.responses.create({
     model: cleanupModel,
-    instructions: buildCleanupInstructions(rawText, await loadVocabulary()),
+    instructions: buildCleanupInstructions({
+      rawText,
+      cleanupStyle,
+      vocabulary: await loadVocabulary()
+    }),
     input: rawText
   });
 

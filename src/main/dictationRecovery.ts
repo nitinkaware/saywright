@@ -46,6 +46,7 @@ export function createActiveRecovery(
       mimeType: input.mimeType,
       transcriptionModel: input.transcriptionModel,
       cleanupModel: input.cleanupModel,
+      cleanupStyle: input.cleanupStyle,
       returnBehavior
     },
     input.audioBuffer
@@ -135,6 +136,7 @@ export async function retryRecoveryRun(
       ? await runCleanupOnly({
           apiKey: context.apiKey,
           cleanupModel: run.cleanupModel,
+          cleanupStyle: run.cleanupStyle,
           rawText: run.rawText
         })
       : await retryFullPipeline(run, context.apiKey, (rawText) => {
@@ -145,6 +147,7 @@ export async function retryRecoveryRun(
     failureStage = 'delivery';
     const result = await finalizeDictationSuccess({
       cleanedText: pipelineResult.cleanedText,
+      cleanupStyle: run.cleanupStyle,
       deliveryBehavior: RECOVERY_RETRY_RETURN_BEHAVIOR,
       audioDurationMs: run.audioDurationMs,
       transcriptionModel: run.transcriptionModel,
@@ -183,7 +186,8 @@ async function retryFullPipeline(
       audioDurationMs: run.audioDurationMs,
       mimeType: run.mimeType,
       transcriptionModel: run.transcriptionModel,
-      cleanupModel: run.cleanupModel
+      cleanupModel: run.cleanupModel,
+      cleanupStyle: run.cleanupStyle
     },
     { afterTranscribe }
   );

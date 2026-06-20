@@ -5,6 +5,43 @@ import type { MonthlyBudgetStatus } from './budget';
 import type { UsageSummary } from './usage';
 import type { DictationRecoveryRun } from './recovery';
 
+export const CLEANUP_STYLES = ['default', 'clear', 'polished'] as const;
+
+export type CleanupStyle = (typeof CLEANUP_STYLES)[number];
+
+export type CleanupShortcuts = Record<CleanupStyle, string>;
+
+export type ShortcutRegistrationState = Record<CleanupStyle, boolean>;
+
+export const CLEANUP_STYLE_LABELS: Record<CleanupStyle, string> = {
+  default: 'Default',
+  clear: 'Clear',
+  polished: 'Polished'
+};
+
+export const DEFAULT_CLEANUP_SHORTCUTS: CleanupShortcuts = {
+  default: 'CommandOrControl+Shift+Space',
+  clear: 'CommandOrControl+Shift+C',
+  polished: 'CommandOrControl+Shift+P'
+};
+
+export const DEFAULT_SHORTCUT_REGISTRATION_STATE: ShortcutRegistrationState = {
+  default: false,
+  clear: false,
+  polished: false
+};
+
+export function normalizeCleanupStyle(value: unknown): CleanupStyle {
+  switch (value) {
+    case 'default':
+    case 'clear':
+    case 'polished':
+      return value;
+    default:
+      return 'default';
+  }
+}
+
 export interface DictationRunInput {
   apiKey?: string;
   audioBuffer: ArrayBuffer;
@@ -12,6 +49,7 @@ export interface DictationRunInput {
   mimeType: string;
   transcriptionModel: string;
   cleanupModel: string;
+  cleanupStyle: CleanupStyle;
 }
 
 export type DictationCompletionWarning = 'historySaveFailed';

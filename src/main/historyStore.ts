@@ -1,5 +1,6 @@
 import type { DictationHistoryEntry } from '../shared/history';
 import type { ReturnBehavior } from '../shared/settings';
+import { normalizeCleanupStyle, type CleanupStyle } from '../shared/dictation';
 import { mapUsageFields, type UsageEstimate } from '../shared/usage';
 import { closeDatabase, initializeDatabase, requireDatabase } from './database';
 import { MIGRATIONS } from './schemaMigrations';
@@ -10,6 +11,7 @@ export async function initializeHistoryStore(): Promise<void> {
 
 export function addHistoryEntry(input: {
   cleanedText: string;
+  cleanupStyle: CleanupStyle;
   returnBehavior: ReturnBehavior;
   pasted: boolean;
   historyLimit: number;
@@ -21,6 +23,7 @@ export function addHistoryEntry(input: {
     INSERT INTO dictation_history (
       cleaned_text,
       created_at,
+      cleanup_style,
       return_behavior,
       pasted,
       audio_duration_ms,
@@ -33,11 +36,12 @@ export function addHistoryEntry(input: {
       estimated_total_cost_usd,
       usage_estimate_status
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const result = insert.run(
     input.cleanedText,
     createdAt,
+    input.cleanupStyle,
     input.returnBehavior,
     input.pasted ? 1 : 0,
     input.usageEstimate.audioDurationMs,
@@ -56,6 +60,7 @@ export function addHistoryEntry(input: {
     id: Number(result.lastInsertRowid),
     cleanedText: input.cleanedText,
     createdAt,
+    cleanupStyle: input.cleanupStyle,
     returnBehavior: input.returnBehavior,
     pasted: input.pasted,
     ...input.usageEstimate
@@ -69,6 +74,7 @@ export function listHistory(limit: number): DictationHistoryEntry[] {
       id,
       cleaned_text,
       created_at,
+      cleanup_style,
       return_behavior,
       pasted,
       audio_duration_ms,
@@ -129,6 +135,7 @@ function mapHistoryRow(row: unknown): DictationHistoryEntry {
     id: record.id as number,
     cleanedText: record.cleaned_text as string,
     createdAt: record.created_at as string,
+    cleanupStyle: normalizeCleanupStyle(record.cleanup_style),
     returnBehavior: record.return_behavior === 'autoPaste' ? 'autoPaste' : 'copy',
     pasted: record.pasted === 1,
     audioDurationMs: usage.audioDurationMs,

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { formatDictationCompletionMessage } from '../../../shared/dictation';
+import {
+  CLEANUP_STYLE_LABELS,
+  formatDictationCompletionMessage,
+  type CleanupStyle
+} from '../../../shared/dictation';
 import type { ActiveProcessingPhase } from '../../../shared/overlay';
 import { DEFAULT_CLEANUP_MODEL, DEFAULT_TRANSCRIPTION_MODEL } from '../../../shared/modelRegistry';
 import { createAudioRecorder, type AudioRecorder } from '../recorder/audioRecorder';
@@ -24,6 +28,7 @@ function formatDuration(elapsedMs: number): string {
 export function useRecorder(): RecorderControls {
   const audioRecorderRef = useRef<AudioRecorder | null>(null);
   const recordingStartedAtRef = useRef(0);
+  const cleanupStyleRef = useRef<CleanupStyle>('default');
   const timerHandleRef = useRef<number | undefined>(undefined);
 
   const applyRecorderSnapshot = useAppStore((s) => s.applyRecorderSnapshot);
@@ -61,7 +66,8 @@ export function useRecorder(): RecorderControls {
           audioDurationMs,
           mimeType,
           transcriptionModel: settings.transcriptionModel.trim() || DEFAULT_TRANSCRIPTION_MODEL,
-          cleanupModel: settings.cleanupModel.trim() || DEFAULT_CLEANUP_MODEL
+          cleanupModel: settings.cleanupModel.trim() || DEFAULT_CLEANUP_MODEL,
+          cleanupStyle: cleanupStyleRef.current
         });
 
         setCleanedText(result.cleanedText, true);
@@ -103,7 +109,7 @@ export function useRecorder(): RecorderControls {
         timerHandleRef.current = window.setInterval(() => updateTimerRef.current(), 250);
         commitSnapshotRef.current({
           recorderState: 'recording',
-          message: 'Recording...',
+          message: `speak now · ${CLEANUP_STYLE_LABELS[cleanupStyleRef.current]}`,
           processingPhase: 'idle'
         });
         return;
@@ -138,8 +144,9 @@ export function useRecorder(): RecorderControls {
     };
   }, []);
 
-  const startRecording = useCallback(async () => {
+  const startRecording = useCallback(async (cleanupStyle: CleanupStyle) => {
     try {
+      cleanupStyleRef.current = cleanupStyle;
       await audioRecorderRef.current?.start();
     } catch (error) {
       commitSnapshot({
@@ -158,7 +165,7 @@ export function useRecorder(): RecorderControls {
     audioRecorderRef.current?.cancel();
   }, []);
 
-  const toggleRecording = useCallback(async () => {
+  const toggleRecording = useCallback(async (cleanupStyle: CleanupStyle = 'default') => {
     const { recorderState } = useAppStore.getState();
 
     if (recorderState === 'recording') {
@@ -170,7 +177,7 @@ export function useRecorder(): RecorderControls {
       return;
     }
 
-    await startRecording();
+    await startRecording(cleanupStyle);
   }, [startRecording, stopRecording]);
 
   const copyCleanedText = useCallback(async () => {
@@ -197,8 +204,8 @@ export function useRecorder(): RecorderControls {
       });
     });
 
-    const unsubscribeToggle = window.wisper.onToggleFromShortcut(() => {
-      void toggleRecording();
+    const unsubscribeToggle = window.wisper.onToggleFromShortcut((cleanupStyle) => {
+      void toggleRecording(cleanupStyle);
     });
 
     const unsubscribeCancel = window.wisper.onCancelFromOverlay(() => {

@@ -1,4 +1,4 @@
-import type { DictationCompletionWarning, DictationRunResult } from '../shared/dictation';
+import type { CleanupStyle, DictationCompletionWarning, DictationRunResult } from '../shared/dictation';
 import { evaluateMonthlyBudget } from '../shared/budget';
 import type { AppSettings, ReturnBehavior } from '../shared/settings';
 import type { CleanupUsage } from './openaiPipeline';
@@ -19,6 +19,7 @@ export interface DictationCompletionContext {
 
 export interface FinalizeDictationInput {
   cleanedText: string;
+  cleanupStyle: CleanupStyle;
   deliveryBehavior: ReturnBehavior;
   audioDurationMs: number;
   transcriptionModel: string;
@@ -50,6 +51,7 @@ export async function finalizeDictationSuccess(
   try {
     addHistoryEntry({
       cleanedText: input.cleanedText,
+      cleanupStyle: input.cleanupStyle,
       returnBehavior: delivery.behavior,
       pasted: delivery.pasted,
       historyLimit: input.context.historyLimit,

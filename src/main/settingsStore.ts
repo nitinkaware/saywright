@@ -10,6 +10,7 @@ import {
   normalizeTranscriptionModel,
   type AppSettings
 } from '../shared/settings';
+import { CLEANUP_STYLES, DEFAULT_CLEANUP_SHORTCUTS, type CleanupShortcuts } from '../shared/dictation';
 import { canAutoPasteOnPlatform } from '../shared/platform';
 
 const SETTINGS_FILE = 'settings.json';
@@ -17,14 +18,20 @@ const SETTINGS_FILE = 'settings.json';
 export async function loadSettings(): Promise<AppSettings> {
   try {
     const raw = await readFile(settingsPath(), 'utf8');
-    return normalizeSettings(JSON.parse(raw));
+    const settings = normalizeSettings(JSON.parse(raw));
+    assertUniqueCleanupShortcuts(settings);
+    return settings;
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return {
+      ...DEFAULT_SETTINGS,
+      cleanupShortcuts: { ...DEFAULT_SETTINGS.cleanupShortcuts }
+    };
   }
 }
 
 export async function saveSettings(settings: AppSettings): Promise<AppSettings> {
   const normalized = normalizeSettings(settings);
+  assertUniqueCleanupShortcuts(normalized);
   const path = settingsPath();
 
   await mkdir(dirname(path), { recursive: true });
@@ -39,7 +46,7 @@ export function normalizeSettings(candidate: unknown): AppSettings {
 
   return {
     apiKey: readOptionalString(source.apiKey),
-    shortcut: readString(source.shortcut, DEFAULT_SETTINGS.shortcut),
+    cleanupShortcuts: readCleanupShortcuts(source),
     transcriptionModel: normalizeTranscriptionModel(source.transcriptionModel),
     cleanupModel: normalizeCleanupModel(source.cleanupModel),
     returnBehavior: canAutoPasteOnPlatform(process.platform) ? returnBehavior : 'copy',
@@ -51,6 +58,41 @@ export function normalizeSettings(candidate: unknown): AppSettings {
     ),
     onboardingCompleted: source.onboardingCompleted === true
   };
+}
+
+function readCleanupShortcuts(source: Record<string, unknown>): CleanupShortcuts {
+  const shortcuts = isRecord(source.cleanupShortcuts) ? source.cleanupShortcuts : {};
+
+  return {
+    default: readString(
+      shortcuts.default ?? source.shortcut,
+      DEFAULT_CLEANUP_SHORTCUTS.default
+    ),
+    clear: readString(
+      shortcuts.clear ?? source.clearShortcut,
+      DEFAULT_CLEANUP_SHORTCUTS.clear
+    ),
+    polished: readString(
+      shortcuts.polished ?? source.polishedShortcut,
+      DEFAULT_CLEANUP_SHORTCUTS.polished
+    )
+  };
+}
+
+export function assertUniqueCleanupShortcuts(settings: AppSettings): void {
+  const seen = new Map<string, string>();
+
+  for (const style of CLEANUP_STYLES) {
+    const shortcut = settings.cleanupShortcuts[style];
+    const key = shortcut.toLowerCase();
+    const previousLabel = seen.get(key);
+
+    if (previousLabel) {
+      throw new Error(`${styleLabel(style)} shortcut must be different from ${previousLabel} shortcut.`);
+    }
+
+    seen.set(key, styleLabel(style));
+  }
 }
 
 function settingsPath(): string {
@@ -71,4 +113,8 @@ function readOptionalString(value: unknown): string {
 
 function readReturnBehavior(value: unknown): AppSettings['returnBehavior'] {
   return value === 'autoPaste' ? 'autoPaste' : DEFAULT_SETTINGS.returnBehavior;
+}
+
+function styleLabel(style: string): string {
+  return style.charAt(0).toUpperCase() + style.slice(1);
 }

@@ -5,6 +5,7 @@ import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../sha
 import { listHistory } from './historyStore';
 import { getUsageSummary } from './usageStore';
 import { canAutoPasteOnPlatform, isWindowsPlatform } from '../shared/platform';
+import { CLEANUP_STYLES, CLEANUP_STYLE_LABELS } from '../shared/dictation';
 
 type MediaAccessStatus = ReturnType<typeof systemPreferences.getMediaAccessStatus>;
 
@@ -186,15 +187,23 @@ function microphoneCheck(): HealthCheckResult {
 }
 
 function shortcutCheck(state: AppState): HealthCheckResult {
+  const unavailableStyles = CLEANUP_STYLES.filter(
+    (style) => !state.cleanupShortcutRegistered[style]
+  );
+  const ready = unavailableStyles.length === 0;
+  const shortcuts = CLEANUP_STYLES.map(
+    (style) => `${CLEANUP_STYLE_LABELS[style]}: ${state.settings.cleanupShortcuts[style]}`
+  ).join(' · ');
+
   return {
     id: 'shortcut',
-    label: 'Global shortcut',
-    status: state.shortcutRegistered ? 'ready' : 'needsAttention',
-    message: state.shortcutRegistered ? 'Shortcut is registered.' : 'Shortcut is unavailable.',
+    label: 'Global shortcuts',
+    status: ready ? 'ready' : 'needsAttention',
+    message: ready ? 'Shortcuts are registered.' : 'One or more shortcuts are unavailable.',
     required: true,
-    detail: state.shortcutRegistered
-      ? `${state.settings.shortcut} is ready.`
-      : 'Choose another shortcut if this one is already used by another app.',
+    detail: ready
+      ? `${shortcuts} are ready.`
+      : `${unavailableStyles.map((style) => CLEANUP_STYLE_LABELS[style]).join(', ')} unavailable. Choose another shortcut if one is already used by another app.`,
     actions: [{ id: 'settings', label: 'Open settings' }]
   };
 }

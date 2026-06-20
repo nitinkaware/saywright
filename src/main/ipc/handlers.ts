@@ -22,14 +22,19 @@ import {
   testApiKey
 } from '../healthService';
 import { retryRecoveryRun } from '../dictationRecovery';
-import { loadSettings, normalizeSettings, saveSettings } from '../settingsStore';
+import {
+  assertUniqueCleanupShortcuts,
+  loadSettings,
+  normalizeSettings,
+  saveSettings
+} from '../settingsStore';
 import {
   exportVocabularyJson,
   importVocabularyJson,
   loadVocabulary,
   saveVocabulary
 } from '../vocabularyStore';
-import { rebindShortcut } from '../shortcuts';
+import { allCleanupShortcutsRegistered, rebindShortcut, shortcutsChanged } from '../shortcuts';
 import { updateTrayMenu } from '../trayMenu';
 import { hideOverlay, sendOverlayState, showOverlay } from '../windows/overlayWindow';
 import { sendRecorderCommand } from '../windows/mainWindow';
@@ -163,18 +168,20 @@ export function registerIpcHandlers(state: AppState): void {
 
   ipcMain.handle('settings:get', (): SaveSettingsResult => ({
     settings: state.settings,
-    shortcutRegistered: state.shortcutRegistered
+    cleanupShortcutRegistered: state.cleanupShortcutRegistered
   }));
 
   ipcMain.handle('settings:save', async (_event, candidate: unknown): Promise<SaveSettingsResult> => {
     const nextSettings = normalizeSettings(candidate);
-    const previousSettings = state.settings;
+    assertUniqueCleanupShortcuts(nextSettings);
 
-    if (nextSettings.shortcut !== previousSettings.shortcut || !state.shortcutRegistered) {
-      rebindShortcut(state, nextSettings.shortcut, previousSettings.shortcut);
+    if (shortcutsChanged(nextSettings, state.settings) || !allCleanupShortcutsRegistered(state)) {
+      rebindShortcut(state, nextSettings);
+    } else {
+      state.settings = nextSettings;
     }
 
-    state.settings = await saveSettings(nextSettings);
+    state.settings = await saveSettings(state.settings);
 
     try {
       pruneHistory(state.settings.historyLimit);
@@ -186,7 +193,7 @@ export function registerIpcHandlers(state: AppState): void {
 
     return {
       settings: state.settings,
-      shortcutRegistered: state.shortcutRegistered
+      cleanupShortcutRegistered: state.cleanupShortcutRegistered
     };
   });
 }

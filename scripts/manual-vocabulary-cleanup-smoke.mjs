@@ -1,13 +1,16 @@
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import OpenAI from 'openai';
+import ts from 'typescript';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
 const fixturePath = join(__dirname, 'fixtures', 'vocabulary-smoke.json');
-const cleanupPromptPath = join(rootDir, 'src', 'main', 'cleanupPrompt.ts');
 const cleanupModel = process.env.WISPER_CLEANUP_MODEL || 'gpt-5.4-mini';
+const cleanupStyle = process.env.WISPER_CLEANUP_STYLE || 'default';
+const smokeSuite = process.env.WISPER_SMOKE_SUITE || 'vocabulary';
 const rawText =
   process.argv.slice(2).join(' ').trim() ||
   'Can you check why the glow fox member sync is failing for the club access flow and whether digital door access card activation is still creating denied cards?';
@@ -19,19 +22,29 @@ if (!apiKey) {
   process.exit(1);
 }
 
-const [promptSource, vocabularySource] = await Promise.all([
-  readFile(cleanupPromptPath, 'utf8'),
+const [promptHarness, vocabularySource] = await Promise.all([
+  loadProductionCleanupPromptBuilder(),
   readFile(fixturePath, 'utf8')
 ]);
-const defaultCleanupPrompt = extractDefaultCleanupPrompt(promptSource);
+const { buildCleanupInstructions, cleanupStyles } = promptHarness;
 const vocabulary = JSON.parse(vocabularySource);
-const instructions = `${defaultCleanupPrompt}\n\n${buildVocabularyHints(rawText, vocabulary)}`;
 const client = new OpenAI({ apiKey });
+
+if (smokeSuite === 'styles') {
+  await runStyleSuite();
+  process.exit(0);
+}
+
+const instructions = buildInstructions({
+  rawTranscript: rawText,
+  style: cleanupStyle,
+  entries: vocabulary
+});
 
 console.log('Raw transcript:');
 console.log(rawText);
-console.log('\nVocabulary prompt block:');
-console.log(buildVocabularyHints(rawText, vocabulary));
+console.log('\nVocabulary hints:', instructions.includes('Vocab hints:') ? 'included' : 'not included');
+console.log(`\nCleanup style: ${cleanupStyle}`);
 
 const response = await client.responses.create({
   model: cleanupModel,
@@ -51,129 +64,136 @@ if (!cleanedText.includes('Glofox') || !cleanedText.includes('DDA')) {
 
 console.log('\nVocabulary smoke test passed.');
 
-function extractDefaultCleanupPrompt(source) {
-  const match = source.match(/export const DEFAULT_CLEANUP_PROMPT = `([\s\S]*?)`;/);
+async function runStyleSuite() {
+  const cases = [
+    {
+      name: 'Work delay',
+      raw: 'i think we should not push this today because qa might get confused and maybe after release we can revisit'
+    },
+    {
+      name: 'Neighbor complaint',
+      raw: 'hey can you tell building management that the drilling started again at seven and families are still sleeping so this is becoming a real issue'
+    },
+    {
+      name: 'Appointment request',
+      raw: 'can you write a message to the dentist saying i may be ten minutes late because traffic near the bridge is completely stuck'
+    },
+    {
+      name: 'Personal reflection',
+      raw: 'i feel like i keep saying yes to things and then later i get annoyed because my weekend is gone and i did not actually want to do it'
+    },
+    {
+      name: 'Recipe note',
+      raw: 'for the soup next time use less chili oil because it was good but after a few bites it became too much'
+    },
+    {
+      name: 'Travel planning',
+      raw: 'for paris maybe skip the big museum on day one because everyone will be tired and just do a walk dinner and early sleep'
+    },
+    {
+      name: 'Feedback note',
+      raw: 'tell sam the draft is strong but the opening takes too long to get to the actual point and we should make it sharper'
+    },
+    {
+      name: 'Family logistics',
+      raw: 'message dad that i booked the cab for six fifteen but if the flight moves earlier we should leave by five forty five'
+    },
+    {
+      name: 'Health note',
+      raw: 'write down that the headache seems worse after coffee but i am not totally sure because sleep was also bad this week'
+    },
+    {
+      name: 'Boundary message',
+      raw: 'i want to say no politely because i cannot take on another thing this month but i do not want it to sound rude'
+    }
+  ];
+  let failures = 0;
 
-  if (!match?.[1]) {
-    throw new Error('Unable to read DEFAULT_CLEANUP_PROMPT from cleanupPrompt.ts.');
-  }
+  for (const testCase of cases) {
+    console.log(`\n## ${testCase.name}`);
+    console.log(`Raw: ${testCase.raw}`);
 
-  return match[1];
-}
+    for (const style of cleanupStyles) {
+      const response = await client.responses.create({
+        model: cleanupModel,
+        instructions: buildInstructions({
+          rawTranscript: testCase.raw,
+          style,
+          entries: []
+        }),
+        input: testCase.raw
+      });
+      const cleanedText = response.output_text?.trim() || '';
 
-function buildVocabularyHints(rawTranscript, entries) {
-  const hints = rankVocabularyEntries(rawTranscript, entries)
-    .slice(0, 40)
-    .reduce(
-      (result, entry) => {
-        const hint = formatVocabularyHint(entry);
-        const nextLength = result.length + hint.length + 1;
+      if (!cleanedText) {
+        failures += 1;
+      }
 
-        if (nextLength > 1800) {
-          return result;
-        }
-
-        result.lines.push(hint);
-        result.length = nextLength;
-        return result;
-      },
-      { lines: [], length: 0 }
-    ).lines;
-
-  return [
-    'Vocab hints:',
-    'Format: canonical<-heard-as|context. If heard-as clearly appears, output canonical exactly unless meaning changes.',
-    ...hints
-  ].join('\n');
-}
-
-function rankVocabularyEntries(rawTranscript, entries) {
-  const normalizedRawTranscript = normalizeSearchText(rawTranscript);
-
-  return entries
-    .map((entry, index) => ({ entry, index, score: scoreVocabularyEntry(normalizedRawTranscript, entry) }))
-    .filter(({ entry }) => entry.enabled !== false && String(entry.term || '').trim())
-    .sort((a, b) => b.score - a.score || a.index - b.index)
-    .map(({ entry }) => entry);
-}
-
-function scoreVocabularyEntry(normalizedRawTranscript, entry) {
-  let score = 0;
-  const term = normalizeSearchText(entry.term || '');
-
-  if (term && normalizedRawTranscript.includes(term)) {
-    score += 8;
-  }
-
-  for (const spokenLike of entry.spokenLike || []) {
-    const alias = normalizeSearchText(spokenLike);
-
-    if (alias && normalizedRawTranscript.includes(alias)) {
-      score += 6;
+      console.log(`\n[${style}]`);
+      console.log(cleanedText || '(empty output)');
     }
   }
 
-  for (const keyword of contextKeywords(entry.context || '')) {
-    if (normalizedRawTranscript.includes(keyword)) {
-      score += 1;
-    }
+  if (failures > 0) {
+    console.error(`\nStyle smoke suite failed: ${failures} empty outputs.`);
+    process.exit(1);
   }
 
-  return score;
+  console.log(`\nStyle smoke suite passed: ${cases.length * cleanupStyles.length} real OpenAI cleanups.`);
 }
 
-function formatVocabularyHint(entry) {
-  const term = compactText(entry.term || '', 48);
-  const aliases = (entry.spokenLike || [])
-    .map((spokenLike) => compactText(spokenLike, 36))
-    .filter(Boolean)
-    .slice(0, 5);
-  const context = compactText(entry.context || '', 90);
-  const details = [aliases.length ? `<-${aliases.join(',')}` : '', context ? `|${context}` : ''].join('');
-
-  return `${term}${details}`;
+function buildInstructions({ rawTranscript, style, entries }) {
+  return buildCleanupInstructions({
+    rawText: rawTranscript,
+    cleanupStyle: style,
+    vocabulary: entries
+  });
 }
 
-function contextKeywords(context) {
-  const stopWords = new Set([
-    'about',
-    'after',
-    'and',
-    'are',
-    'for',
-    'from',
-    'into',
-    'that',
-    'the',
-    'this',
-    'used',
-    'when',
-    'with'
+async function loadProductionCleanupPromptBuilder() {
+  const tempDir = await mkdtemp(join(tmpdir(), 'wisper-smoke-'));
+  const modules = [
+    {
+      sourcePath: join(rootDir, 'src', 'shared', 'vocabulary.ts'),
+      outputPath: join(tempDir, 'vocabulary.mjs')
+    },
+    {
+      sourcePath: join(rootDir, 'src', 'shared', 'dictation.ts'),
+      outputPath: join(tempDir, 'dictation.mjs')
+    },
+    {
+      sourcePath: join(rootDir, 'src', 'main', 'cleanupPrompt.ts'),
+      outputPath: join(tempDir, 'cleanupPrompt.mjs'),
+      rewrite: (source) =>
+        source
+          .replace("../shared/vocabulary", './vocabulary.mjs')
+          .replace("../shared/dictation", './dictation.mjs')
+    }
+  ];
+
+  for (const module of modules) {
+    const source = await readFile(module.sourcePath, 'utf8');
+    const rewrittenSource = module.rewrite ? module.rewrite(source) : source;
+    await writeFile(module.outputPath, transpileTypeScript(rewrittenSource), 'utf8');
+  }
+
+  const [promptModule, dictationModule] = await Promise.all([
+    import(`file://${join(tempDir, 'cleanupPrompt.mjs')}`),
+    import(`file://${join(tempDir, 'dictation.mjs')}`)
   ]);
 
-  return normalizeSearchText(context)
-    .split(' ')
-    .filter((word) => word.length >= 4 && !stopWords.has(word))
-    .slice(0, 8);
+  return {
+    buildCleanupInstructions: promptModule.buildCleanupInstructions,
+    cleanupStyles: dictationModule.CLEANUP_STYLES
+  };
 }
 
-function normalizeSearchText(value) {
-  return sanitizeText(value)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
-
-function compactText(value, maxLength) {
-  const sanitized = sanitizeText(value);
-
-  if (sanitized.length <= maxLength) {
-    return sanitized;
-  }
-
-  return sanitized.slice(0, maxLength - 1).trimEnd();
-}
-
-function sanitizeText(value) {
-  return String(value).replace(/\s+/g, ' ').trim();
+function transpileTypeScript(source) {
+  return ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.ES2022,
+      target: ts.ScriptTarget.ES2022,
+      verbatimModuleSyntax: false
+    }
+  }).outputText;
 }

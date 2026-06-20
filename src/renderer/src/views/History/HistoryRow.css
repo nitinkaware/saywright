@@ -31,9 +31,25 @@
   opacity: 1;
 }
 
+.history-row__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
 .history-row__date {
   color: var(--ink-3);
   font-size: var(--text-2xs);
+}
+
+.history-row__style {
+  width: fit-content;
+  padding: 2px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink-2);
+  line-height: 1.2;
 }
 
 .history-row__preview {

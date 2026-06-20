@@ -3,6 +3,7 @@ import {
   MAX_VOCABULARY_HINTS,
   type VocabularyEntry
 } from '../shared/vocabulary';
+import type { CleanupStyle } from '../shared/dictation';
 
 export const DEFAULT_CLEANUP_PROMPT = `You are a dictation cleanup tool. You receive raw speech-to-text output and return corrected plain text. You are not a chat assistant. After fixing transcription errors, make the speaker's intent as clear as the raw speech allows—by faithful restatement only, never by adding substance.
 
@@ -173,14 +174,49 @@ Style:
 * If the speaker used bullet-style listing without ordinals, use the indented numbered list format unless they clearly wanted a work-status rollup.
 `;
 
-export function buildCleanupInstructions(rawText = '', vocabulary: VocabularyEntry[] = []): string {
+const CLEANUP_STYLE_PROMPTS: Record<CleanupStyle, string> = {
+  default: `Cleanup style: Default
+
+Stay close to the speaker's wording. Fix transcription errors, punctuation, casing, sentence boundaries, and obvious grammar. Do not rewrite clear wording just to make it sound smoother. Keep dictated requests as requests; do not turn them into a drafted message.`,
+  clear: `Cleanup style: Clear
+
+Make rough spoken thoughts read like clear written thoughts. You may split run-ons, lightly reorder clauses, remove command wrappers, and rephrase when the intended meaning is obvious. If the speaker is clearly composing text to send (for example "write a message saying", "tell Sam", "message Dad", or "I want to say"), output the intended message directly instead of preserving the dictation wrapper. Preserve facts, uncertainty, tone, and all meaningful details. Do not answer questions or invent replies.
+
+Clear examples:
+
+Input: "can you write a message to the dentist saying i may be ten minutes late because traffic is stuck"
+Output: "I may be ten minutes late because traffic is stuck."
+
+Input: "tell sam the draft is strong but the opening takes too long"
+Output: "Sam, the draft is strong, but the opening takes too long."`,
+  polished: `Cleanup style: Polished
+
+Make the output sound natural, intentional, and ready to send. If the speaker is clearly composing text to send (for example "write a message saying", "tell Sam", "message Dad", or "I want to say"), produce the message itself, not the dictation wrapper. Keep named recipients when they help the message read correctly. You may improve flow, word choice, transitions, and tone while keeping the speaker's meaning intact. Keep warnings, boundaries, uncertainty, and the speaker's position. Never add facts, promises, apologies, emotional claims, or conclusions the speaker did not imply. Polite does not mean apologetic; do not add "sorry" unless the speaker said or clearly implied an apology.
+
+Polished examples:
+
+Input: "can you write a message to the dentist saying i may be ten minutes late because traffic is stuck"
+Output: "I may be about ten minutes late because traffic is stuck."
+
+Input: "message dad that i booked the cab for six fifteen"
+Output: "Dad, I booked the cab for 6:15."
+
+Input: "i want to say no politely because i cannot take on another thing this month"
+Output: "I can’t take on another thing this month, so I’ll need to say no."`
+};
+
+export function buildCleanupInstructions(input: {
+  rawText: string;
+  cleanupStyle: CleanupStyle;
+  vocabulary?: VocabularyEntry[];
+}): string {
+  const cleanupStyle = input.cleanupStyle;
+  const vocabulary = input.vocabulary ?? [];
+  const rawText = input.rawText;
+  const stylePrompt = CLEANUP_STYLE_PROMPTS[cleanupStyle] ?? CLEANUP_STYLE_PROMPTS.default;
   const vocabularyHints = buildVocabularyHints(rawText, vocabulary);
 
-  if (!vocabularyHints) {
-    return DEFAULT_CLEANUP_PROMPT;
-  }
-
-  return `${DEFAULT_CLEANUP_PROMPT}\n\n${vocabularyHints}`;
+  return [DEFAULT_CLEANUP_PROMPT, stylePrompt, vocabularyHints].filter(Boolean).join('\n\n');
 }
 
 function buildVocabularyHints(rawText: string, vocabulary: VocabularyEntry[]): string {

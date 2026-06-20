@@ -1,5 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DictationRunInput, DictationRunResult } from '../shared/dictation';
+import {
+  normalizeCleanupStyle,
+  type CleanupStyle,
+  type DictationRunInput,
+  type DictationRunResult
+} from '../shared/dictation';
 import type { ActiveProcessingPhase } from '../shared/overlay';
 import type { DictationHistoryEntry } from '../shared/history';
 import type { AppSettings, SaveSettingsResult } from '../shared/settings';
@@ -33,7 +38,7 @@ export interface WisperApi {
   updateOverlay: (state: OverlayState) => void;
   hideOverlay: () => void;
   cancelFromOverlay: () => void;
-  onToggleFromShortcut: (callback: () => void) => () => void;
+  onToggleFromShortcut: (callback: (cleanupStyle: CleanupStyle) => void) => () => void;
   onCancelFromOverlay: (callback: () => void) => () => void;
   onOverlayState: (callback: (state: OverlayState) => void) => () => void;
   onDictationPhase: (callback: (phase: ActiveProcessingPhase) => void) => () => void;
@@ -65,7 +70,8 @@ const api: WisperApi = {
   hideOverlay: () => ipcRenderer.send('overlay:hide'),
   cancelFromOverlay: () => ipcRenderer.send('overlay:cancel-recording'),
   onToggleFromShortcut: (callback) => {
-    const listener = (): void => callback();
+    const listener = (_event: Electron.IpcRendererEvent, cleanupStyle?: CleanupStyle): void =>
+      callback(normalizeCleanupStyle(cleanupStyle));
     ipcRenderer.on('recorder:toggle-from-shortcut', listener);
 
     return () => {

@@ -40,7 +40,7 @@ function overlayMessage(
   }
 
   if (recorderState === 'recording') {
-    return 'speak now';
+    return statusMessage || 'speak now';
   }
 
   return statusMessage;

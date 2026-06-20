@@ -62,5 +62,21 @@ export const MIGRATIONS: DatabaseMigration[] = [
         ) STRICT;
       `);
     }
+  },
+  {
+    id: '005_add_recovery_cleanup_style',
+    up: (database): void => {
+      database.exec(`
+        ALTER TABLE dictation_recovery_runs ADD COLUMN cleanup_style TEXT NOT NULL DEFAULT 'default';
+      `);
+    }
+  },
+  {
+    id: '006_add_history_cleanup_style',
+    up: (database): void => {
+      database.exec(`
+        ALTER TABLE dictation_history ADD COLUMN cleanup_style TEXT NOT NULL DEFAULT 'default';
+      `);
+    }
   }
 ];

@@ -2,6 +2,10 @@ import { create } from 'zustand';
 import type { DictationHistoryEntry } from '../../../shared/history';
 import type { AppSettings } from '../../../shared/settings';
 import { DEFAULT_SETTINGS } from '../../../shared/settings';
+import {
+  DEFAULT_SHORTCUT_REGISTRATION_STATE,
+  type ShortcutRegistrationState
+} from '../../../shared/dictation';
 import type { ProcessingPhase, RecorderState } from '../../../shared/overlay';
 import { EMPTY_USAGE_TOTALS, type UsageSummary } from '../../../shared/usage';
 import { EMPTY_HEALTH_SUMMARY, type HealthSummary } from '../../../shared/health';
@@ -27,7 +31,7 @@ interface AppStore {
   revealKey: number;
   processingPhase: ProcessingPhase;
   settings: AppSettings;
-  shortcutRegistered: boolean;
+  cleanupShortcutRegistered: ShortcutRegistrationState;
   history: DictationHistoryEntry[];
   recoveryRuns: DictationRecoveryRun[];
   vocabulary: VocabularyEntry[];
@@ -40,7 +44,10 @@ interface AppStore {
   setTimer: (timer: string) => void;
   setMessage: (message: string) => void;
   setCleanedText: (text: string, reveal?: boolean) => void;
-  setSettings: (settings: AppSettings, shortcutRegistered: boolean) => void;
+  setSettings: (
+    settings: AppSettings,
+    cleanupShortcutRegistered: ShortcutRegistrationState
+  ) => void;
   setHistory: (history: DictationHistoryEntry[]) => void;
   setRecoveryRuns: (recoveryRuns: DictationRecoveryRun[]) => void;
   setVocabulary: (vocabulary: VocabularyEntry[]) => void;
@@ -59,8 +66,8 @@ export const useAppStore = create<AppStore>((set) => ({
   cleanedText: '',
   revealKey: 0,
   processingPhase: 'idle',
-  settings: { ...DEFAULT_SETTINGS },
-  shortcutRegistered: false,
+  settings: { ...DEFAULT_SETTINGS, cleanupShortcuts: { ...DEFAULT_SETTINGS.cleanupShortcuts } },
+  cleanupShortcutRegistered: { ...DEFAULT_SHORTCUT_REGISTRATION_STATE },
   history: [],
   recoveryRuns: [],
   vocabulary: [],
@@ -90,7 +97,11 @@ export const useAppStore = create<AppStore>((set) => ({
       cleanedText,
       revealKey: reveal ? current.revealKey + 1 : current.revealKey
     })),
-  setSettings: (settings, shortcutRegistered) => set({ settings, shortcutRegistered }),
+  setSettings: (settings, cleanupShortcutRegistered) =>
+    set(() => ({
+      settings,
+      cleanupShortcutRegistered
+    })),
   setHistory: (history) => set({ history }),
   setRecoveryRuns: (recoveryRuns) => set({ recoveryRuns }),
   setVocabulary: (vocabulary) => set({ vocabulary }),

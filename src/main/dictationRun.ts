@@ -29,6 +29,7 @@ export async function runDictation(
   try {
     const result = await finalizeDictationSuccess({
       cleanedText: pipelineResult.cleanedText,
+      cleanupStyle: input.cleanupStyle,
       deliveryBehavior: context.returnBehavior,
       audioDurationMs: input.audioDurationMs,
       transcriptionModel: input.transcriptionModel,

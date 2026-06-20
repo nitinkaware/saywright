@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DictationHistoryEntry } from '../../../../shared/history';
 import { formatShortDate, formatUsd } from '../../../../shared/format';
+import { CLEANUP_STYLE_LABELS } from '../../../../shared/dictation';
 import './HistoryRow.css';
 
 interface HistoryRowProps {
@@ -21,9 +22,14 @@ export function HistoryRow({ entry, onCopy, onDelete }: HistoryRowProps) {
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
-          <time className="history-row__date mono" dateTime={entry.createdAt}>
-            {formatShortDate(entry.createdAt)}
-          </time>
+          <span className="history-row__meta">
+            <time className="history-row__date mono" dateTime={entry.createdAt}>
+              {formatShortDate(entry.createdAt)}
+            </time>
+            <span className="history-row__style mono-micro">
+              {CLEANUP_STYLE_LABELS[entry.cleanupStyle]}
+            </span>
+          </span>
           <span
             className={`history-row__preview ${expanded ? 'history-row__preview--expanded' : ''}`}
           >

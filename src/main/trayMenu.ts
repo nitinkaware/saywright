@@ -40,7 +40,7 @@ export function updateTrayMenu(state: AppState): void {
     {
       label: isRecording ? 'Stop Recording' : 'Start Recording',
       enabled: !isProcessing,
-      click: () => sendRecorderCommand(state, 'recorder:toggle-from-shortcut')
+      click: () => sendRecorderCommand(state, 'recorder:toggle-from-shortcut', 'default')
     },
     {
       label: 'Hide Overlay',
@@ -80,6 +80,6 @@ async function toggleReturnBehavior(state: AppState): Promise<void> {
   updateTrayMenu(state);
   state.mainWindow?.webContents.send('settings:changed', {
     settings: state.settings,
-    shortcutRegistered: state.shortcutRegistered
+    cleanupShortcutRegistered: state.cleanupShortcutRegistered
   });
 }

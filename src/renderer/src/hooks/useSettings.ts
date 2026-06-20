@@ -28,7 +28,7 @@ async function loadSettingsIntoStore(): Promise<void> {
     setHealthSummary
   } = useAppStore.getState();
   const result = await window.wisper.getSettings();
-  setSettings(result.settings, result.shortcutRegistered);
+  setSettings(result.settings, result.cleanupShortcutRegistered);
   const [history, recoveryRuns, vocabulary, usageSummary, healthSummary] = await Promise.all([
     window.wisper.getHistory(),
     window.wisper.getRecoveryRuns(),
@@ -59,7 +59,7 @@ export function useSettingsBootstrap(): void {
 
     const unsubscribe = window.wisper.onSettingsChanged((result) => {
       const { setSettings, setMessage: setStatusMessage, setActiveView } = useAppStore.getState();
-      setSettings(result.settings, result.shortcutRegistered);
+      setSettings(result.settings, result.cleanupShortcutRegistered);
       void refreshHealthSummary().then((healthSummary) => {
         if (resolveStartupView(result.settings, healthSummary) === 'setup') {
           setActiveView('setup');
@@ -82,7 +82,7 @@ export function useSaveSettings(): (settings: AppSettings) => Promise<void> {
     async (settings: AppSettings) => {
       const previousLimit = useAppStore.getState().settings.historyLimit;
       const result = await window.wisper.saveSettings(settings);
-      setSettings(result.settings, result.shortcutRegistered);
+      setSettings(result.settings, result.cleanupShortcutRegistered);
       markSettingsSaved();
       const healthSummary = await refreshHealthSummary();
 
@@ -109,7 +109,11 @@ export function readSettingsFromForm(form: {
   apiKey: string;
   transcriptionModel: string;
   cleanupModel: string;
-  shortcut: string;
+  cleanupShortcuts: {
+    default: string;
+    clear: string;
+    polished: string;
+  };
   returnBehavior: 'copy' | 'autoPaste';
   historyLimit: string;
   monthlyBudgetEnabled: boolean;
@@ -120,7 +124,11 @@ export function readSettingsFromForm(form: {
     apiKey: form.apiKey.trim(),
     transcriptionModel: normalizeTranscriptionModel(form.transcriptionModel),
     cleanupModel: normalizeCleanupModel(form.cleanupModel),
-    shortcut: form.shortcut.trim(),
+    cleanupShortcuts: {
+      default: form.cleanupShortcuts.default.trim(),
+      clear: form.cleanupShortcuts.clear.trim(),
+      polished: form.cleanupShortcuts.polished.trim()
+    },
     returnBehavior: form.returnBehavior,
     historyLimit: clampHistoryLimit(form.historyLimit),
     monthlyBudgetEnabled: form.monthlyBudgetEnabled,

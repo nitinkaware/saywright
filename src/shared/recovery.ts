@@ -1,4 +1,5 @@
 import type { ReturnBehavior } from './settings';
+import type { CleanupStyle } from './dictation';
 
 export type DictationRecoveryStatus = 'recorded' | 'transcribing' | 'cleaning' | 'failed';
 
@@ -20,6 +21,7 @@ export interface DictationRecoveryRun {
   audioSizeBytes: number | null;
   transcriptionModel: string;
   cleanupModel: string;
+  cleanupStyle: CleanupStyle;
   returnBehavior: ReturnBehavior;
   rawText: string | null;
   failureStage: DictationFailureStage | null;

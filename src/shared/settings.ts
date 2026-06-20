@@ -4,10 +4,15 @@ import {
   isSupportedCleanupModel,
   isSupportedTranscriptionModel
 } from './modelRegistry';
+import {
+  DEFAULT_CLEANUP_SHORTCUTS,
+  type CleanupShortcuts,
+  type ShortcutRegistrationState
+} from './dictation';
 
 export interface AppSettings {
   apiKey: string;
-  shortcut: string;
+  cleanupShortcuts: CleanupShortcuts;
   transcriptionModel: string;
   cleanupModel: string;
   returnBehavior: ReturnBehavior;
@@ -38,7 +43,7 @@ export interface DeliveryResult {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: '',
-  shortcut: 'CommandOrControl+Shift+Space',
+  cleanupShortcuts: { ...DEFAULT_CLEANUP_SHORTCUTS },
   transcriptionModel: DEFAULT_TRANSCRIPTION_MODEL,
   cleanupModel: DEFAULT_CLEANUP_MODEL,
   returnBehavior: 'copy',
@@ -51,7 +56,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 export interface SaveSettingsResult {
   settings: AppSettings;
-  shortcutRegistered: boolean;
+  cleanupShortcutRegistered: ShortcutRegistrationState;
 }
 
 export function clampHistoryLimit(value: unknown): number {
