@@ -13,6 +13,7 @@
     "dist:mac": "npm run icons:mac && npm run build && electron-builder --mac --arm64",
     "pack:win": "npm run icons:win && npm run build && electron-builder --win dir --x64",
     "dist:win": "npm run icons:win && npm run build && electron-builder --win --x64",
+    "smoke:vocabulary": "node scripts/manual-vocabulary-cleanup-smoke.mjs",
     "typecheck": "tsc --noEmit",
     "fonts:download": "node scripts/download-fonts.mjs"
   },
