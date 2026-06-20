@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  buildVocabularyGeneratorPrompt,
   createVocabularyEntry,
   formatSpokenLikeInput,
   parseSpokenLikeInput,
@@ -82,9 +83,11 @@ export function SettingsView() {
 
   useEffect(() => {
     setVocabularyForm(vocabulary);
-    setSpokenLikeDrafts(Object.fromEntries(
-      vocabulary.map((entry) => [entry.id, formatSpokenLikeInput(entry.spokenLike)])
-    ));
+    setSpokenLikeDrafts(
+      Object.fromEntries(
+        vocabulary.map((entry) => [entry.id, formatSpokenLikeInput(entry.spokenLike)])
+      )
+    );
   }, [vocabulary]);
 
   useEffect(() => {
@@ -195,6 +198,16 @@ export function SettingsView() {
       setSavedLabel('exported · copied');
     } catch (exportError) {
       setError(exportError instanceof Error ? exportError.message : 'Unable to export vocabulary.');
+    }
+  };
+
+  const handleCopyVocabularyPrompt = async (): Promise<void> => {
+    try {
+      setError('');
+      await window.wisper.writeClipboard(buildVocabularyGeneratorPrompt());
+      setSavedLabel('prompt · copied');
+    } catch (copyError) {
+      setError(copyError instanceof Error ? copyError.message : 'Unable to copy vocabulary prompt.');
     }
   };
 
@@ -386,13 +399,22 @@ export function SettingsView() {
       <section className="settings-section">
         <div className="settings-section__heading">
           <h2 className="settings-section__label">Vocabulary</h2>
-          <button
-            type="button"
-            className="ghost-button ghost-button--accent"
-            onClick={handleAddVocabulary}
-          >
-            add
-          </button>
+          <span className="settings-section__actions">
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => void handleCopyVocabularyPrompt()}
+            >
+              copy AI prompt
+            </button>
+            <button
+              type="button"
+              className="ghost-button ghost-button--accent"
+              onClick={handleAddVocabulary}
+            >
+              add
+            </button>
+          </span>
         </div>
         <div className="settings-group vocabulary-group">
           {vocabularyForm.length ? (

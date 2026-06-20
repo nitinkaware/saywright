@@ -183,7 +183,7 @@ export function buildCleanupInstructions(rawText = '', vocabulary: VocabularyEnt
   return `${DEFAULT_CLEANUP_PROMPT}\n\n${vocabularyHints}`;
 }
 
-export function buildVocabularyHints(rawText: string, vocabulary: VocabularyEntry[]): string {
+function buildVocabularyHints(rawText: string, vocabulary: VocabularyEntry[]): string {
   const rankedEntries = rankVocabularyEntries(rawText, vocabulary);
   const hints: string[] = [];
   let hintChars = 0;

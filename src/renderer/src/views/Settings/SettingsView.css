@@ -47,6 +47,12 @@
   gap: var(--space-md);
 }
 
+.settings-section__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
 .settings-group {
   border: 1px solid var(--rule);
   background: var(--paper-2);

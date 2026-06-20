@@ -2,10 +2,8 @@ import { app } from 'electron';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
-  createVocabularyEntry,
   normalizeVocabularyEntries,
-  type VocabularyEntry,
-  type VocabularyInput
+  type VocabularyEntry
 } from '../shared/vocabulary';
 
 const VOCABULARY_FILE = 'vocabulary.json';
@@ -27,37 +25,6 @@ export async function saveVocabulary(entries: VocabularyEntry[]): Promise<Vocabu
   await writeFile(path, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
 
   return normalized;
-}
-
-export async function addVocabularyEntry(input?: VocabularyInput): Promise<VocabularyEntry[]> {
-  const entries = await loadVocabulary();
-  return saveVocabulary([...entries, createVocabularyEntry(input)]);
-}
-
-export async function updateVocabularyEntry(
-  id: string,
-  input: VocabularyInput
-): Promise<VocabularyEntry[]> {
-  const now = new Date().toISOString();
-  const entries = await loadVocabulary();
-  const nextEntries = entries.map((entry) =>
-    entry.id === id
-      ? {
-          ...entry,
-          ...input,
-          id: entry.id,
-          createdAt: entry.createdAt,
-          updatedAt: now
-        }
-      : entry
-  );
-
-  return saveVocabulary(nextEntries);
-}
-
-export async function deleteVocabularyEntry(id: string): Promise<VocabularyEntry[]> {
-  const entries = await loadVocabulary();
-  return saveVocabulary(entries.filter((entry) => entry.id !== id));
 }
 
 export async function importVocabularyJson(rawJson: string): Promise<VocabularyEntry[]> {
