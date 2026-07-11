@@ -5,7 +5,6 @@ import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../sha
 import { listHistory } from './historyStore';
 import { getUsageSummary } from './usageStore';
 import { canAutoPasteOnPlatform, isWindowsPlatform } from '../shared/platform';
-import { CLEANUP_STYLES, CLEANUP_STYLE_LABELS } from '../shared/dictation';
 
 type MediaAccessStatus = ReturnType<typeof systemPreferences.getMediaAccessStatus>;
 
@@ -135,7 +134,7 @@ function apiKeyCheck(state: AppState): HealthCheckResult {
     status: ready ? 'ready' : 'needsAttention',
     message: ready ? 'API key is saved.' : 'Add an API key before recording.',
     required: true,
-    detail: ready ? 'Use Test key to verify access when needed.' : 'Wisper sends audio and cleanup requests using this key.',
+    detail: ready ? 'Use Test key to verify access when needed.' : 'Saywright sends audio and cleanup requests using this key.',
     actions: ready
       ? [
           { id: 'testApiKey', label: 'Test key' },
@@ -187,23 +186,18 @@ function microphoneCheck(): HealthCheckResult {
 }
 
 function shortcutCheck(state: AppState): HealthCheckResult {
-  const unavailableStyles = CLEANUP_STYLES.filter(
-    (style) => !state.cleanupShortcutRegistered[style]
-  );
-  const ready = unavailableStyles.length === 0;
-  const shortcuts = CLEANUP_STYLES.map(
-    (style) => `${CLEANUP_STYLE_LABELS[style]}: ${state.settings.cleanupShortcuts[style]}`
-  ).join(' · ');
+  const ready = state.dictationShortcutRegistered;
+  const shortcut = state.settings.dictationShortcut;
 
   return {
     id: 'shortcut',
-    label: 'Global shortcuts',
+    label: 'Global shortcut',
     status: ready ? 'ready' : 'needsAttention',
-    message: ready ? 'Shortcuts are registered.' : 'One or more shortcuts are unavailable.',
+    message: ready ? 'Shortcut is registered.' : 'Dictation shortcut is unavailable.',
     required: true,
     detail: ready
-      ? `${shortcuts} are ready.`
-      : `${unavailableStyles.map((style) => CLEANUP_STYLE_LABELS[style]).join(', ')} unavailable. Choose another shortcut if one is already used by another app.`,
+      ? `${shortcut} is ready.`
+      : 'Choose another shortcut if this one is already used by another app.',
     actions: [{ id: 'settings', label: 'Open settings' }]
   };
 }
@@ -235,7 +229,7 @@ function autoPasteUnavailableCheck(): HealthCheckResult {
     status: 'unavailable',
     message: 'Auto-paste is unavailable on this platform.',
     required: false,
-    detail: 'Wisper will copy cleaned text instead.',
+    detail: 'Saywright will copy cleaned text instead.',
     actions: [{ id: 'settings', label: 'Open settings' }]
   };
 }
@@ -252,7 +246,7 @@ function autoPastePermissionCheck(): HealthCheckResult {
       status: 'ready',
       message: 'Windows auto-paste is enabled.',
       required: false,
-      detail: 'Wisper copies first, then simulates Ctrl+V in the active app.',
+      detail: 'Saywright copies first, then simulates Ctrl+V in the active app.',
       actions: []
     };
   }
@@ -265,7 +259,7 @@ function autoPastePermissionCheck(): HealthCheckResult {
     status: trusted ? 'ready' : 'needsAttention',
     message: trusted ? 'Accessibility permission is granted.' : 'Accessibility permission is needed for Auto-paste.',
     required: false,
-    detail: trusted ? 'Wisper can simulate paste after cleanup.' : 'Cleaned text will still be copied if paste fails.',
+    detail: trusted ? 'Saywright can simulate paste after cleanup.' : 'Cleaned text will still be copied if paste fails.',
     actions: trusted
       ? []
       : [
@@ -325,7 +319,7 @@ function microphoneMessage(status: MediaAccessStatus): string {
 
 function summaryMessage(status: HealthSummary['overallStatus'], requiredReady: boolean): string {
   if (status === 'ready') {
-    return 'Wisper is ready to record, clean, and return text.';
+    return 'Saywright is ready to record, clean, and return text.';
   }
 
   if (!requiredReady) {

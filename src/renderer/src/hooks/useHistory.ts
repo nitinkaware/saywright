@@ -12,7 +12,7 @@ export function useHistoryActions(): {
 
   const copyEntry = useCallback(
     async (text: string) => {
-      await window.wisper.writeClipboard(text);
+      await window.saywright.writeClipboard(text);
       setMessage('History entry copied.');
     },
     [setMessage]
@@ -22,8 +22,8 @@ export function useHistoryActions(): {
     async (id: number) => {
       try {
         const [entries, usageSummary] = await Promise.all([
-          window.wisper.deleteHistoryEntry(id),
-          window.wisper.getUsageSummary()
+          window.saywright.deleteHistoryEntry(id),
+          window.saywright.getUsageSummary()
         ]);
         setHistory(entries);
         setUsageSummary(usageSummary);

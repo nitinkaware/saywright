@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const DATABASE_FILE = 'wisper.db';
+const DATABASE_FILE = 'saywright.db';
 
 let db: DatabaseSync | null = null;
 

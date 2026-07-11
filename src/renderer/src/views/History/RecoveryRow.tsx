@@ -90,7 +90,7 @@ function friendlyFailureTitle(run: DictationRecoveryRun): string {
 
 function friendlyFailureMessage(run: DictationRecoveryRun): string {
   if (run.failureStage === 'audioSave' && !run.rawText) {
-    return 'Wisper could not keep a recoverable audio copy for this failed recording.';
+    return 'Saywright could not keep a recoverable audio copy for this failed recording.';
   }
 
   if (run.failureStage === 'history') {
@@ -98,7 +98,7 @@ function friendlyFailureMessage(run: DictationRecoveryRun): string {
       return 'Cleaned text was delivered, but history save failed. Retry will clean the saved transcript again and copy to clipboard.';
     }
 
-    return 'Cleaned text was generated, but Wisper could not save it to history. Retry will process the saved recording again.';
+    return 'Cleaned text was generated, but Saywright could not save it to history. Retry will process the saved recording again.';
   }
 
   if (run.rawText) {

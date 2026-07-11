@@ -9,7 +9,7 @@ import { canAutoPasteOnPlatform } from '../shared/platform';
 
 export function createTray(state: AppState): void {
   state.tray = new Tray(createTrayIcon());
-  state.tray.setToolTip('Wisper');
+  state.tray.setToolTip('Saywright');
 
   // On Windows, left-click does not open the context menu automatically.
   if (process.platform === 'win32') {
@@ -34,13 +34,13 @@ export function updateTrayMenu(state: AppState): void {
 
   const menu = Menu.buildFromTemplate([
     {
-      label: 'Show Wisper',
+      label: 'Show Saywright',
       click: () => showMainWindow(state)
     },
     {
       label: isRecording ? 'Stop Recording' : 'Start Recording',
       enabled: !isProcessing,
-      click: () => sendRecorderCommand(state, 'recorder:toggle-from-shortcut', 'default')
+      click: () => sendRecorderCommand(state, 'recorder:toggle-from-shortcut')
     },
     {
       label: 'Hide Overlay',
@@ -55,7 +55,7 @@ export function updateTrayMenu(state: AppState): void {
     },
     { type: 'separator' },
     {
-      label: 'Quit Wisper',
+      label: 'Quit Saywright',
       click: () => {
         state.isQuitting = true;
         app.quit();
@@ -80,6 +80,6 @@ async function toggleReturnBehavior(state: AppState): Promise<void> {
   updateTrayMenu(state);
   state.mainWindow?.webContents.send('settings:changed', {
     settings: state.settings,
-    cleanupShortcutRegistered: state.cleanupShortcutRegistered
+    dictationShortcutRegistered: state.dictationShortcutRegistered
   });
 }

@@ -118,7 +118,7 @@ export function UsageView() {
             </div>
             <p className="usage-budget__message">
               {budget.state === 'exceeded'
-                ? 'Budget exceeded. Wisper will keep recording and show warnings.'
+                ? 'Budget exceeded. Saywright will keep recording and show warnings.'
                 : budget.state === 'warning'
                   ? 'Budget warning threshold reached. Recording remains available.'
                   : `${Math.round(budget.percentUsed)}% used this month.`}

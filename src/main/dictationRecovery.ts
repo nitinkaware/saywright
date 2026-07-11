@@ -259,7 +259,7 @@ function createRecoveryTracker(recoveryPromise: Promise<SavedRecoverySession | n
         stage: savedSize === null ? 'audioSave' : stage,
         message: errorMessage(
           savedSize === null
-            ? 'Wisper could not save recovery audio for this failed recording.'
+            ? 'Saywright could not save recovery audio for this failed recording.'
             : error
         )
       });

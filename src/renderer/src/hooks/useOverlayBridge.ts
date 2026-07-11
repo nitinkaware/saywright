@@ -18,6 +18,6 @@ export function useOverlayBridge(): void {
       cleanupStyle: recordingCleanupStyle
     };
 
-    window.wisper.updateOverlay(overlayState);
+    window.saywright.updateOverlay(overlayState);
   }, [recorderState, timer, message, processingPhase, recordingCleanupStyle]);
 }

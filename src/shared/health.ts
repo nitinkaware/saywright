@@ -45,7 +45,7 @@ export type PrivacyPaneTarget = 'microphone' | 'accessibility';
 export const EMPTY_HEALTH_SUMMARY: HealthSummary = {
   overallStatus: 'checking',
   title: 'Checking',
-  message: 'Checking Wisper setup.',
+  message: 'Checking Saywright setup.',
   checks: [],
   requiredReady: false
 };

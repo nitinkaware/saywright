@@ -14,9 +14,10 @@ import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../sha
 import type { DictationRecoveryRun } from '../shared/recovery';
 import type { VocabularyEntry } from '../shared/vocabulary';
 
-export interface WisperApi {
+export interface SaywrightApi {
   platform: NodeJS.Platform;
   getSettings: () => Promise<SaveSettingsResult>;
+  patchLastCleanupStyle: (cleanupStyle: CleanupStyle) => Promise<SaveSettingsResult>;
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
   runDictation: (input: DictationRunInput) => Promise<DictationRunResult>;
   getHistory: () => Promise<DictationHistoryEntry[]>;
@@ -38,17 +39,21 @@ export interface WisperApi {
   updateOverlay: (state: OverlayState) => void;
   hideOverlay: () => void;
   cancelFromOverlay: () => void;
-  onToggleFromShortcut: (callback: (cleanupStyle: CleanupStyle) => void) => () => void;
+  setCleanupStyleFromOverlay: (cleanupStyle: CleanupStyle) => void;
+  onToggleFromShortcut: (callback: () => void) => () => void;
   onCancelFromOverlay: (callback: () => void) => () => void;
+  onSetCleanupStyleFromOverlay: (callback: (cleanupStyle: CleanupStyle) => void) => () => void;
   onOverlayState: (callback: (state: OverlayState) => void) => () => void;
   onDictationPhase: (callback: (phase: ActiveProcessingPhase) => void) => () => void;
   onSettingsChanged: (callback: (result: SaveSettingsResult) => void) => () => void;
 }
 
-const api: WisperApi = {
+const api: SaywrightApi = {
   platform: process.platform,
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
+  patchLastCleanupStyle: (cleanupStyle) =>
+    ipcRenderer.invoke('settings:patch-last-cleanup-style', cleanupStyle),
   runDictation: (input) => ipcRenderer.invoke('dictation:run', input),
   getHistory: () => ipcRenderer.invoke('history:list'),
   deleteHistoryEntry: (id) => ipcRenderer.invoke('history:delete', id),
@@ -69,9 +74,10 @@ const api: WisperApi = {
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),
   hideOverlay: () => ipcRenderer.send('overlay:hide'),
   cancelFromOverlay: () => ipcRenderer.send('overlay:cancel-recording'),
+  setCleanupStyleFromOverlay: (cleanupStyle) =>
+    ipcRenderer.send('overlay:set-cleanup-style', cleanupStyle),
   onToggleFromShortcut: (callback) => {
-    const listener = (_event: Electron.IpcRendererEvent, cleanupStyle?: CleanupStyle): void =>
-      callback(normalizeCleanupStyle(cleanupStyle));
+    const listener = (): void => callback();
     ipcRenderer.on('recorder:toggle-from-shortcut', listener);
 
     return () => {
@@ -84,6 +90,15 @@ const api: WisperApi = {
 
     return () => {
       ipcRenderer.removeListener('recorder:cancel-from-overlay', listener);
+    };
+  },
+  onSetCleanupStyleFromOverlay: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, cleanupStyle?: CleanupStyle): void =>
+      callback(normalizeCleanupStyle(cleanupStyle));
+    ipcRenderer.on('recorder:set-cleanup-style', listener);
+
+    return () => {
+      ipcRenderer.removeListener('recorder:set-cleanup-style', listener);
     };
   },
   onOverlayState: (callback) => {
@@ -113,4 +128,4 @@ const api: WisperApi = {
   }
 };
 
-contextBridge.exposeInMainWorld('wisper', api);
+contextBridge.exposeInMainWorld('saywright', api);

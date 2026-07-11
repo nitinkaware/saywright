@@ -2,7 +2,7 @@
 
 ## Goal
 
-Prove the core Wisper workflow before investing in production distribution, secure key storage, or advanced prompt quality tooling.
+Prove the core Saywright workflow before investing in production distribution, secure key storage, or advanced prompt quality tooling.
 
 The spike should answer one question:
 

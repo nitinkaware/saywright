@@ -8,9 +8,9 @@ import ts from 'typescript';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
 const fixturePath = join(__dirname, 'fixtures', 'vocabulary-smoke.json');
-const cleanupModel = process.env.WISPER_CLEANUP_MODEL || 'gpt-5.4-mini';
-const cleanupStyle = process.env.WISPER_CLEANUP_STYLE || 'default';
-const smokeSuite = process.env.WISPER_SMOKE_SUITE || 'vocabulary';
+const cleanupModel = process.env.SAYWRIGHT_CLEANUP_MODEL || 'gpt-5.4-mini';
+const cleanupStyle = process.env.SAYWRIGHT_CLEANUP_STYLE || 'default';
+const smokeSuite = process.env.SAYWRIGHT_SMOKE_SUITE || 'vocabulary';
 const rawText =
   process.argv.slice(2).join(' ').trim() ||
   'Can you check why the glow fox member sync is failing for the club access flow and whether digital door access card activation is still creating denied cards?';
@@ -151,7 +151,7 @@ function buildInstructions({ rawTranscript, style, entries }) {
 }
 
 async function loadProductionCleanupPromptBuilder() {
-  const tempDir = await mkdtemp(join(tmpdir(), 'wisper-smoke-'));
+  const tempDir = await mkdtemp(join(tmpdir(), 'saywright-smoke-'));
   const modules = [
     {
       sourcePath: join(rootDir, 'src', 'shared', 'vocabulary.ts'),

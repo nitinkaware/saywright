@@ -1,8 +1,8 @@
-import type { WisperApi } from '../../preload';
+import type { SaywrightApi } from '../../preload';
 
 declare global {
   interface Window {
-    wisper: WisperApi;
+    saywright: SaywrightApi;
   }
 }
 

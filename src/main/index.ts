@@ -1,7 +1,7 @@
 import { app, globalShortcut } from 'electron';
 import { createAppState } from './appState';
 import { bootstrapApp, registerIpcHandlers, teardownApp } from './ipc/handlers';
-import { registerCleanupShortcuts } from './shortcuts';
+import { registerDictationShortcut } from './shortcuts';
 import { createTray } from './trayMenu';
 import { createOverlayWindow } from './windows/overlayWindow';
 import { createMainWindow, showMainWindow } from './windows/mainWindow';
@@ -15,7 +15,7 @@ app.whenReady().then(async () => {
   createMainWindow(state);
   createOverlayWindow(state);
   createTray(state);
-  registerCleanupShortcuts(state);
+  registerDictationShortcut(state);
 
   app.on('activate', () => {
     showMainWindow(state);

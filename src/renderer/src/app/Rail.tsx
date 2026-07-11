@@ -10,7 +10,7 @@ export function Rail() {
   return (
     <nav className="rail app-shell__rail" aria-label="Primary">
       <div className="rail__brand">
-        <span className="rail__mark mono-micro">Wisper</span>
+        <span className="rail__mark mono-micro">Saywright</span>
       </div>
       <ul className="rail__list">
         {APP_VIEWS.map((view) => (

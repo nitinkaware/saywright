@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  CLEANUP_STYLES,
+  CLEANUP_STYLE_LABELS,
+  type CleanupStyle
+} from '../../../../shared/dictation';
 import type { OverlayState } from '../../../../shared/overlay';
+import { SegmentedControl } from '../../components/SegmentedControl/SegmentedControl';
 import { presentOverlay } from '../../recorder/overlayPresentation';
 import './OverlayCard.css';
 
@@ -14,9 +20,11 @@ const INITIAL_OVERLAY_STATE: OverlayState = {
 export function OverlayCard() {
   const [state, setState] = useState<OverlayState>(INITIAL_OVERLAY_STATE);
   const presentation = useMemo(() => presentOverlay(state), [state]);
+  const activeCleanupStyle: CleanupStyle = state.cleanupStyle ?? 'default';
+  const isRecording = state.state === 'recording';
 
   useEffect(() => {
-    return window.wisper.onOverlayState((nextState) => {
+    return window.saywright.onOverlayState((nextState) => {
       setState(nextState);
     });
   }, []);
@@ -28,11 +36,11 @@ export function OverlayCard() {
       }
 
       if (presentation.canCancel) {
-        window.wisper.cancelFromOverlay();
+        window.saywright.cancelFromOverlay();
         return;
       }
 
-      window.wisper.hideOverlay();
+      window.saywright.hideOverlay();
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -64,19 +72,29 @@ export function OverlayCard() {
         </span>
       </div>
 
+      {isRecording ? (
+        <div className="overlay-card__style-picker">
+          <SegmentedControl<CleanupStyle>
+            value={activeCleanupStyle}
+            options={CLEANUP_STYLES.map((style) => ({
+              value: style,
+              label: CLEANUP_STYLE_LABELS[style]
+            }))}
+            onChange={(cleanupStyle) => window.saywright.setCleanupStyleFromOverlay(cleanupStyle)}
+          />
+        </div>
+      ) : null}
+
       {presentation.showSecondary ? (
         <div className="overlay-card__secondary">
           <div className="overlay-card__meta">
-            {presentation.styleLabel ? (
-              <span className="overlay-card__style-pill mono-micro">{presentation.styleLabel}</span>
-            ) : null}
             {presentation.hint ? <span className="overlay-card__hint">{presentation.hint}</span> : null}
           </div>
           {presentation.canCancel ? (
             <button
               type="button"
               className="overlay-card__cancel ghost-button"
-              onClick={() => window.wisper.cancelFromOverlay()}
+              onClick={() => window.saywright.cancelFromOverlay()}
             >
               Esc · cancel
             </button>

@@ -2,7 +2,7 @@
 
 ## Product Summary
 
-Wisper is a desktop app for macOS and Windows that turns spoken input into clean, usable text. A user starts recording with a global shortcut, speaks naturally, and the app transcribes the audio using OpenAI. The raw transcript is then sent to an OpenAI text model for cleanup before being copied or pasted into the active app.
+Saywright is a desktop app for macOS and Windows that turns spoken input into clean, usable text. A user starts recording with a global shortcut, speaks naturally, and the app transcribes the audio using OpenAI. The raw transcript is then sent to an OpenAI text model for cleanup before being copied or pasted into the active app.
 
 The MVP should feel fast, private, keyboard-friendly, and clear about setup/permission readiness.
 
@@ -140,8 +140,8 @@ The cleanup model should receive clear instructions:
 
 ## Privacy Requirements
 
-- No Wisper account is required.
-- No Wisper backend is required.
+- No Saywright account is required.
+- No Saywright backend is required.
 - API key is stored locally.
 - Settings are stored locally.
 - Usage estimates and budget settings are stored locally.
@@ -159,7 +159,7 @@ The cleanup model should receive clear instructions:
 - Linux support.
 - Team accounts.
 - Cloud sync.
-- Wisper-hosted API proxy.
+- Saywright-hosted API proxy.
 - Billing system.
 - Plugin marketplace.
 - Fully offline transcription.

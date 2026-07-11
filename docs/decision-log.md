@@ -22,9 +22,9 @@ Decision: Use OpenAI APIs for both audio transcription and LLM-based cleanup in 
 
 Reason: This gives the fastest path to a high-quality personal dictation flow. A local-only transcription engine can be revisited later.
 
-### Keep Wisper Backend-Free
+### Keep Saywright Backend-Free
 
-Decision: Do not require a Wisper-controlled backend in the MVP.
+Decision: Do not require a Saywright-controlled backend in the MVP.
 
 Reason: The user should be able to enter their own OpenAI API key and keep app settings, prompts, and optional history on their own machine.
 
@@ -42,9 +42,9 @@ Reason: This makes repeated local testing faster. This is not the final security
 
 ### Keep The Main Window Alive Behind Tray Controls
 
-Decision: Closing the main Wisper window hides it instead of quitting while tray/menu bar mode is active.
+Decision: Closing the main Saywright window hides it instead of quitting while tray/menu bar mode is active.
 
-Reason: The current recorder runs in the main renderer process. Keeping that window alive allows the global shortcut and tray start/stop action to continue working. The tray menu has an explicit Quit Wisper action for fully closing the app.
+Reason: The current recorder runs in the main renderer process. Keeping that window alive allows the global shortcut and tray start/stop action to continue working. The tray menu has an explicit Quit Saywright action for fully closing the app.
 
 ### Use A Dictation Cleanup Prompt Tuned For Technical Prose
 
@@ -116,13 +116,13 @@ Reason: The packaged app should no longer use the default Electron icon. Keeping
 
 Decision: The cleanup instructions are internal app behavior and should not be shown or edited in the MVP settings screen.
 
-Reason: The cleanup prompt is part of Wisper's product quality. End users should configure practical settings like API key, models, shortcut, and return behavior without seeing the full prompt recipe.
+Reason: The cleanup prompt is part of Saywright's product quality. End users should configure practical settings like API key, models, shortcut, and return behavior without seeing the full prompt recipe.
 
 ### Use SQLite For Cleaned-Text History
 
-Decision: Store local history in `wisper.db` using Electron's bundled `node:sqlite`, with code-based startup migrations and a default retention limit of 50 entries capped at 300.
+Decision: Store local history in `saywright.db` using Electron's bundled `node:sqlite`, with code-based startup migrations and a default retention limit of 50 entries capped at 300.
 
-Reason: SQLite gives Wisper a durable local history without introducing a Wisper backend or a native SQLite npm dependency. Storing only cleaned text keeps the history useful while avoiding persistence of raw transcripts.
+Reason: SQLite gives Saywright a durable local history without introducing a Saywright backend or a native SQLite npm dependency. Storing only cleaned text keeps the history useful while avoiding persistence of raw transcripts.
 
 ## 2026-05-27
 
@@ -136,7 +136,7 @@ Reason: Cost estimates depend on known pricing. Restricting selection to support
 
 Decision: Track estimated per-dictation cost locally using audio duration, cleanup token usage, and local model pricing. Add a warn-only monthly budget.
 
-Reason: Wisper makes frequent API calls during daily use. Local estimates give the user cost visibility without adding OpenAI billing API dependencies or extra network calls in the dictation path. Budget warnings should inform, not block, recording.
+Reason: Saywright makes frequent API calls during daily use. Local estimates give the user cost visibility without adding OpenAI billing API dependencies or extra network calls in the dictation path. Budget warnings should inform, not block, recording.
 
 ### Keep Usage Analytics Separate From History CRUD
 
@@ -148,7 +148,7 @@ Reason: History entries and usage analytics share stored rows but have different
 
 Decision: Add a `SETUP` rail tab for API key, microphone, shortcut, auto-paste, storage, and budget health. Route first launch to Setup when onboarding is incomplete or the API key is missing.
 
-Reason: Wisper depends on OS permissions and user configuration. A visible health surface makes installation/debugging explicit without blocking normal usage once core setup is complete.
+Reason: Saywright depends on OS permissions and user configuration. A visible health surface makes installation/debugging explicit without blocking normal usage once core setup is complete.
 
 ### Keep Health Checks Lightweight By Default
 

@@ -313,7 +313,7 @@ function markInterruptedRunsFailed(): void {
     UPDATE dictation_recovery_runs
     SET status = 'failed',
       failure_stage = 'unknown',
-      failure_message = 'Wisper closed before this recording finished processing. You can retry it.',
+      failure_message = 'Saywright closed before this recording finished processing. You can retry it.',
       updated_at = ?
     WHERE status IN ('recorded', 'transcribing', 'cleaning')
   `).run(new Date().toISOString());

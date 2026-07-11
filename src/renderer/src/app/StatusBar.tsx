@@ -12,7 +12,7 @@ export function StatusBar() {
   const settings = useAppStore((s) => s.settings);
   const history = useAppStore((s) => s.history);
   const usageSummary = useAppStore((s) => s.usageSummary);
-  const cleanupShortcutRegistered = useAppStore((s) => s.cleanupShortcutRegistered);
+  const dictationShortcutRegistered = useAppStore((s) => s.dictationShortcutRegistered);
 
   let left = '· idle';
 
@@ -35,8 +35,8 @@ export function StatusBar() {
       break;
   }
 
-  const shortcut = cleanupShortcutRegistered.default
-    ? `${formatShortcutForDisplay(settings.cleanupShortcuts.default, window.wisper.platform)}  to record`
+  const shortcut = dictationShortcutRegistered
+    ? `${formatShortcutForDisplay(settings.dictationShortcut, window.saywright.platform)}  to record`
     : 'shortcut unavailable';
 
   return (

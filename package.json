@@ -1,5 +1,5 @@
 {
-  "name": "wisper",
+  "name": "saywright",
   "version": "0.1.0",
   "description": "Desktop dictation assistant prototype for macOS and Windows.",
   "main": "out/main/index.js",
@@ -37,8 +37,8 @@
     "vite": "^7.3.3"
   },
   "build": {
-    "appId": "com.nitinkaware.wisper",
-    "productName": "Wisper",
+    "appId": "com.nitinkaware.saywright",
+    "productName": "Saywright",
     "directories": {
       "output": "release"
     },
@@ -70,8 +70,8 @@
         }
       ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Wisper needs microphone access for dictation.",
-        "NSAppleEventsUsageDescription": "Wisper uses automation to paste cleaned text when Auto-paste is enabled."
+        "NSMicrophoneUsageDescription": "Saywright needs microphone access for dictation.",
+        "NSAppleEventsUsageDescription": "Saywright uses automation to paste cleaned text when Auto-paste is enabled."
       }
     },
     "win": {

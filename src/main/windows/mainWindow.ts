@@ -4,8 +4,9 @@ import type { AppState } from '../appState';
 import type { CleanupStyle } from '../../shared/dictation';
 
 type RecorderCommand =
-  | ['recorder:toggle-from-shortcut', CleanupStyle]
-  | ['recorder:cancel-from-overlay'];
+  | ['recorder:toggle-from-shortcut']
+  | ['recorder:cancel-from-overlay']
+  | ['recorder:set-cleanup-style', CleanupStyle];
 
 export function createMainWindow(state: AppState): BrowserWindow {
   const window = new BrowserWindow({
@@ -13,7 +14,7 @@ export function createMainWindow(state: AppState): BrowserWindow {
     height: 720,
     minWidth: 760,
     minHeight: 560,
-    title: 'Wisper',
+    title: 'Saywright',
     webPreferences: {
       preload: join(__dirname, '../preload/index.mjs'),
       contextIsolation: true,
@@ -59,14 +60,14 @@ export function showMainWindow(state: AppState): void {
 }
 
 export function sendRecorderCommand(state: AppState, ...command: RecorderCommand): void {
-  const [channel, cleanupStyle] = command;
+  const [channel, payload] = command;
 
   if (!state.mainWindow) {
     const createdWindow = createMainWindow(state);
 
     createdWindow.webContents.once('did-finish-load', () => {
-      if (channel === 'recorder:toggle-from-shortcut') {
-        createdWindow.webContents.send(channel, cleanupStyle);
+      if (channel === 'recorder:set-cleanup-style') {
+        createdWindow.webContents.send(channel, payload);
         return;
       }
 
@@ -75,8 +76,8 @@ export function sendRecorderCommand(state: AppState, ...command: RecorderCommand
     return;
   }
 
-  if (channel === 'recorder:toggle-from-shortcut') {
-    state.mainWindow.webContents.send(channel, cleanupStyle);
+  if (channel === 'recorder:set-cleanup-style') {
+    state.mainWindow.webContents.send(channel, payload);
     return;
   }
 

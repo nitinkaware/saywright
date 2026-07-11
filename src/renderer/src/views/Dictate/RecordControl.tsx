@@ -13,13 +13,13 @@ export function RecordControl({ onToggle, onCancel }: RecordControlProps) {
   const timer = useAppStore((s) => s.timer);
   const lastRecordingDuration = useAppStore((s) => s.lastRecordingDuration);
   const settings = useAppStore((s) => s.settings);
-  const cleanupShortcutRegistered = useAppStore((s) => s.cleanupShortcutRegistered);
+  const dictationShortcutRegistered = useAppStore((s) => s.dictationShortcutRegistered);
   const message = useAppStore((s) => s.message);
 
   const isRecording = recorderState === 'recording';
   const isProcessing = recorderState === 'processing';
-  const shortcut = cleanupShortcutRegistered.default
-    ? formatShortcutForDisplay(settings.cleanupShortcuts.default, window.wisper.platform)
+  const shortcut = dictationShortcutRegistered
+    ? formatShortcutForDisplay(settings.dictationShortcut, window.saywright.platform)
     : 'unavailable';
   const returnLabel = settings.returnBehavior === 'autoPaste' ? 'auto-paste' : 'copy';
 

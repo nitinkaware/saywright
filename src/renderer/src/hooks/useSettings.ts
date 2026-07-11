@@ -12,7 +12,7 @@ import type { HealthSummary } from '../../../shared/health';
 import { useAppStore } from '../state/appStore';
 
 export async function refreshHealthSummary(): Promise<HealthSummary> {
-  const healthSummary = await window.wisper.getHealthSummary();
+  const healthSummary = await window.saywright.getHealthSummary();
   useAppStore.getState().setHealthSummary(healthSummary);
   return healthSummary;
 }
@@ -27,14 +27,14 @@ async function loadSettingsIntoStore(): Promise<void> {
     setActiveView,
     setHealthSummary
   } = useAppStore.getState();
-  const result = await window.wisper.getSettings();
-  setSettings(result.settings, result.cleanupShortcutRegistered);
+  const result = await window.saywright.getSettings();
+  setSettings(result.settings, result.dictationShortcutRegistered);
   const [history, recoveryRuns, vocabulary, usageSummary, healthSummary] = await Promise.all([
-    window.wisper.getHistory(),
-    window.wisper.getRecoveryRuns(),
-    window.wisper.getVocabulary(),
-    window.wisper.getUsageSummary(),
-    window.wisper.getHealthSummary()
+    window.saywright.getHistory(),
+    window.saywright.getRecoveryRuns(),
+    window.saywright.getVocabulary(),
+    window.saywright.getUsageSummary(),
+    window.saywright.getHealthSummary()
   ]);
   setHistory(history);
   setRecoveryRuns(recoveryRuns);
@@ -57,9 +57,9 @@ export function useSettingsBootstrap(): void {
       setMessage(error instanceof Error ? error.message : 'Unable to load settings.');
     });
 
-    const unsubscribe = window.wisper.onSettingsChanged((result) => {
+    const unsubscribe = window.saywright.onSettingsChanged((result) => {
       const { setSettings, setMessage: setStatusMessage, setActiveView } = useAppStore.getState();
-      setSettings(result.settings, result.cleanupShortcutRegistered);
+      setSettings(result.settings, result.dictationShortcutRegistered);
       void refreshHealthSummary().then((healthSummary) => {
         if (resolveStartupView(result.settings, healthSummary) === 'setup') {
           setActiveView('setup');
@@ -81,8 +81,8 @@ export function useSaveSettings(): (settings: AppSettings) => Promise<void> {
   return useCallback(
     async (settings: AppSettings) => {
       const previousLimit = useAppStore.getState().settings.historyLimit;
-      const result = await window.wisper.saveSettings(settings);
-      setSettings(result.settings, result.cleanupShortcutRegistered);
+      const result = await window.saywright.saveSettings(settings);
+      setSettings(result.settings, result.dictationShortcutRegistered);
       markSettingsSaved();
       const healthSummary = await refreshHealthSummary();
 
@@ -92,8 +92,8 @@ export function useSaveSettings(): (settings: AppSettings) => Promise<void> {
 
       if (result.settings.historyLimit !== previousLimit) {
         const [history, usageSummary] = await Promise.all([
-          window.wisper.getHistory(),
-          window.wisper.getUsageSummary()
+          window.saywright.getHistory(),
+          window.saywright.getUsageSummary()
         ]);
         setHistory(history);
         setUsageSummary(usageSummary);
@@ -105,30 +105,26 @@ export function useSaveSettings(): (settings: AppSettings) => Promise<void> {
 
 type SettingsFormPayload = Omit<AppSettings, 'onboardingCompleted'>;
 
-export function readSettingsFromForm(form: {
-  apiKey: string;
-  transcriptionModel: string;
-  cleanupModel: string;
-  cleanupShortcuts: {
-    default: string;
-    clear: string;
-    polished: string;
-  };
-  returnBehavior: 'copy' | 'autoPaste';
-  historyLimit: string;
-  monthlyBudgetEnabled: boolean;
-  monthlyBudgetUsd: string;
-  budgetWarningThresholdPercent: string;
-}): SettingsFormPayload {
+export function readSettingsFromForm(
+  form: {
+    apiKey: string;
+    transcriptionModel: string;
+    cleanupModel: string;
+    dictationShortcut: string;
+    returnBehavior: 'copy' | 'autoPaste';
+    historyLimit: string;
+    monthlyBudgetEnabled: boolean;
+    monthlyBudgetUsd: string;
+    budgetWarningThresholdPercent: string;
+  },
+  settings: AppSettings
+): SettingsFormPayload {
   return {
     apiKey: form.apiKey.trim(),
     transcriptionModel: normalizeTranscriptionModel(form.transcriptionModel),
     cleanupModel: normalizeCleanupModel(form.cleanupModel),
-    cleanupShortcuts: {
-      default: form.cleanupShortcuts.default.trim(),
-      clear: form.cleanupShortcuts.clear.trim(),
-      polished: form.cleanupShortcuts.polished.trim()
-    },
+    dictationShortcut: form.dictationShortcut.trim(),
+    lastCleanupStyle: settings.lastCleanupStyle,
     returnBehavior: form.returnBehavior,
     historyLimit: clampHistoryLimit(form.historyLimit),
     monthlyBudgetEnabled: form.monthlyBudgetEnabled,

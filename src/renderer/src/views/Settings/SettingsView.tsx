@@ -22,7 +22,7 @@ import { canAutoPasteOnPlatform } from '../../../../shared/platform';
 import type { ReturnBehavior } from '../../../../shared/settings';
 import { readSettingsFromForm, useSaveSettings } from '../../hooks/useSettings';
 import { useAppStore } from '../../state/appStore';
-import { SegmentedControl } from './SegmentedControl';
+import { SegmentedControl } from '../../components/SegmentedControl/SegmentedControl';
 import { ShortcutRecorder } from './ShortcutRecorder';
 import './SettingsView.css';
 
@@ -44,17 +44,17 @@ function formatSavedAt(timestamp: number | null): string {
 export function SettingsView() {
   const settings = useAppStore((s) => s.settings);
   const vocabulary = useAppStore((s) => s.vocabulary);
-  const cleanupShortcutRegistered = useAppStore((s) => s.cleanupShortcutRegistered);
+  const dictationShortcutRegistered = useAppStore((s) => s.dictationShortcutRegistered);
   const settingsSavedAt = useAppStore((s) => s.settingsSavedAt);
   const setVocabulary = useAppStore((s) => s.setVocabulary);
   const saveSettings = useSaveSettings();
-  const canAutoPaste = canAutoPasteOnPlatform(window.wisper.platform);
+  const canAutoPaste = canAutoPasteOnPlatform(window.saywright.platform);
 
   const [form, setForm] = useState({
     apiKey: settings.apiKey,
     transcriptionModel: settings.transcriptionModel,
     cleanupModel: settings.cleanupModel,
-    cleanupShortcuts: { ...settings.cleanupShortcuts },
+    dictationShortcut: settings.dictationShortcut,
     returnBehavior: settings.returnBehavior,
     historyLimit: String(settings.historyLimit),
     monthlyBudgetEnabled: settings.monthlyBudgetEnabled,
@@ -73,7 +73,7 @@ export function SettingsView() {
       apiKey: settings.apiKey,
       transcriptionModel: settings.transcriptionModel,
       cleanupModel: settings.cleanupModel,
-      cleanupShortcuts: { ...settings.cleanupShortcuts },
+      dictationShortcut: settings.dictationShortcut,
       returnBehavior: settings.returnBehavior,
       historyLimit: String(settings.historyLimit),
       monthlyBudgetEnabled: settings.monthlyBudgetEnabled,
@@ -107,7 +107,7 @@ export function SettingsView() {
   const persist = async (nextForm: typeof form): Promise<void> => {
     try {
       setError('');
-      const payload = { ...settings, ...readSettingsFromForm(nextForm) };
+      const payload = { ...settings, ...readSettingsFromForm(nextForm, settings) };
       await saveSettings(payload);
       setSavedLabel(formatSavedAt(Date.now()));
     } catch (saveError) {
@@ -120,17 +120,8 @@ export function SettingsView() {
     setForm(nextForm);
   };
 
-  const updateCleanupShortcut = (
-    style: keyof typeof form.cleanupShortcuts,
-    shortcut: string
-  ): void => {
-    const nextForm = {
-      ...form,
-      cleanupShortcuts: {
-        ...form.cleanupShortcuts,
-        [style]: shortcut
-      }
-    };
+  const updateDictationShortcut = (shortcut: string): void => {
+    const nextForm = { ...form, dictationShortcut: shortcut };
     setForm(nextForm);
     void persist(nextForm);
   };
@@ -142,7 +133,7 @@ export function SettingsView() {
   const persistVocabulary = async (entries: VocabularyEntry[]): Promise<void> => {
     try {
       setError('');
-      const savedVocabulary = await window.wisper.saveVocabulary(entries);
+      const savedVocabulary = await window.saywright.saveVocabulary(entries);
       setVocabulary(savedVocabulary);
       setSavedLabel(formatSavedAt(Date.now()));
     } catch (saveError) {
@@ -194,7 +185,7 @@ export function SettingsView() {
   const handleImportVocabulary = async (): Promise<void> => {
     try {
       setError('');
-      const importedVocabulary = await window.wisper.importVocabularyJson(importText);
+      const importedVocabulary = await window.saywright.importVocabularyJson(importText);
       setVocabulary(importedVocabulary);
       setVocabularyForm(importedVocabulary);
       setImportText('');
@@ -208,9 +199,9 @@ export function SettingsView() {
   const handleExportVocabulary = async (): Promise<void> => {
     try {
       setError('');
-      const exportedVocabulary = await window.wisper.exportVocabularyJson();
+      const exportedVocabulary = await window.saywright.exportVocabularyJson();
       setExportText(exportedVocabulary);
-      await window.wisper.writeClipboard(exportedVocabulary);
+      await window.saywright.writeClipboard(exportedVocabulary);
       setSavedLabel('exported · copied');
     } catch (exportError) {
       setError(exportError instanceof Error ? exportError.message : 'Unable to export vocabulary.');
@@ -220,7 +211,7 @@ export function SettingsView() {
   const handleCopyVocabularyPrompt = async (): Promise<void> => {
     try {
       setError('');
-      await window.wisper.writeClipboard(buildVocabularyGeneratorPrompt());
+      await window.saywright.writeClipboard(buildVocabularyGeneratorPrompt());
       setSavedLabel('prompt · copied');
     } catch (copyError) {
       setError(copyError instanceof Error ? copyError.message : 'Unable to copy vocabulary prompt.');
@@ -302,13 +293,17 @@ export function SettingsView() {
         <div className="settings-group settings-group--split">
           <div className="settings-row">
             <span className="settings-row__label">
-              Default shortcut
-              <small>Uses Wisper's conservative cleanup.</small>
+              Dictation shortcut
+              <small>
+                {dictationShortcutRegistered
+                  ? 'Starts recording. Choose cleanup style in the overlay while recording.'
+                  : 'Unavailable. Choose another shortcut if needed.'}
+              </small>
             </span>
             <ShortcutRecorder
-              value={form.cleanupShortcuts.default}
-              platform={window.wisper.platform}
-              onChange={(shortcut) => updateCleanupShortcut('default', shortcut)}
+              value={form.dictationShortcut}
+              platform={window.saywright.platform}
+              onChange={updateDictationShortcut}
             />
           </div>
           <div className="settings-row">
@@ -335,36 +330,15 @@ export function SettingsView() {
             />
           </div>
         </div>
-        <div className="settings-group settings-group--split">
-          <div className="settings-row">
+        <div className="settings-group">
+          <div className="settings-row settings-row--stacked">
             <span className="settings-row__label">
-              Clear shortcut
+              Cleanup styles
               <small>
-                {cleanupShortcutRegistered.clear
-                  ? 'Reshapes rough speech into clearer writing.'
-                  : 'Unavailable. Choose another shortcut if needed.'}
+                Default keeps your wording close. Clear reshapes rough speech. Polished makes dictation
+                sound ready to send. Pick a style in the overlay while recording.
               </small>
             </span>
-            <ShortcutRecorder
-              value={form.cleanupShortcuts.clear}
-              platform={window.wisper.platform}
-              onChange={(shortcut) => updateCleanupShortcut('clear', shortcut)}
-            />
-          </div>
-          <div className="settings-row">
-            <span className="settings-row__label">
-              Polished shortcut
-              <small>
-                {cleanupShortcutRegistered.polished
-                  ? 'Makes dictation sound ready to send.'
-                  : 'Unavailable. Choose another shortcut if needed.'}
-              </small>
-            </span>
-            <ShortcutRecorder
-              value={form.cleanupShortcuts.polished}
-              platform={window.wisper.platform}
-              onChange={(shortcut) => updateCleanupShortcut('polished', shortcut)}
-            />
           </div>
         </div>
       </section>
@@ -389,7 +363,7 @@ export function SettingsView() {
           <label className="settings-row">
             <span className="settings-row__label">
               Monthly budget
-              <small>USD. Wisper warns only; recording is never blocked.</small>
+              <small>USD. Saywright warns only; recording is never blocked.</small>
             </span>
             <input
               className="settings-input"

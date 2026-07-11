@@ -2,68 +2,47 @@ import { globalShortcut } from 'electron';
 import type { AppState } from './appState';
 import { sendRecorderCommand } from './windows/mainWindow';
 import type { AppSettings } from '../shared/settings';
-import {
-  CLEANUP_STYLES,
-  DEFAULT_SHORTCUT_REGISTRATION_STATE,
-  type CleanupStyle,
-  type ShortcutRegistrationState
-} from '../shared/dictation';
 
-export function registerCleanupShortcuts(state: AppState): ShortcutRegistrationState {
-  const registrations: ShortcutRegistrationState = { ...DEFAULT_SHORTCUT_REGISTRATION_STATE };
-
-  for (const style of CLEANUP_STYLES) {
-    registrations[style] = registerStyleShortcut(
-      state,
-      state.settings.cleanupShortcuts[style],
-      style
-    );
-  }
-
-  state.cleanupShortcutRegistered = registrations;
-
-  return registrations;
+export function registerDictationShortcut(state: AppState): boolean {
+  const registered = registerShortcut(state, state.settings.dictationShortcut);
+  state.dictationShortcutRegistered = registered;
+  return registered;
 }
 
-export function rebindShortcut(state: AppState, nextSettings: AppSettings): void {
-  unregisterCleanupShortcuts(state.settings);
+export function rebindDictationShortcut(state: AppState, nextSettings: AppSettings): void {
+  unregisterDictationShortcut(state.settings.dictationShortcut);
   state.settings = nextSettings;
-  registerCleanupShortcuts(state);
+  registerDictationShortcut(state);
 }
 
-export function shortcutsChanged(nextSettings: AppSettings, previousSettings: AppSettings): boolean {
-  return CLEANUP_STYLES.some(
-    (style) => nextSettings.cleanupShortcuts[style] !== previousSettings.cleanupShortcuts[style]
-  );
-}
-
-export function allCleanupShortcutsRegistered(state: AppState): boolean {
-  return CLEANUP_STYLES.every((style) => state.cleanupShortcutRegistered[style]);
-}
-
-function registerStyleShortcut(
-  state: AppState,
-  shortcut: string,
-  cleanupStyle: CleanupStyle
+export function dictationShortcutChanged(
+  nextSettings: AppSettings,
+  previousSettings: AppSettings
 ): boolean {
+  return nextSettings.dictationShortcut !== previousSettings.dictationShortcut;
+}
+
+export function isDictationShortcutRegistered(state: AppState): boolean {
+  return state.dictationShortcutRegistered;
+}
+
+function registerShortcut(state: AppState, shortcut: string): boolean {
   try {
     const registered = globalShortcut.register(shortcut, () => {
-      sendRecorderCommand(state, 'recorder:toggle-from-shortcut', cleanupStyle);
+      sendRecorderCommand(state, 'recorder:toggle-from-shortcut');
     });
 
     if (!registered) {
-      console.warn(`Unable to register ${cleanupStyle} shortcut: ${shortcut}`);
+      console.warn(`Unable to register dictation shortcut: ${shortcut}`);
     }
 
     return registered;
   } catch (error) {
-    console.warn(`Unable to register ${cleanupStyle} shortcut: ${shortcut}`, error);
+    console.warn(`Unable to register dictation shortcut: ${shortcut}`, error);
     return false;
   }
 }
 
-function unregisterCleanupShortcuts(settings: AppSettings): void {
-  for (const style of CLEANUP_STYLES) {
-    globalShortcut.unregister(settings.cleanupShortcuts[style]);
-  }
+function unregisterDictationShortcut(shortcut: string): void {
+  globalShortcut.unregister(shortcut);
 }

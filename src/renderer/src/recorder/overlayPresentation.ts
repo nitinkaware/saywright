@@ -1,4 +1,3 @@
-import { CLEANUP_STYLE_LABELS } from '../../../shared/dictation';
 import type { OverlayState, RecorderState } from '../../../shared/overlay';
 import { processingPresentation } from './processingPresentation';
 
@@ -13,7 +12,6 @@ const STATE_LABELS: Record<RecorderState, string> = {
 export interface OverlayPresentation {
   label: string;
   hint: string;
-  styleLabel: string | null;
   canCancel: boolean;
   trackLabel: string;
   overlayPhaseClass: string;
@@ -24,20 +22,15 @@ export function presentOverlay(state: OverlayState): OverlayPresentation {
   const processingPhase = state.state === 'processing' ? state.processingPhase : 'idle';
   const presentation = processingPresentation(processingPhase, state.statusMessage);
   const hint = overlayHint(state.state, state.statusMessage, presentation.overlayMessage);
-  const styleLabel =
-    state.cleanupStyle && state.cleanupStyle !== 'default'
-      ? CLEANUP_STYLE_LABELS[state.cleanupStyle]
-      : null;
   const canCancel = state.state === 'recording';
 
   return {
     label: STATE_LABELS[state.state],
     hint,
-    styleLabel,
     canCancel,
     trackLabel: presentation.trackLabel,
     overlayPhaseClass: presentation.overlayPhaseClass,
-    showSecondary: canCancel || Boolean(styleLabel) || Boolean(hint)
+    showSecondary: canCancel || Boolean(hint)
   };
 }
 

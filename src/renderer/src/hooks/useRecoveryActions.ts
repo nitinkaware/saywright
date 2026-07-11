@@ -21,7 +21,7 @@ export function useRecoveryActions(): {
       setBusyRecoveryId(id);
 
       try {
-        const result = await window.wisper.retryRecoveryRun(id);
+        const result = await window.saywright.retryRecoveryRun(id);
         setCleanedText(result.cleanedText, true);
         setHistory(result.history);
         setRecoveryRuns(result.recoveryRuns);
@@ -30,7 +30,7 @@ export function useRecoveryActions(): {
         void refreshHealthSummary();
       } catch (error) {
         try {
-          const recoveryRuns = await window.wisper.getRecoveryRuns();
+          const recoveryRuns = await window.saywright.getRecoveryRuns();
           setRecoveryRuns(recoveryRuns);
         } catch (refreshError) {
           console.error(refreshError);
@@ -48,7 +48,7 @@ export function useRecoveryActions(): {
       setBusyRecoveryId(id);
 
       try {
-        const recoveryRuns = await window.wisper.deleteRecoveryRun(id);
+        const recoveryRuns = await window.saywright.deleteRecoveryRun(id);
         setRecoveryRuns(recoveryRuns);
         setMessage('Recovery recording deleted.');
       } catch (error) {
@@ -62,7 +62,7 @@ export function useRecoveryActions(): {
 
   const copyRawRecovery = useCallback(
     async (text: string) => {
-      await window.wisper.writeClipboard(text);
+      await window.saywright.writeClipboard(text);
       setMessage('Raw transcript copied.');
     },
     [setMessage]

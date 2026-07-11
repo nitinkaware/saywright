@@ -1,5 +1,5 @@
 export function logTiming(label: string, startedAt: number): void {
-  if (process.env.WISPER_DEBUG_TIMING !== '1') {
+  if (process.env.SAYWRIGHT_DEBUG_TIMING !== '1') {
     return;
   }
 

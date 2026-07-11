@@ -86,23 +86,23 @@ export function SetupView() {
     settings: () => setActiveView('settings'),
     usage: () => setActiveView('usage'),
     testApiKey: async () => {
-      await window.wisper.testApiKey();
+      await window.saywright.testApiKey();
       await refreshHealthSummary();
     },
     requestMicrophone: async () => {
-      await window.wisper.requestMicrophone();
+      await window.saywright.requestMicrophone();
       await refreshHealthSummary();
     },
     promptAccessibility: async () => {
-      await window.wisper.promptAccessibility();
+      await window.saywright.promptAccessibility();
       await refreshHealthSummary();
     },
     openMicrophoneSettings: async () => {
-      await window.wisper.openPrivacyPane('microphone');
+      await window.saywright.openPrivacyPane('microphone');
       await refreshHealthSummary();
     },
     openAccessibilitySettings: async () => {
-      await window.wisper.openPrivacyPane('accessibility');
+      await window.saywright.openPrivacyPane('accessibility');
       await refreshHealthSummary();
     }
   };

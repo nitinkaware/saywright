@@ -1,6 +1,6 @@
-# Wisper Documentation
+# Saywright Documentation
 
-Wisper is a desktop dictation assistant for macOS and Windows. The core workflow is simple: press a shortcut, speak naturally, transcribe the audio with OpenAI, clean up the raw transcript with an LLM, and return the final text by clipboard copy or supported auto-paste.
+Saywright is a desktop dictation assistant for macOS and Windows. The core workflow is simple: press a shortcut, speak naturally, transcribe the audio with OpenAI, clean up the raw transcript with an LLM, and return the final text by clipboard copy or supported auto-paste.
 
 This folder tracks the product direction, MVP requirements, progress, implementation decisions, and post-MVP feature direction.
 
@@ -15,7 +15,7 @@ This folder tracks the product direction, MVP requirements, progress, implementa
 
 Build a personal-use Electron desktop app that makes high-quality dictation available anywhere on the machine, while keeping API keys, user settings, internal cleanup behavior, usage estimates, setup status, and optional history local to the user's device.
 
-The app will use OpenAI for transcription and text cleanup in the MVP. Audio and text must be sent to OpenAI for those steps, but the app should not require a separate Wisper backend, user account, analytics service, or cloud storage.
+The app will use OpenAI for transcription and text cleanup in the MVP. Audio and text must be sent to OpenAI for those steps, but the app should not require a separate Saywright backend, user account, analytics service, or cloud storage.
 
 ## Local Build Commands
 

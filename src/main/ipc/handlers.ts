@@ -23,9 +23,10 @@ import {
 } from '../healthService';
 import { retryRecoveryRun } from '../dictationRecovery';
 import {
-  assertUniqueCleanupShortcuts,
+  assertDictationShortcut,
   loadSettings,
   normalizeSettings,
+  patchLastCleanupStyle,
   saveSettings
 } from '../settingsStore';
 import {
@@ -34,11 +35,12 @@ import {
   loadVocabulary,
   saveVocabulary
 } from '../vocabularyStore';
-import { allCleanupShortcutsRegistered, rebindShortcut, shortcutsChanged } from '../shortcuts';
+import { dictationShortcutChanged, isDictationShortcutRegistered, rebindDictationShortcut } from '../shortcuts';
 import { updateTrayMenu } from '../trayMenu';
 import { hideOverlay, sendOverlayState, showOverlay } from '../windows/overlayWindow';
 import { sendRecorderCommand } from '../windows/mainWindow';
 import type { DictationRunInput, DictationRunResult } from '../../shared/dictation';
+import { normalizeCleanupStyle } from '../../shared/dictation';
 import type { DictationHistoryEntry } from '../../shared/history';
 import type { OverlayState } from '../../shared/overlay';
 import type { SaveSettingsResult } from '../../shared/settings';
@@ -166,17 +168,34 @@ export function registerIpcHandlers(state: AppState): void {
     sendRecorderCommand(state, 'recorder:cancel-from-overlay');
   });
 
+  ipcMain.on('overlay:set-cleanup-style', (_event, cleanupStyle: unknown) => {
+    sendRecorderCommand(state, 'recorder:set-cleanup-style', normalizeCleanupStyle(cleanupStyle));
+  });
+
   ipcMain.handle('settings:get', (): SaveSettingsResult => ({
     settings: state.settings,
-    cleanupShortcutRegistered: state.cleanupShortcutRegistered
+    dictationShortcutRegistered: state.dictationShortcutRegistered
   }));
+
+  ipcMain.handle(
+    'settings:patch-last-cleanup-style',
+    async (_event, candidate: unknown): Promise<SaveSettingsResult> => {
+      const lastCleanupStyle = normalizeCleanupStyle(candidate);
+      state.settings = await patchLastCleanupStyle(state.settings, lastCleanupStyle);
+
+      return {
+        settings: state.settings,
+        dictationShortcutRegistered: state.dictationShortcutRegistered
+      };
+    }
+  );
 
   ipcMain.handle('settings:save', async (_event, candidate: unknown): Promise<SaveSettingsResult> => {
     const nextSettings = normalizeSettings(candidate);
-    assertUniqueCleanupShortcuts(nextSettings);
+    assertDictationShortcut(nextSettings);
 
-    if (shortcutsChanged(nextSettings, state.settings) || !allCleanupShortcutsRegistered(state)) {
-      rebindShortcut(state, nextSettings);
+    if (dictationShortcutChanged(nextSettings, state.settings) || !isDictationShortcutRegistered(state)) {
+      rebindDictationShortcut(state, nextSettings);
     } else {
       state.settings = nextSettings;
     }
@@ -193,7 +212,7 @@ export function registerIpcHandlers(state: AppState): void {
 
     return {
       settings: state.settings,
-      cleanupShortcutRegistered: state.cleanupShortcutRegistered
+      dictationShortcutRegistered: state.dictationShortcutRegistered
     };
   });
 }

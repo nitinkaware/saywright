@@ -29,7 +29,7 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 
 ## Immediate Next Steps
 
-1. Manually validate failed-dictation recovery in the packaged app, including cleanup-only retry using `WISPER_SIMULATE_CLEANUP_FAILURE=1` in dev.
+1. Manually validate failed-dictation recovery in the packaged app, including cleanup-only retry using `SAYWRIGHT_SIMULATE_CLEANUP_FAILURE=1` in dev.
 2. Manually validate Setup tab actions on a packaged app: API-key test, microphone request, Accessibility prompt, and privacy-pane links.
 3. Generate and smoke-test fresh macOS and Windows builds after recovery and packaging changes.
 4. Spot-check real dictations after prompt changes for clarity gain without meaning drift.

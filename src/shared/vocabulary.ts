@@ -14,7 +14,7 @@ export const MAX_VOCABULARY_HINTS = 40;
 export const MAX_VOCABULARY_HINT_CHARS = 1800;
 
 export function buildVocabularyGeneratorPrompt(): string {
-  return `Create a Wisper custom vocabulary JSON file from the context I provide.
+  return `Create a Saywright custom vocabulary JSON file from the context I provide.
 
 Return only valid JSON. Do not wrap it in Markdown, prose, comments, or code fences.
 
@@ -35,7 +35,7 @@ Rules:
 - Include terms that speech-to-text may misunderstand: uncommon names, brands, places, acronyms, domain terms, product names, APIs, medicines, restaurants, book titles, workflows, or phrases with unusual spelling.
 - Use the exact preferred spelling and casing in "term".
 - Put likely misheard forms in "spokenLike"; include phonetic forms, expansions, and common wrong transcript versions.
-- Keep "context" compact but useful. Mention nearby words or situations that help Wisper know when to use the term.
+- Keep "context" compact but useful. Mention nearby words or situations that help Saywright know when to use the term.
 - Prefer specific terms over generic words. Do not add common words unless the user clearly uses them as a named thing.
 - Do not include passwords, API keys, tokens, private credentials, or secrets.
 - Do not include duplicates. If two entries overlap, keep the clearest canonical term.
@@ -45,7 +45,7 @@ Rules:
 - If there is not enough context to create useful entries, return an empty JSON array: [].
 
 Quality bar:
-- The file should be ready to import into Wisper without editing.
+- The file should be ready to import into Saywright without editing.
 - The vocabulary should help cleanup correct dictated text without forcing terms into unrelated speech.
 - The context should be short enough for prompts but clear enough to disambiguate the term.
 

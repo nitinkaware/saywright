@@ -37,6 +37,7 @@ export function useRecorder(): RecorderControls {
   const setRecoveryRuns = useAppStore((s) => s.setRecoveryRuns);
   const setUsageSummary = useAppStore((s) => s.setUsageSummary);
   const setMessage = useAppStore((s) => s.setMessage);
+  const setSettings = useAppStore((s) => s.setSettings);
 
   const commitSnapshot = useCallback(
     (snapshot: RecorderSnapshot) => {
@@ -53,20 +54,33 @@ export function useRecorder(): RecorderControls {
     setTimer(formatDuration(Date.now() - recordingStartedAtRef.current));
   }, [setTimer]);
 
+  const persistLastCleanupStyle = useCallback(
+    (cleanupStyle: CleanupStyle) => {
+      void window.saywright
+        .patchLastCleanupStyle(cleanupStyle)
+        .then((result) => {
+          setSettings(result.settings, result.dictationShortcutRegistered);
+        })
+        .catch(console.error);
+    },
+    [setSettings]
+  );
+
   const processRecording = useCallback(
     async (audio: Blob, mimeType: string) => {
       const { settings } = useAppStore.getState();
       const audioDurationMs = Date.now() - recordingStartedAtRef.current;
+      const cleanupStyle = cleanupStyleRef.current;
 
       try {
-        const result = await window.wisper.runDictation({
+        const result = await window.saywright.runDictation({
           apiKey: settings.apiKey,
           audioBuffer: await audio.arrayBuffer(),
           audioDurationMs,
           mimeType,
           transcriptionModel: settings.transcriptionModel.trim() || DEFAULT_TRANSCRIPTION_MODEL,
           cleanupModel: settings.cleanupModel.trim() || DEFAULT_CLEANUP_MODEL,
-          cleanupStyle: cleanupStyleRef.current
+          cleanupStyle
         });
 
         setCleanedText(result.cleanedText, true);
@@ -74,6 +88,7 @@ export function useRecorder(): RecorderControls {
         setRecoveryRuns(result.recoveryRuns);
         setUsageSummary(result.usageSummary);
         void refreshHealthSummary();
+        persistLastCleanupStyle(cleanupStyle);
         commitSnapshot({
           recorderState: 'done',
           message: formatDictationCompletionMessage(result),
@@ -81,7 +96,7 @@ export function useRecorder(): RecorderControls {
         });
       } catch (error) {
         console.error(error);
-        void window.wisper.getRecoveryRuns().then(setRecoveryRuns).catch(console.error);
+        void window.saywright.getRecoveryRuns().then(setRecoveryRuns).catch(console.error);
         commitSnapshot({
           recorderState: 'error',
           message: error instanceof Error ? error.message : 'Something went wrong.',
@@ -89,7 +104,14 @@ export function useRecorder(): RecorderControls {
         });
       }
     },
-    [commitSnapshot, setCleanedText, setHistory, setRecoveryRuns, setUsageSummary]
+    [
+      commitSnapshot,
+      persistLastCleanupStyle,
+      setCleanedText,
+      setHistory,
+      setRecoveryRuns,
+      setUsageSummary
+    ]
   );
 
   const processRecordingRef = useRef(processRecording);
@@ -144,18 +166,21 @@ export function useRecorder(): RecorderControls {
     };
   }, []);
 
-  const startRecording = useCallback(async (cleanupStyle: CleanupStyle) => {
-    try {
-      cleanupStyleRef.current = cleanupStyle;
-      await audioRecorderRef.current?.start();
-    } catch (error) {
-      commitSnapshot({
-        recorderState: 'error',
-        message: error instanceof Error ? error.message : 'Something went wrong.',
-        processingPhase: 'idle'
-      });
-    }
-  }, [commitSnapshot]);
+  const startRecording = useCallback(
+    async (cleanupStyle: CleanupStyle) => {
+      try {
+        cleanupStyleRef.current = cleanupStyle;
+        await audioRecorderRef.current?.start();
+      } catch (error) {
+        commitSnapshot({
+          recorderState: 'error',
+          message: error instanceof Error ? error.message : 'Something went wrong.',
+          processingPhase: 'idle'
+        });
+      }
+    },
+    [commitSnapshot]
+  );
 
   const stopRecording = useCallback(() => {
     audioRecorderRef.current?.stop();
@@ -165,8 +190,27 @@ export function useRecorder(): RecorderControls {
     audioRecorderRef.current?.cancel();
   }, []);
 
-  const toggleRecording = useCallback(async (cleanupStyle: CleanupStyle = 'default') => {
-    const { recorderState } = useAppStore.getState();
+  const setCleanupStyle = useCallback(
+    (cleanupStyle: CleanupStyle) => {
+      const { recorderState, message } = useAppStore.getState();
+
+      if (recorderState !== 'recording') {
+        return;
+      }
+
+      cleanupStyleRef.current = cleanupStyle;
+      commitSnapshot({
+        recorderState: 'recording',
+        message,
+        processingPhase: 'idle',
+        cleanupStyle
+      });
+    },
+    [commitSnapshot]
+  );
+
+  const toggleRecording = useCallback(async () => {
+    const { recorderState, settings } = useAppStore.getState();
 
     if (recorderState === 'recording') {
       stopRecording();
@@ -177,7 +221,7 @@ export function useRecorder(): RecorderControls {
       return;
     }
 
-    await startRecording(cleanupStyle);
+    await startRecording(settings.lastCleanupStyle);
   }, [startRecording, stopRecording]);
 
   const copyCleanedText = useCallback(async () => {
@@ -187,12 +231,12 @@ export function useRecorder(): RecorderControls {
       return;
     }
 
-    await window.wisper.writeClipboard(cleanedText);
+    await window.saywright.writeClipboard(cleanedText);
     setMessage('Cleaned text copied again.');
   }, [setMessage]);
 
   useEffect(() => {
-    const unsubscribePhase = window.wisper.onDictationPhase((phase: ActiveProcessingPhase) => {
+    const unsubscribePhase = window.saywright.onDictationPhase((phase: ActiveProcessingPhase) => {
       if (useAppStore.getState().recorderState !== 'processing') {
         return;
       }
@@ -204,22 +248,27 @@ export function useRecorder(): RecorderControls {
       });
     });
 
-    const unsubscribeToggle = window.wisper.onToggleFromShortcut((cleanupStyle) => {
-      void toggleRecording(cleanupStyle);
+    const unsubscribeToggle = window.saywright.onToggleFromShortcut(() => {
+      void toggleRecording();
     });
 
-    const unsubscribeCancel = window.wisper.onCancelFromOverlay(() => {
+    const unsubscribeCancel = window.saywright.onCancelFromOverlay(() => {
       if (useAppStore.getState().recorderState === 'recording') {
         cancelRecording();
       }
+    });
+
+    const unsubscribeStyle = window.saywright.onSetCleanupStyleFromOverlay((cleanupStyle) => {
+      setCleanupStyle(cleanupStyle);
     });
 
     return () => {
       unsubscribePhase();
       unsubscribeToggle();
       unsubscribeCancel();
+      unsubscribeStyle();
     };
-  }, [cancelRecording, commitSnapshot, toggleRecording]);
+  }, [cancelRecording, commitSnapshot, setCleanupStyle, toggleRecording]);
 
   return { toggleRecording, cancelRecording, copyCleanedText };
 }

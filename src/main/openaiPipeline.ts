@@ -60,7 +60,7 @@ async function transcribe(client: OpenAI, input: DictationRunInput): Promise<str
   const extension = extensionFromMimeType(input.mimeType);
   const audioFile = await toFile(
     new Uint8Array(input.audioBuffer),
-    `wisper-recording-${Date.now()}.${extension}`,
+    `saywright-recording-${Date.now()}.${extension}`,
     { type: input.mimeType || 'audio/webm' }
   );
 
@@ -112,7 +112,7 @@ async function cleanup(
 }
 
 function shouldSimulateCleanupFailure(): boolean {
-  return process.env.WISPER_SIMULATE_CLEANUP_FAILURE === '1';
+  return process.env.SAYWRIGHT_SIMULATE_CLEANUP_FAILURE === '1';
 }
 
 function readCleanupUsage(usage: unknown): CleanupUsage {

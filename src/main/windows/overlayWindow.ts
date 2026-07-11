@@ -12,7 +12,7 @@ function overlayHeight(state: OverlayState): number {
     case 'processing':
       return 140;
     case 'recording':
-      return 120;
+      return 150;
     case 'done':
     case 'error':
       return 92;
@@ -61,7 +61,7 @@ export function createOverlayWindow(state: AppState): void {
     alwaysOnTop: true,
     skipTaskbar: true,
     show: false,
-    title: 'Wisper Overlay',
+    title: 'Saywright Overlay',
     webPreferences: {
       preload: join(__dirname, '../preload/index.mjs'),
       contextIsolation: true,
