@@ -123,6 +123,7 @@ export function readSettingsFromForm(
     apiKey: form.apiKey.trim(),
     transcriptionModel: normalizeTranscriptionModel(form.transcriptionModel),
     cleanupModel: normalizeCleanupModel(form.cleanupModel),
+    modelDefaultsVersion: settings.modelDefaultsVersion,
     dictationShortcut: form.dictationShortcut.trim(),
     lastCleanupStyle: settings.lastCleanupStyle,
     returnBehavior: form.returnBehavior,

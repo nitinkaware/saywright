@@ -181,3 +181,29 @@ Reason: A delayed retry should not paste into whatever app is focused later. Cli
 Decision: Extend the default cleanup prompt with an explicit clarity layer that untangles rambling speech, resolves obvious vague references, and removes pure repetition—while forbidding invented causes, upgraded certainty, or added substance.
 
 Reason: Mechanical cleanup alone leaves some dictation hard to follow when the raw transcript is repetitive or pronoun-heavy. A controlled clarity pass improves readability without turning the cleanup step into a rewrite assistant.
+
+## 2026-10-08
+
+### Use Current Cost-Efficient Dictation Models
+
+Decision: Default recorded-audio transcription to `gpt-transcribe`, and cleanup to `gpt-6-luna` with `reasoning.effort: none`. Upgrade the previous default pair once while preserving other selections and allowing users to reselect older models. Keep legacy registry entries for history pricing and existing recovery runs.
+
+Reason: The current official catalog names GPT-6 Luna as the efficient text model; GPT-Transcribe is recommended for file transcription. Both were verified as available with the saved app key. Published rates are $0.0045 per audio minute and $0.10/$0.50 per million cleanup input/output tokens. See [GPT-Transcribe](https://developers.openai.com/api/docs/models/gpt-transcribe), [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), and [reasoning compatibility](https://developers.openai.com/api/docs/guides/latest-model).
+
+### Reduce Upload And Cleanup Overhead
+
+Decision: Request mono recording at 32 kbps, reuse the current API client, read vocabulary alongside transcription, and remove repeated cleanup instructions while preserving the output contract, editing rules, vocabulary, and styles. Parse JSON transcripts so modern models return their text correctly. Add stage timing, production-module regression checks, live quality checks, and an isolated Chromium recording/API benchmark.
+
+Validation: Five alternating comparisons against revision `e693cae`, using the same 12.18-second synthetic recording, measured median transcription at 1.23s vs 1.86s, and transcription plus cleanup at 3.01s vs 3.49s. Estimated cost was $0.001023 vs about $0.002878. The recorder produced about 48 KB of Opus audio. These measurements exclude speaking time, clipboard/paste, and history writes; network variation remains substantial.
+
+Live transcription was considered. GPT-Live-Transcribe is priced at $0.017/minute, versus $0.0045/minute for recorded-audio GPT-Transcribe. Retain the bounded recording flow for this cost-focused update. See [GPT-Live-Transcribe pricing](https://developers.openai.com/api/docs/models/gpt-live-transcribe).
+
+## 2026-10-16
+
+### Apply Vocabulary During Speech Recognition
+
+Decision: Load vocabulary before transcription and send only bounded, enabled, deduplicated canonical terms. GPT-Transcribe uses keyword hints (40 terms, 1,800 UTF-8 bytes); other supported models use a spelling prompt limited to 200 UTF-8 bytes. Skip invalid keyword characters and oversized terms. Aliases and context notes remain cleanup-only. Preserve hint-free requests when there are no usable entries. No account, settings migration, or new recording behavior is required. The installed SDK supports the documented body override for keyword fields without a dependency update.
+
+Validation: Type checking and four deterministic regression tests passed. The real API benchmark ran three repetitions of three synthetic English fixtures, alternating recognition hints off/on with identical cleanup vocabulary, models, and audio (18 transcription and 18 cleanup requests). Raw expected-term spelling improved from 9/15 to 15/15; final spelling was 15/15 in both variants. No unspoken vocabulary terms or missing checked fact phrases were observed. Pooled median transcription increased from 1,072 ms to 1,429 ms; pooled median total decreased from 3,236 ms to 2,789 ms. Per-fixture totals were slower with hints for the product-name and technical fixtures, and faster for ordinary speech; this small, network-dependent experiment does not demonstrate a consistent latency improvement. It measures synthetic WAV upload, not microphone capture, production compression, insertion, or history writes. No application build or package was generated.
+
+Rerun with `npm run benchmark:vocabulary -- --settings "/absolute/path/to/settings.json" --runs 3 --output /path/to/results.json`. The script uses isolated vocabulary and storage, makes paid API calls, and reports raw/final text, exact terminology checks, key fact checks, unspoken terms, and timings. See [transcription context](https://developers.openai.com/api/docs/guides/speech-to-text#add-transcription-context).

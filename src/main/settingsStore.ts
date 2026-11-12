@@ -52,13 +52,21 @@ export async function patchLastCleanupStyle(
 export function normalizeSettings(candidate: unknown): AppSettings {
   const source = isRecord(candidate) ? candidate : {};
   const returnBehavior = readReturnBehavior(source.returnBehavior);
+  // Upgrade the previous default pair once; keep independently selected models.
+  const upgradeDefaults = source.modelDefaultsVersion !== DEFAULT_SETTINGS.modelDefaultsVersion &&
+    source.transcriptionModel === 'whisper-1' && source.cleanupModel === 'gpt-5.4-mini';
 
   return {
     apiKey: readOptionalString(source.apiKey),
     dictationShortcut: readDictationShortcut(source),
     lastCleanupStyle: normalizeCleanupStyle(source.lastCleanupStyle),
-    transcriptionModel: normalizeTranscriptionModel(source.transcriptionModel),
-    cleanupModel: normalizeCleanupModel(source.cleanupModel),
+    transcriptionModel: upgradeDefaults
+      ? DEFAULT_SETTINGS.transcriptionModel
+      : normalizeTranscriptionModel(source.transcriptionModel),
+    cleanupModel: upgradeDefaults
+      ? DEFAULT_SETTINGS.cleanupModel
+      : normalizeCleanupModel(source.cleanupModel),
+    modelDefaultsVersion: DEFAULT_SETTINGS.modelDefaultsVersion,
     returnBehavior: canAutoPasteOnPlatform(process.platform) ? returnBehavior : 'copy',
     historyLimit: clampHistoryLimit(source.historyLimit),
     monthlyBudgetEnabled: source.monthlyBudgetEnabled === true,

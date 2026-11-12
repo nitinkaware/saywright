@@ -31,6 +31,12 @@ export type SupportedModel = TranscriptionModel | CleanupModel;
 
 export const SUPPORTED_TRANSCRIPTION_MODELS: TranscriptionModel[] = [
   {
+    id: 'gpt-transcribe',
+    label: 'GPT-Transcribe (recommended)',
+    kind: 'transcription',
+    pricing: { unit: 'minute', usdPerMinute: 0.0045 }
+  },
+  {
     id: 'whisper-1',
     label: 'Whisper',
     kind: 'transcription',
@@ -51,6 +57,16 @@ export const SUPPORTED_TRANSCRIPTION_MODELS: TranscriptionModel[] = [
 ];
 
 export const SUPPORTED_CLEANUP_MODELS: CleanupModel[] = [
+  {
+    id: 'gpt-6-luna',
+    label: 'GPT-6 Luna (recommended)',
+    kind: 'cleanup',
+    pricing: {
+      unit: 'millionTokens',
+      inputUsdPerMillion: 0.1,
+      outputUsdPerMillion: 0.5
+    }
+  },
   {
     id: 'gpt-5.4-mini',
     label: 'GPT-5.4 mini',
@@ -83,8 +99,8 @@ export const SUPPORTED_CLEANUP_MODELS: CleanupModel[] = [
   }
 ];
 
-export const DEFAULT_TRANSCRIPTION_MODEL = 'whisper-1';
-export const DEFAULT_CLEANUP_MODEL = 'gpt-5.4-mini';
+export const DEFAULT_TRANSCRIPTION_MODEL = 'gpt-transcribe';
+export const DEFAULT_CLEANUP_MODEL = 'gpt-6-luna';
 
 export function isSupportedTranscriptionModel(model: string): boolean {
   return SUPPORTED_TRANSCRIPTION_MODELS.some((candidate) => candidate.id === model);

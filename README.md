@@ -13,7 +13,7 @@ Saywright is a private, bring-your-own-key desktop dictation assistant for macOS
 - Setup checks for API access, microphone permission, shortcut availability, auto-paste, local storage, and budget state.
 - Local SQLite history of cleaned text, configurable retention, and copy/delete controls.
 - Failed-dictation recovery: recordings remain available locally to retry if transcription or cleanup fails.
-- Custom vocabulary for names, projects, and commonly misheard terms.
+- Custom vocabulary for names, projects, and commonly misheard terms, applied during both speech recognition and cleanup.
 - Local estimated usage and monthly budget warnings; warnings never block recording.
 - No Saywright account, backend, analytics service, or cloud storage.
 
@@ -42,10 +42,45 @@ Open **Setup** on first launch, add your OpenAI API key, and grant microphone pe
 ```bash
 npm run typecheck
 npm run build
+npm run test:pipeline
 npm run smoke:vocabulary
 ```
 
 `smoke:vocabulary` uses the configured OpenAI environment/key path and can make API requests. Run it only when you intend to exercise the cleanup prompt.
+
+## Models and response speed
+
+The defaults are `gpt-transcribe` for speech recognition and `gpt-6-luna` for text cleanup. Luna uses `reasoning.effort: none` for this focused editing task. Existing settings using the previous default pair (Whisper and GPT-5.4 mini) upgrade once when loaded; other model selections are preserved, and you can select the older models again in Settings.
+
+Recordings use mono audio at a requested 32 kbps to reduce upload size. Enabled vocabulary terms are loaded before transcription, the API client is reused until the key changes, and the cleanup instructions remove repetition while retaining the editing and formatting rules. Set `SAYWRIGHT_DEBUG_TIMING=1` when launching the app to log transcription, cleanup, recovery, delivery, and total processing timings without logging audio or transcript contents.
+
+Run a real API comparison with a synthetic spoken fixture:
+
+```bash
+OPENAI_API_KEY=your-key npm run benchmark:dictation -- --compare --baseline-ref e693cae --runs 5 --capture
+```
+
+Alternatively, use `--settings "/absolute/path/to/settings.json"` to read the saved app key without putting it on the command line. The benchmark never prints the key or changes settings. `--capture` exercises the production recorder in Electron/Chromium with a synthetic audio stream, then measures upload, transcription, and cleanup after recording. It does not request microphone access. Without `--capture`, the WAV fixture is uploaded directly. Fixture generation requires macOS; on other platforms provide `--audio /path/to/speech.wav --duration-ms 12000` (and optionally `--capture`).
+
+The comparison makes paid API calls, loads the previous pipeline from `--baseline-ref` (default: `HEAD`), alternates model order, reports stage durations and medians, and checks that the synthetic fixture retains its uncertainty, version, account identifier, tasks, and question. Both pipelines receive the same audio to isolate their processing behavior. It uses isolated vocabulary storage. It does not measure microphone hardware, clipboard/paste, or production history writes. Network conditions and recording length affect results.
+
+For live cleanup quality checks across all three styles, run `npm run smoke:cleanup` with `OPENAI_API_KEY`, or pass `-- --settings "/absolute/path/to/settings.json"`. This also makes paid calls. The suite checks technical identifiers, uncertainty, spoken prompt injection, mixed-language details, vocabulary, message composition, and numbered tasks.
+
+On October 8, 2026, a five-run comparison using a synthetic 12.18-second recording through the production Chromium recorder measured median transcription of **1.23 seconds vs 1.86 seconds**, and total transcription plus cleanup of **3.01 seconds vs 3.49 seconds** (about 14% faster). Estimated cost was **$0.001023 vs about $0.002878** per fixture (about 64% lower). These are small-sample observations, not latency guarantees; they exclude speaking time and delivery. The compressed upload was about 48 KB.
+
+## Vocabulary during speech recognition
+
+Enabled canonical terms are sent to speech recognition as well as cleanup. GPT-Transcribe receives up to 40 unique terms within a 1,800-byte budget as keyword hints. Other supported speech models receive a short spelling prompt capped at 200 UTF-8 bytes, below Whisper’s 224-token limit. Invalid multiline/angle-bracket terms and terms over 120 characters are skipped; aliases and context notes remain cleanup-only. With no usable terms, the transcription request has no hints. Terms retain vocabulary order when the budget is full.
+
+Recognition hints can improve unusual names, but can also bias recognition; they do not guarantee a match. The separate cleanup step still fixes grammar and uses aliases/context. Vocabulary terms are sent to OpenAI with the audio, including enabled terms that may not occur in that recording.
+
+Run an isolated real API comparison:
+
+```bash
+npm run benchmark:vocabulary -- --settings "/absolute/path/to/settings.json" --runs 3 --output /path/to/results.json
+```
+
+This makes paid calls using synthetic macOS speech, two terminology fixtures, and an ordinary-speech control. Both variants use identical models, audio, and cleanup vocabulary; only recognition hints change. It alternates order, measures transcription/total latency, checks expected term spellings and key phrases, and reports unspoken vocabulary insertions. It uses isolated vocabulary storage and does not record your microphone, read personal history, or alter settings. The small English fixture set cannot establish real-world accent, noise, multilingual accuracy, or production capture performance. Use the JSON report to inspect both raw and cleaned text.
 
 ## Generate unsigned local builds
 

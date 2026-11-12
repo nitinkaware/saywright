@@ -46,7 +46,7 @@ Rules:
 
 Quality bar:
 - The file should be ready to import into Saywright without editing.
-- The vocabulary should help cleanup correct dictated text without forcing terms into unrelated speech.
+- The vocabulary should help recognition and cleanup preserve terms without forcing them into unrelated speech.
 - The context should be short enough for prompts but clear enough to disambiguate the term.
 
 Now analyze the following user context and produce the JSON array.`;

@@ -8,7 +8,7 @@ import ts from 'typescript';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
 const fixturePath = join(__dirname, 'fixtures', 'vocabulary-smoke.json');
-const cleanupModel = process.env.SAYWRIGHT_CLEANUP_MODEL || 'gpt-5.4-mini';
+const cleanupModel = process.env.SAYWRIGHT_CLEANUP_MODEL || 'gpt-6-luna';
 const cleanupStyle = process.env.SAYWRIGHT_CLEANUP_STYLE || 'default';
 const smokeSuite = process.env.SAYWRIGHT_SMOKE_SUITE || 'vocabulary';
 const rawText =
@@ -48,6 +48,7 @@ console.log(`\nCleanup style: ${cleanupStyle}`);
 
 const response = await client.responses.create({
   model: cleanupModel,
+  ...(cleanupModel === 'gpt-6-luna' ? { reasoning: { effort: 'none' } } : {}),
   instructions,
   input: rawText
 });
@@ -116,6 +117,7 @@ async function runStyleSuite() {
     for (const style of cleanupStyles) {
       const response = await client.responses.create({
         model: cleanupModel,
+        ...(cleanupModel === 'gpt-6-luna' ? { reasoning: { effort: 'none' } } : {}),
         instructions: buildInstructions({
           rawTranscript: testCase.raw,
           style,

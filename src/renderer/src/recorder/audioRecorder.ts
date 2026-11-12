@@ -23,13 +23,13 @@ export function createAudioRecorder(onEvent: (event: AudioRecorderEvent) => void
 
   return {
     async start() {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: { ideal: 1 } } });
       chunks = [];
       shouldProcess = true;
       mimeType = preferredMimeType();
       recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
+        ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 })
+        : new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
 
       recorder.addEventListener('dataavailable', (event) => {
         if (event.data.size > 0) {

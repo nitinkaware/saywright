@@ -14,6 +14,7 @@ export interface AppSettings {
   lastCleanupStyle: CleanupStyle;
   transcriptionModel: string;
   cleanupModel: string;
+  modelDefaultsVersion: number;
   returnBehavior: ReturnBehavior;
   historyLimit: number;
   monthlyBudgetEnabled: boolean;
@@ -46,6 +47,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lastCleanupStyle: 'default',
   transcriptionModel: DEFAULT_TRANSCRIPTION_MODEL,
   cleanupModel: DEFAULT_CLEANUP_MODEL,
+  modelDefaultsVersion: 1,
   returnBehavior: 'copy',
   historyLimit: DEFAULT_HISTORY_LIMIT,
   monthlyBudgetEnabled: false,
