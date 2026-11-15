@@ -7,7 +7,7 @@ import {
   type DictationCompletionContext,
   finalizeDictationSuccess
 } from './dictationCompletion';
-import { runCleanupOnly, runTranscriptionAndCleanup, type CleanupUsage } from './openaiPipeline';
+import { runCleanupOnly, runTranscriptionAndCleanup, type CleanupUsage, type DictationPipelineOptions } from './openaiPipeline';
 import {
   deleteRecoveryRun,
   getRecoveryRun,
@@ -27,7 +27,7 @@ const RECOVERY_RETRY_RETURN_BEHAVIOR: ReturnBehavior = 'copy';
 
 export interface ActiveRecovery {
   transcribing: () => void;
-  saveRawText: (rawText: string) => void;
+  saveRawText: (rawText: string, transcriptionModel: string) => void;
   finishSucceeded: () => void;
   markHistoryFailed: (error: unknown) => void;
   preserveFailed: (stage: DictationFailureStage, error: unknown) => Promise<void>;
@@ -78,8 +78,9 @@ export function createActiveRecovery(
 export async function runRecoverablePipeline(
   input: DictationRunInput,
   recovery: ActiveRecovery,
-  onPhase: (phase: ActiveProcessingPhase) => void
-): Promise<{ cleanedText: string; cleanupUsage: CleanupUsage }> {
+  onPhase: (phase: ActiveProcessingPhase) => void,
+  options?: DictationPipelineOptions
+): Promise<{ cleanedText: string; cleanupUsage: CleanupUsage; transcriptionModel: string }> {
   let failureStage: DictationFailureStage = 'transcription';
   const transcriptionStartedAt = Date.now();
 
@@ -87,17 +88,20 @@ export async function runRecoverablePipeline(
 
   try {
     const result = await runTranscriptionAndCleanup(input, {
-      afterTranscribe: (rawText) => {
+      ...options,
+      afterTranscribe: (rawText, source) => {
         logTiming('transcription', transcriptionStartedAt);
         failureStage = 'cleanup';
-        recovery.saveRawText(rawText);
+        recovery.saveRawText(rawText, source.model);
+        options?.afterTranscribe?.(rawText, source);
         onPhase('cleaning');
       }
     });
 
     return {
       cleanedText: result.cleanedText,
-      cleanupUsage: result.cleanupUsage
+      cleanupUsage: result.cleanupUsage,
+      transcriptionModel: result.transcriptionModel
     };
   } catch (error) {
     await recovery.preserveFailed(failureStage, error);
@@ -141,7 +145,7 @@ export async function retryRecoveryRun(
         })
       : await retryFullPipeline(run, context.apiKey, (rawText) => {
           failureStage = 'cleanup';
-          updateRecoveryRawText(run.id, rawText);
+          updateRecoveryRawText(run.id, rawText, run.transcriptionModel);
         });
 
     failureStage = 'delivery';
@@ -228,8 +232,8 @@ function createRecoveryTracker(recoveryPromise: Promise<SavedRecoverySession | n
     transcribing: () => {
       enqueue((recovery) => updateRecoveryStatus(recovery.run.id, 'transcribing'));
     },
-    saveRawText: (rawText) => {
-      enqueue((recovery) => updateRecoveryRawText(recovery.run.id, rawText));
+    saveRawText: (rawText, transcriptionModel) => {
+      enqueue((recovery) => updateRecoveryRawText(recovery.run.id, rawText, transcriptionModel));
     },
     finishSucceeded: () => {
       completed = true;

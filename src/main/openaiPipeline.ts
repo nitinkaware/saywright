@@ -6,6 +6,8 @@ import { extensionFromMimeType } from './media';
 import { loadVocabulary } from './vocabularyStore';
 import { logTiming } from './timing';
 import { buildTranscriptionHints } from './transcriptionVocabulary';
+import type { LiveTranscript } from './liveTranscription';
+import { LIVE_TRANSCRIPTION_MODEL } from '../shared/modelRegistry';
 
 // Keep one client for the current key; a settings change replaces it immediately.
 let cachedClient: { apiKey: string; client: OpenAI } | undefined;
@@ -22,11 +24,24 @@ export interface DictationPipelineResult {
   rawText: string;
   cleanedText: string;
   cleanupUsage: CleanupUsage;
+  transcriptionModel: string;
 }
 
 export interface CleanupUsage {
   inputTokens: number;
   outputTokens: number;
+  serviceTier?: string;
+}
+
+export interface TranscriptionSource {
+  model: string;
+  live?: LiveTranscript;
+}
+
+export interface DictationPipelineOptions {
+  afterTranscribe?: (rawText: string, source: TranscriptionSource) => void;
+  liveTranscript?: Promise<LiveTranscript>;
+  cleanupTier?: 'default' | 'priority';
 }
 
 function resolveApiKey(apiKey?: string): string {
@@ -41,21 +56,25 @@ function resolveApiKey(apiKey?: string): string {
 
 export async function runTranscriptionAndCleanup(
   input: DictationRunInput,
-  hooks?: { afterTranscribe?: (rawText: string) => void }
+  options?: DictationPipelineOptions
 ): Promise<DictationPipelineResult> {
   const client = getClient(input.apiKey);
   const vocabulary = await loadVocabulary();
   const transcriptionStartedAt = Date.now();
-  const rawText = await transcribe(client, input, vocabulary);
+  const live = await options?.liveTranscript;
+  const streamed = live && 'text' in live ? live.text : undefined;
+  const rawText = streamed ?? await transcribe(client, input, vocabulary);
+  const transcriptionModel = streamed ? LIVE_TRANSCRIPTION_MODEL : input.transcriptionModel;
   logTiming('transcription request', transcriptionStartedAt);
-  hooks?.afterTranscribe?.(rawText);
+  options?.afterTranscribe?.(rawText, { model: transcriptionModel, live });
   const cleanupResult = await cleanup(
-    client, input.cleanupModel, input.cleanupStyle, rawText, vocabulary
+    client, input.cleanupModel, input.cleanupStyle, rawText, vocabulary, options?.cleanupTier
   );
   return {
     rawText,
     cleanedText: cleanupResult.cleanedText,
-    cleanupUsage: cleanupResult.usage
+    cleanupUsage: cleanupResult.usage,
+    transcriptionModel
   };
 }
 
@@ -111,7 +130,8 @@ async function cleanup(
   cleanupModel: string,
   cleanupStyle: CleanupStyle,
   rawText: string,
-  vocabulary: Awaited<ReturnType<typeof loadVocabulary>>
+  vocabulary: Awaited<ReturnType<typeof loadVocabulary>>,
+  serviceTier?: DictationPipelineOptions['cleanupTier']
 ): Promise<{ cleanedText: string; usage: CleanupUsage }> {
   if (shouldSimulateCleanupFailure()) {
     throw new Error('Dev simulation: cleanup failed after transcription succeeded.');
@@ -120,6 +140,7 @@ async function cleanup(
   const cleanupStartedAt = Date.now();
   const response = await client.responses.create({
     model: cleanupModel,
+    ...(serviceTier && { service_tier: serviceTier }),
     ...(cleanupModel === 'gpt-6-luna' ? { reasoning: { effort: 'none' as const } } : {}),
     instructions: buildCleanupInstructions({
       rawText,
@@ -138,7 +159,10 @@ async function cleanup(
 
   return {
     cleanedText,
-    usage: readCleanupUsage(response.usage)
+    usage: {
+      ...readCleanupUsage(response.usage),
+      ...(response.service_tier && { serviceTier: response.service_tier })
+    }
   };
 }
 

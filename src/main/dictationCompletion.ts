@@ -26,6 +26,7 @@ export interface FinalizeDictationInput {
   cleanupModel: string;
   cleanupUsage: CleanupUsage;
   context: DictationCompletionContext;
+  paste?: () => Promise<void>;
   onHistorySaved?: () => void;
   onHistoryFailed?: (error: unknown) => void;
 }
@@ -34,7 +35,7 @@ export async function finalizeDictationSuccess(
   input: FinalizeDictationInput
 ): Promise<DictationRunResult> {
   const deliveryStartedAt = Date.now();
-  const delivery = await deliverCleanedText(input.cleanedText, input.deliveryBehavior);
+  const delivery = await deliverCleanedText(input.cleanedText, input.deliveryBehavior, input.paste);
   logTiming('delivery', deliveryStartedAt);
 
   const usageEstimate = estimateUsage({
@@ -42,7 +43,8 @@ export async function finalizeDictationSuccess(
     transcriptionModel: input.transcriptionModel,
     cleanupModel: input.cleanupModel,
     cleanupInputTokens: input.cleanupUsage.inputTokens,
-    cleanupOutputTokens: input.cleanupUsage.outputTokens
+    cleanupOutputTokens: input.cleanupUsage.outputTokens,
+    cleanupServiceTier: input.cleanupUsage.serviceTier
   });
 
   const warnings: DictationCompletionWarning[] = [];

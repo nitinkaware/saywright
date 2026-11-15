@@ -43,7 +43,9 @@ export async function loadProductionHarness({ vocabulary = [], openaiModule, rev
       } else if (specifier === 'electron') {
         source = source.replaceAll("'electron'", "'./electron-stub.mjs'");
         await writeFile(join(dirname(outputPath), 'electron-stub.mjs'),
-          `export const app = { getPath: () => ${JSON.stringify(directory)} };`);
+          `export const app = { getPath: () => ${JSON.stringify(directory)} };
+           export const clipboard = { writeText() {} };
+           export const ipcMain = globalThis.dictationTestIpc;`);
       } else if (specifier === 'openai' && openaiModule) {
         source = source.replaceAll("'openai'", JSON.stringify(pathToFileURL(openaiModule).href));
       }

@@ -145,14 +145,14 @@ export function updateRecoveryStatus(id: string, status: DictationRecoveryStatus
   `).run(status, new Date().toISOString(), id);
 }
 
-export function updateRecoveryRawText(id: string, rawText: string): void {
+export function updateRecoveryRawText(id: string, rawText: string, transcriptionModel: string): void {
   const run = getRecoveryRun(id);
 
   requireDatabase().prepare(`
     UPDATE dictation_recovery_runs
-    SET raw_text = ?, status = 'cleaning', updated_at = ?
+    SET raw_text = ?, transcription_model = ?, status = 'cleaning', updated_at = ?
     WHERE id = ?
-  `).run(rawText, new Date().toISOString(), id);
+  `).run(rawText, transcriptionModel, new Date().toISOString(), id);
 
   if (run) {
     clearRecoveryAudio(run);

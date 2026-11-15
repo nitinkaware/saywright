@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "build:benchmark": "electron-vite build --mode benchmark",
     "icons:mac": "node scripts/generate-icons.mjs",
     "icons:win": "node scripts/generate-windows-icon.mjs",
     "pack:mac": "npm run icons:mac && npm run build && electron-builder --mac dir --arm64",
@@ -14,9 +15,10 @@
     "pack:win": "npm run icons:win && npm run build && electron-builder --win dir --x64",
     "dist:win": "npm run icons:win && npm run build && electron-builder --win --x64",
     "smoke:vocabulary": "node scripts/manual-vocabulary-cleanup-smoke.mjs",
-    "test:pipeline": "node --test scripts/test-dictation-pipeline.mjs scripts/test-transcription-vocabulary.mjs",
+    "test:pipeline": "node --test scripts/test-dictation-pipeline.mjs scripts/test-transcription-vocabulary.mjs scripts/test-live-transcription.mjs",
     "benchmark:vocabulary": "node scripts/benchmark-recognition-vocabulary.mjs",
     "benchmark:dictation": "node scripts/benchmark-dictation.mjs",
+    "benchmark:live": "node scripts/benchmark-live-dictation.mjs",
     "smoke:cleanup": "node scripts/check-cleanup-quality.mjs",
     "typecheck": "tsc --noEmit",
     "fonts:download": "node scripts/download-fonts.mjs"
@@ -26,12 +28,14 @@
     "openai": "^6.38.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "ws": "^8.22.2",
     "zustand": "^5.0.13"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^5.2.0",
     "electron": "^42.2.0",
     "electron-builder": "^26.8.1",
@@ -48,6 +52,7 @@
     },
     "files": [
       "out/**/*",
+      "!out/benchmark/**/*",
       "package.json",
       "node_modules/openai/**/*"
     ],

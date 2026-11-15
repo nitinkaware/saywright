@@ -108,6 +108,7 @@ type SettingsFormPayload = Omit<AppSettings, 'onboardingCompleted'>;
 export function readSettingsFromForm(
   form: {
     apiKey: string;
+    transcriptionMode: AppSettings['transcriptionMode'];
     transcriptionModel: string;
     cleanupModel: string;
     dictationShortcut: string;
@@ -121,6 +122,7 @@ export function readSettingsFromForm(
 ): SettingsFormPayload {
   return {
     apiKey: form.apiKey.trim(),
+    transcriptionMode: form.transcriptionMode,
     transcriptionModel: normalizeTranscriptionModel(form.transcriptionModel),
     cleanupModel: normalizeCleanupModel(form.cleanupModel),
     modelDefaultsVersion: settings.modelDefaultsVersion,

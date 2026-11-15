@@ -5,6 +5,7 @@ import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../sha
 import { listHistory } from './historyStore';
 import { getUsageSummary } from './usageStore';
 import { canAutoPasteOnPlatform, isWindowsPlatform } from '../shared/platform';
+import { LIVE_TRANSCRIPTION_MODEL } from '../shared/modelRegistry';
 
 type MediaAccessStatus = ReturnType<typeof systemPreferences.getMediaAccessStatus>;
 
@@ -39,10 +40,9 @@ export async function testApiKey(state: AppState): Promise<HealthCheckResult> {
 
   try {
     const client = new OpenAI({ apiKey: state.settings.apiKey });
-    await Promise.all([
-      client.models.retrieve(state.settings.cleanupModel),
-      client.models.retrieve(state.settings.transcriptionModel)
-    ]);
+    const models = [state.settings.transcriptionModel, state.settings.cleanupModel];
+    if (state.settings.transcriptionMode === 'live') models.unshift(LIVE_TRANSCRIPTION_MODEL);
+    await Promise.all(models.map((model) => client.models.retrieve(model)));
 
     const result: HealthCheckResult = {
       id: 'apiKey',
@@ -50,12 +50,13 @@ export async function testApiKey(state: AppState): Promise<HealthCheckResult> {
       status: 'ready',
       message: 'API key is valid.',
       required: true,
-      detail: `Verified access to ${state.settings.transcriptionModel} and ${state.settings.cleanupModel}.`,
+      detail: `Verified access to ${models.join(', ')}.`,
       actions: [{ id: 'settings', label: 'Open settings' }]
     };
     state.apiKeyTestCache = {
       apiKey: state.settings.apiKey,
       cleanupModel: state.settings.cleanupModel,
+      transcriptionMode: state.settings.transcriptionMode,
       transcriptionModel: state.settings.transcriptionModel,
       result
     };
@@ -77,6 +78,7 @@ export async function testApiKey(state: AppState): Promise<HealthCheckResult> {
     state.apiKeyTestCache = {
       apiKey: state.settings.apiKey,
       cleanupModel: state.settings.cleanupModel,
+      transcriptionMode: state.settings.transcriptionMode,
       transcriptionModel: state.settings.transcriptionModel,
       result
     };
@@ -123,6 +125,7 @@ function apiKeyCheck(state: AppState): HealthCheckResult {
     ready &&
     state.apiKeyTestCache?.apiKey === state.settings.apiKey &&
     state.apiKeyTestCache.cleanupModel === state.settings.cleanupModel &&
+    state.apiKeyTestCache.transcriptionMode === state.settings.transcriptionMode &&
     state.apiKeyTestCache.transcriptionModel === state.settings.transcriptionModel
   ) {
     return state.apiKeyTestCache.result;

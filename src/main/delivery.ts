@@ -5,7 +5,9 @@ import type { DeliveryResult, ReturnBehavior } from '../shared/settings';
 
 const execFileAsync = promisify(execFile);
 
-export async function deliverCleanedText(text: string, behavior: ReturnBehavior): Promise<DeliveryResult> {
+export async function deliverCleanedText(
+  text: string, behavior: ReturnBehavior, paste: () => Promise<void> = pasteIntoActiveApp
+): Promise<DeliveryResult> {
   clipboard.writeText(text);
 
   if (behavior !== 'autoPaste') {
@@ -18,7 +20,7 @@ export async function deliverCleanedText(text: string, behavior: ReturnBehavior)
 
   try {
     await sleep(80);
-    await pasteIntoActiveApp();
+    await paste();
 
     return {
       behavior,
@@ -41,7 +43,7 @@ function sleep(milliseconds: number): Promise<void> {
   });
 }
 
-async function pasteIntoActiveApp(): Promise<void> {
+export async function pasteIntoActiveApp(): Promise<void> {
   if (process.platform === 'darwin') {
     await execFileAsync('osascript', [
       '-e',

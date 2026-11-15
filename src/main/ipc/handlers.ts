@@ -1,6 +1,5 @@
 import { clipboard, ipcMain } from 'electron';
 import type { AppState } from '../appState';
-import { runDictation } from '../dictationRun';
 import {
   closeHistoryStore,
   deleteHistoryEntry,
@@ -39,7 +38,7 @@ import { dictationShortcutChanged, isDictationShortcutRegistered, rebindDictatio
 import { updateTrayMenu } from '../trayMenu';
 import { hideOverlay, sendOverlayState, showOverlay } from '../windows/overlayWindow';
 import { sendRecorderCommand } from '../windows/mainWindow';
-import type { DictationRunInput, DictationRunResult } from '../../shared/dictation';
+import type { DictationRunResult } from '../../shared/dictation';
 import { normalizeCleanupStyle } from '../../shared/dictation';
 import type { DictationHistoryEntry } from '../../shared/history';
 import type { OverlayState } from '../../shared/overlay';
@@ -50,23 +49,6 @@ import type { DictationRecoveryRun } from '../../shared/recovery';
 import type { VocabularyEntry } from '../../shared/vocabulary';
 
 export function registerIpcHandlers(state: AppState): void {
-  ipcMain.handle('dictation:run', async (event, input: DictationRunInput) => {
-    const sender = event.sender;
-
-    return runDictation(input, {
-      returnBehavior: state.settings.returnBehavior,
-      historyLimit: state.settings.historyLimit,
-      budget: {
-        monthlyBudgetEnabled: state.settings.monthlyBudgetEnabled,
-        monthlyBudgetUsd: state.settings.monthlyBudgetUsd,
-        budgetWarningThresholdPercent: state.settings.budgetWarningThresholdPercent
-      },
-      onPhase: (phase) => {
-        sender.send('dictation:phase', phase);
-      }
-    });
-  });
-
   ipcMain.handle('clipboard:write-text', (_event, text: string) => {
     clipboard.writeText(text);
     return true;

@@ -60,6 +60,7 @@ export function normalizeSettings(candidate: unknown): AppSettings {
     apiKey: readOptionalString(source.apiKey),
     dictationShortcut: readDictationShortcut(source),
     lastCleanupStyle: normalizeCleanupStyle(source.lastCleanupStyle),
+    transcriptionMode: source.transcriptionMode === 'file' ? 'file' : DEFAULT_SETTINGS.transcriptionMode,
     transcriptionModel: upgradeDefaults
       ? DEFAULT_SETTINGS.transcriptionModel
       : normalizeTranscriptionModel(source.transcriptionModel),

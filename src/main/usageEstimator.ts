@@ -1,4 +1,4 @@
-import { getCleanupModel, getTranscriptionModel } from '../shared/modelRegistry';
+import { getCleanupModel, getTranscriptionModel, LIVE_TRANSCRIPTION_MODEL, LIVE_TRANSCRIPTION_USD_PER_MINUTE } from '../shared/modelRegistry';
 import type { UsageEstimate, UsageEstimateStatus } from '../shared/usage';
 
 export interface UsageEstimateInput {
@@ -7,6 +7,7 @@ export interface UsageEstimateInput {
   cleanupModel: string;
   cleanupInputTokens: number;
   cleanupOutputTokens: number;
+  cleanupServiceTier?: string;
 }
 
 export function estimateUsage(input: UsageEstimateInput): UsageEstimate {
@@ -17,7 +18,8 @@ export function estimateUsage(input: UsageEstimateInput): UsageEstimate {
   const cleanupCost = estimateCleanupCost(
     input.cleanupModel,
     input.cleanupInputTokens,
-    input.cleanupOutputTokens
+    input.cleanupOutputTokens,
+    input.cleanupServiceTier
   );
   const estimatedTotalCostUsd =
     transcriptionCost === null && cleanupCost === null
@@ -38,26 +40,31 @@ export function estimateUsage(input: UsageEstimateInput): UsageEstimate {
 }
 
 function estimateTranscriptionCost(model: string, audioDurationMs: number): number | null {
-  const pricing = getTranscriptionModel(model)?.pricing;
+  const usdPerMinute = model === LIVE_TRANSCRIPTION_MODEL
+    ? LIVE_TRANSCRIPTION_USD_PER_MINUTE
+    : getTranscriptionModel(model)?.pricing.usdPerMinute;
 
-  if (!pricing) {
+  if (usdPerMinute === undefined) {
     return null;
   }
 
-  return roundCost((Math.max(0, audioDurationMs) / 60000) * pricing.usdPerMinute);
+  return roundCost((Math.max(0, audioDurationMs) / 60000) * usdPerMinute);
 }
 
-function estimateCleanupCost(model: string, inputTokens: number, outputTokens: number): number | null {
+function estimateCleanupCost(
+  model: string, inputTokens: number, outputTokens: number, serviceTier?: string
+): number | null {
   const pricing = getCleanupModel(model)?.pricing;
 
   if (!pricing) {
     return null;
   }
 
-  return roundCost(
+  const multiplier = model === 'gpt-6-luna' && (serviceTier === 'fast' || serviceTier === 'priority') ? 2 : 1;
+  return roundCost(multiplier * (
     (Math.max(0, inputTokens) / 1_000_000) * pricing.inputUsdPerMillion +
       (Math.max(0, outputTokens) / 1_000_000) * pricing.outputUsdPerMillion
-  );
+  ));
 }
 
 function resolveUsageEstimateStatus(

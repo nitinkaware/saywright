@@ -2,16 +2,18 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 import { resolve } from 'node:path';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   main: {
     build: {
+      outDir: resolve(__dirname, mode === 'benchmark' ? 'out/benchmark/main' : 'out/main'),
       rollupOptions: {
-        input: resolve(__dirname, 'src/main/index.ts')
+        input: resolve(__dirname, mode === 'benchmark' ? 'scripts/benchmarkApp.ts' : 'src/main/index.ts')
       }
     }
   },
   preload: {
     build: {
+      outDir: resolve(__dirname, mode === 'benchmark' ? 'out/benchmark/preload' : 'out/preload'),
       rollupOptions: {
         input: resolve(__dirname, 'src/preload/index.ts')
       }
@@ -22,6 +24,7 @@ export default defineConfig({
     plugins: [react()],
     publicDir: resolve(__dirname, 'src/renderer/public'),
     build: {
+      outDir: resolve(__dirname, mode === 'benchmark' ? 'out/benchmark/renderer' : 'out/renderer'),
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
@@ -30,4 +33,4 @@ export default defineConfig({
       }
     }
   }
-});
+}));

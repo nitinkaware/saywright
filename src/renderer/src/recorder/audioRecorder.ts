@@ -1,79 +1,145 @@
 export type AudioRecorderEvent =
   | { kind: 'started' }
-  | { kind: 'stopped'; audio: Blob; mimeType: string }
+  | { kind: 'stopped'; audio: Blob; mimeType: string; liveSessionId?: string }
   | { kind: 'canceled' };
 
 export interface AudioRecorder {
   start: () => Promise<void>;
   stop: () => void;
   cancel: () => void;
+  isStarting: () => boolean;
 }
+
+export interface AudioTap {
+  id: string;
+  finish: (sendTail: boolean) => Promise<void>;
+}
+
+const LIVE_SETUP_MS = 300;
 
 function preferredMimeType(): string {
   const options = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
   return options.find((type) => MediaRecorder.isTypeSupported(type)) ?? '';
 }
 
-export function createAudioRecorder(onEvent: (event: AudioRecorderEvent) => void): AudioRecorder {
+export function createAudioRecorder(
+  onEvent: (event: AudioRecorderEvent) => void,
+  tapAudio?: (stream: MediaStream, signal: AbortSignal) => Promise<AudioTap | undefined>
+): AudioRecorder {
   let recorder: MediaRecorder | null = null;
   let stream: MediaStream | null = null;
   let chunks: BlobPart[] = [];
   let mimeType = '';
   let shouldProcess = false;
+  let starting: AbortController | undefined;
+  let audioTap: AudioTap | undefined;
 
   return {
     async start() {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: { ideal: 1 } } });
-      chunks = [];
-      shouldProcess = true;
-      mimeType = preferredMimeType();
-      recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 })
-        : new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
-
-      recorder.addEventListener('dataavailable', (event) => {
-        if (event.data.size > 0) {
-          chunks.push(event.data);
+      if (recorder || starting) return;
+      const attempt = new AbortController();
+      starting = attempt;
+      try {
+        const input = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: { ideal: 1 } } });
+        if (attempt.signal.aborted) {
+          input.getTracks().forEach((track) => track.stop());
+          return;
         }
-      });
-
-      recorder.addEventListener('stop', () => {
+        stream = input;
+        const tap = tapAudio ? await prepareTap(input, attempt.signal) : undefined;
+        if (attempt.signal.aborted) {
+          await tap?.finish(false);
+          return;
+        }
+        audioTap = tap;
+        startRecorder(stream);
+      } catch (error) {
+        if (attempt.signal.aborted) return;
+        await audioTap?.finish(false);
+        audioTap = undefined;
         stream?.getTracks().forEach((track) => track.stop());
         stream = null;
-
-        if (shouldProcess) {
-          onEvent({
-            kind: 'stopped',
-            audio: new Blob(chunks, { type: mimeType || 'audio/webm' }),
-            mimeType: mimeType || 'audio/webm'
-          });
-        } else {
-          onEvent({ kind: 'canceled' });
-        }
-
         recorder = null;
-        chunks = [];
-      });
-
-      recorder.start();
-      onEvent({ kind: 'started' });
+        throw error;
+      } finally {
+        if (starting === attempt) starting = undefined;
+      }
     },
 
     stop() {
-      if (recorder && recorder.state !== 'inactive') {
-        recorder.stop();
-      }
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
     },
 
     cancel() {
       shouldProcess = false;
+      if (!recorder) {
+        starting?.abort();
+        starting = undefined;
+        stream?.getTracks().forEach((track) => track.stop());
+        stream = null;
+        onEvent({ kind: 'canceled' });
+      } else if (recorder.state !== 'inactive') recorder.stop();
+    },
 
-      if (recorder && recorder.state !== 'inactive') {
-        recorder.stop();
-        return;
-      }
-
-      onEvent({ kind: 'canceled' });
-    }
+    isStarting: () => starting !== undefined
   };
+
+  async function prepareTap(input: MediaStream, signal: AbortSignal): Promise<AudioTap | undefined> {
+    const setup = new AbortController();
+    let abort: () => void = () => {};
+    const canceled = new Promise<undefined>((resolve) => {
+      abort = () => {
+        setup.abort();
+        resolve(undefined);
+      };
+      signal.addEventListener('abort', abort, { once: true });
+    });
+    const timeout = setTimeout(abort, LIVE_SETUP_MS);
+    const pending = Promise.resolve().then(() => tapAudio!(input, setup.signal)).then(async (tap) => {
+      if (!setup.signal.aborted) return tap;
+      await tap?.finish(false);
+    }).catch(() => undefined);
+    try {
+      return await Promise.race([pending, canceled]);
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', abort);
+    }
+  }
+
+  function startRecorder(input: MediaStream): void {
+    chunks = [];
+    shouldProcess = true;
+    mimeType = preferredMimeType();
+    recorder = mimeType
+      ? new MediaRecorder(input, { mimeType, audioBitsPerSecond: 32000 })
+      : new MediaRecorder(input, { audioBitsPerSecond: 32000 });
+
+    recorder.addEventListener('dataavailable', (event) => {
+      if (event.data.size > 0) chunks.push(event.data);
+    });
+
+    recorder.addEventListener('stop', async () => {
+      const processAudio = shouldProcess;
+      let liveSessionId = audioTap?.id;
+      try {
+        if (audioTap) await audioTap.finish(processAudio);
+      } catch {
+        liveSessionId = undefined;
+      }
+      audioTap = undefined;
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      recorder = null;
+
+      const audio = processAudio ? new Blob(chunks, { type: mimeType || 'audio/webm' }) : undefined;
+      chunks = [];
+      onEvent(audio
+        ? { kind: 'stopped', audio, mimeType: mimeType || 'audio/webm', ...(liveSessionId && { liveSessionId }) }
+        : { kind: 'canceled' });
+    });
+
+    recorder.start();
+    onEvent({ kind: 'started' });
+  }
 }

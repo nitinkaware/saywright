@@ -12,6 +12,7 @@ export interface AppSettings {
   apiKey: string;
   dictationShortcut: string;
   lastCleanupStyle: CleanupStyle;
+  transcriptionMode: TranscriptionMode;
   transcriptionModel: string;
   cleanupModel: string;
   modelDefaultsVersion: number;
@@ -24,6 +25,7 @@ export interface AppSettings {
 }
 
 export type ReturnBehavior = 'copy' | 'autoPaste';
+export type TranscriptionMode = 'live' | 'file';
 
 export const DEFAULT_HISTORY_LIMIT = 50;
 export const MIN_HISTORY_LIMIT = 1;
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: '',
   dictationShortcut: DEFAULT_DICTATION_SHORTCUT,
   lastCleanupStyle: 'default',
+  transcriptionMode: 'live',
   transcriptionModel: DEFAULT_TRANSCRIPTION_MODEL,
   cleanupModel: DEFAULT_CLEANUP_MODEL,
   modelDefaultsVersion: 1,

@@ -16,6 +16,9 @@ import type { VocabularyEntry } from '../shared/vocabulary';
 
 export interface SaywrightApi {
   platform: NodeJS.Platform;
+  beginLiveTranscription: () => Promise<string | null>;
+  appendLiveAudio: (id: string, audio: ArrayBuffer) => void;
+  discardLiveTranscription: (id: string) => void;
   getSettings: () => Promise<SaveSettingsResult>;
   patchLastCleanupStyle: (cleanupStyle: CleanupStyle) => Promise<SaveSettingsResult>;
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
@@ -50,6 +53,9 @@ export interface SaywrightApi {
 
 const api: SaywrightApi = {
   platform: process.platform,
+  beginLiveTranscription: () => ipcRenderer.invoke('dictation:live-begin'),
+  appendLiveAudio: (id, audio) => ipcRenderer.send('dictation:live-audio', id, audio),
+  discardLiveTranscription: (id) => ipcRenderer.send('dictation:live-discard', id),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   patchLastCleanupStyle: (cleanupStyle) =>

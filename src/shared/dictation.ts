@@ -27,6 +27,7 @@ export function normalizeCleanupStyle(value: unknown): CleanupStyle {
 }
 
 export interface DictationRunInput {
+  liveSessionId?: string;
   apiKey?: string;
   audioBuffer: ArrayBuffer;
   audioDurationMs: number;

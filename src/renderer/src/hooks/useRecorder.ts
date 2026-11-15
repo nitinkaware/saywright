@@ -6,6 +6,7 @@ import {
 import type { ActiveProcessingPhase } from '../../../shared/overlay';
 import { DEFAULT_CLEANUP_MODEL, DEFAULT_TRANSCRIPTION_MODEL } from '../../../shared/modelRegistry';
 import { createAudioRecorder, type AudioRecorder } from '../recorder/audioRecorder';
+import { startLiveAudioTap } from '../recorder/liveAudioTap';
 import { storeMessageForPhase } from '../recorder/processingPresentation';
 import type { RecorderSnapshot } from '../state/appStore';
 import { useAppStore } from '../state/appStore';
@@ -67,13 +68,14 @@ export function useRecorder(): RecorderControls {
   );
 
   const processRecording = useCallback(
-    async (audio: Blob, mimeType: string) => {
+    async (audio: Blob, mimeType: string, liveSessionId?: string) => {
       const { settings } = useAppStore.getState();
       const audioDurationMs = Date.now() - recordingStartedAtRef.current;
       const cleanupStyle = cleanupStyleRef.current;
 
       try {
         const result = await window.saywright.runDictation({
+          liveSessionId,
           apiKey: settings.apiKey,
           audioBuffer: await audio.arrayBuffer(),
           audioDurationMs,
@@ -95,6 +97,7 @@ export function useRecorder(): RecorderControls {
           processingPhase: 'idle'
         });
       } catch (error) {
+        if (liveSessionId) window.saywright.discardLiveTranscription(liveSessionId);
         console.error(error);
         void window.saywright.getRecoveryRuns().then(setRecoveryRuns).catch(console.error);
         commitSnapshot({
@@ -156,13 +159,16 @@ export function useRecorder(): RecorderControls {
         processingPhase: 'transcribing',
         lastRecordingDuration
       });
-      void processRecordingRef.current(event.audio, event.mimeType);
-    });
+      void processRecordingRef.current(event.audio, event.mimeType, event.liveSessionId);
+    }, startLiveAudioTap);
 
     audioRecorderRef.current = recorder;
 
     return () => {
       window.clearInterval(timerHandleRef.current);
+      if (recorder.isStarting() || useAppStore.getState().recorderState === 'recording') {
+        recorder.cancel();
+      }
     };
   }, []);
 
@@ -212,6 +218,11 @@ export function useRecorder(): RecorderControls {
   const toggleRecording = useCallback(async () => {
     const { recorderState, settings } = useAppStore.getState();
 
+    if (audioRecorderRef.current?.isStarting()) {
+      cancelRecording();
+      return;
+    }
+
     if (recorderState === 'recording') {
       stopRecording();
       return;
@@ -222,7 +233,7 @@ export function useRecorder(): RecorderControls {
     }
 
     await startRecording(settings.lastCleanupStyle);
-  }, [startRecording, stopRecording]);
+  }, [cancelRecording, startRecording, stopRecording]);
 
   const copyCleanedText = useCallback(async () => {
     const cleanedText = useAppStore.getState().cleanedText.trim();

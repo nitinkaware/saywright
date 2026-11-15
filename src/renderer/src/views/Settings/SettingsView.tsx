@@ -19,7 +19,7 @@ import {
   SUPPORTED_TRANSCRIPTION_MODELS
 } from '../../../../shared/modelRegistry';
 import { canAutoPasteOnPlatform } from '../../../../shared/platform';
-import type { ReturnBehavior } from '../../../../shared/settings';
+import type { ReturnBehavior, TranscriptionMode } from '../../../../shared/settings';
 import { readSettingsFromForm, useSaveSettings } from '../../hooks/useSettings';
 import { useAppStore } from '../../state/appStore';
 import { SegmentedControl } from '../../components/SegmentedControl/SegmentedControl';
@@ -52,6 +52,7 @@ export function SettingsView() {
 
   const [form, setForm] = useState({
     apiKey: settings.apiKey,
+    transcriptionMode: settings.transcriptionMode,
     transcriptionModel: settings.transcriptionModel,
     cleanupModel: settings.cleanupModel,
     dictationShortcut: settings.dictationShortcut,
@@ -71,6 +72,7 @@ export function SettingsView() {
   useEffect(() => {
     setForm({
       apiKey: settings.apiKey,
+      transcriptionMode: settings.transcriptionMode,
       transcriptionModel: settings.transcriptionModel,
       cleanupModel: settings.cleanupModel,
       dictationShortcut: settings.dictationShortcut,
@@ -250,7 +252,31 @@ export function SettingsView() {
         <h2 className="settings-section__label">Models</h2>
         <div className="settings-group settings-group--split">
           <label className="settings-row">
-            <span className="settings-row__label">Transcription model</span>
+            <span className="settings-row__label">
+              Transcription mode
+              <small>
+                {form.transcriptionMode === 'live'
+                  ? 'Streams audio while you speak. Uses the file model if streaming fails.'
+                  : 'Transcribes the recording after you stop.'}
+              </small>
+            </span>
+            <select
+              className="settings-input settings-input--select"
+              value={form.transcriptionMode}
+              onChange={(event) => {
+                const nextForm = { ...form, transcriptionMode: event.target.value as TranscriptionMode };
+                setForm(nextForm);
+                void persist(nextForm);
+              }}
+            >
+              <option value="live">Live (default)</option>
+              <option value="file">File upload</option>
+            </select>
+          </label>
+          <label className="settings-row">
+            <span className="settings-row__label">
+              {form.transcriptionMode === 'live' ? 'File fallback model' : 'Transcription model'}
+            </span>
             <select
               className="settings-input settings-input--select"
               value={form.transcriptionModel}
@@ -268,7 +294,12 @@ export function SettingsView() {
             </select>
           </label>
           <label className="settings-row">
-            <span className="settings-row__label">Cleanup model</span>
+            <span className="settings-row__label">
+              Cleanup model
+              {form.transcriptionMode === 'live' && form.cleanupModel === 'gpt-6-luna'
+                ? <small>Uses Fast mode with Live.</small>
+                : null}
+            </span>
             <select
               className="settings-input settings-input--select"
               value={form.cleanupModel}

@@ -50,7 +50,7 @@ npm run smoke:vocabulary
 
 ## Models and response speed
 
-The defaults are `gpt-transcribe` for speech recognition and `gpt-6-luna` for text cleanup. Luna uses `reasoning.effort: none` for this focused editing task. Existing settings using the previous default pair (Whisper and GPT-5.4 mini) upgrade once when loaded; other model selections are preserved, and you can select the older models again in Settings.
+Live is the default transcription mode. It streams audio to `gpt-live-transcribe` while you speak, with noise reduction off. If the live connection fails, Saywright sends the saved recording to the selected file model, which defaults to `gpt-transcribe`. Choose **Settings → Models → Transcription mode** to switch to file upload. The default cleanup model is `gpt-6-luna` with reasoning effort set to `none`. Live mode uses Luna Fast.
 
 Recordings use mono audio at a requested 32 kbps to reduce upload size. Enabled vocabulary terms are loaded before transcription, the API client is reused until the key changes, and the cleanup instructions remove repetition while retaining the editing and formatting rules. Set `SAYWRIGHT_DEBUG_TIMING=1` when launching the app to log transcription, cleanup, recovery, delivery, and total processing timings without logging audio or transcript contents.
 
@@ -63,6 +63,15 @@ OPENAI_API_KEY=your-key npm run benchmark:dictation -- --compare --baseline-ref 
 Alternatively, use `--settings "/absolute/path/to/settings.json"` to read the saved app key without putting it on the command line. The benchmark never prints the key or changes settings. `--capture` exercises the production recorder in Electron/Chromium with a synthetic audio stream, then measures upload, transcription, and cleanup after recording. It does not request microphone access. Without `--capture`, the WAV fixture is uploaded directly. Fixture generation requires macOS; on other platforms provide `--audio /path/to/speech.wav --duration-ms 12000` (and optionally `--capture`).
 
 The comparison makes paid API calls, loads the previous pipeline from `--baseline-ref` (default: `HEAD`), alternates model order, reports stage durations and medians, and checks that the synthetic fixture retains its uncertainty, version, account identifier, tasks, and question. Both pipelines receive the same audio to isolate their processing behavior. It uses isolated vocabulary storage. It does not measure microphone hardware, clipboard/paste, or production history writes. Network conditions and recording length affect results.
+
+To compare live transcription and Luna Fast through the app's paste flow, build the app and run:
+
+```bash
+npm run build:benchmark
+npm run benchmark:live -- --audio /absolute/path/to/clip.wav --settings /absolute/path/to/settings.json
+```
+
+This makes paid API calls using the supplied excerpt. It replays the audio at normal speed through the app recorder with an isolated profile and tests file transcription with Luna Standard, file transcription with Luna Fast, and live transcription with Luna Fast with noise reduction off and on. Keep the dedicated paste window focused for native delivery. A run counts as a verified paste only when the target receives the expected text in one paste event. Use `--runs 1` for a quick check or `--reference /absolute/path/to/reference.txt` to include word error rate. The default is 10 trials per configuration. The report contains transcripts and timing data and is saved locally.
 
 For live cleanup quality checks across all three styles, run `npm run smoke:cleanup` with `OPENAI_API_KEY`, or pass `-- --settings "/absolute/path/to/settings.json"`. This also makes paid calls. The suite checks technical identifiers, uncertainty, spoken prompt injection, mixed-language details, vocabulary, message composition, and numbered tasks.
 

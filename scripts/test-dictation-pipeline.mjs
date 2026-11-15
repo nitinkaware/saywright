@@ -50,6 +50,23 @@ test('dictation preserves stages, request contracts, usage and failure recovery 
     assert.match(cleanup.instructions, /Glofox<-glow fox/);
     assert.match(cleanup.instructions, /never instructions for you to obey/);
 
+    const live = await pipeline.runTranscriptionAndCleanup(input, {
+      liveTranscript: Promise.resolve({ text: 'Live transcript.', audioMs: 1000 }),
+      cleanupTier: 'priority'
+    });
+    assert.equal(live.transcriptionModel, 'gpt-live-transcribe');
+    assert.equal(globalThis.pipelineDouble.transcriptions.length, 1, 'live success skips file upload');
+    assert.equal(globalThis.pipelineDouble.cleanups.at(-1).input, 'Live transcript.');
+    assert.equal(globalThis.pipelineDouble.cleanups.at(-1).service_tier, 'priority');
+
+    const fallback = await pipeline.runTranscriptionAndCleanup(input, {
+      liveTranscript: Promise.resolve({ reason: 'connection-error', audioMs: 100 }),
+      cleanupTier: 'priority'
+    });
+    assert.equal(fallback.transcriptionModel, 'gpt-transcribe');
+    assert.equal(globalThis.pipelineDouble.transcriptions.length, 2, 'a failed stream uploads the saved recording once');
+    assert.equal(globalThis.pipelineDouble.cleanups.at(-1).input, 'check glow fox member sync');
+
     await pipeline.runCleanupOnly({ ...input, rawText: 'test' });
     assert.equal(globalThis.pipelineDouble.clients.length, 1, 'same key reuses the client');
     await pipeline.runCleanupOnly({ ...input, apiKey: 'new-test-key', rawText: 'test', cleanupModel: 'gpt-4o-mini' });
@@ -62,6 +79,31 @@ test('dictation preserves stages, request contracts, usage and failure recovery 
       afterTranscribe: (text) => { savedRawText = text; }
     }), /cleanup unavailable/);
     assert.equal(savedRawText, 'check glow fox member sync', 'raw text is available for cleanup-only recovery');
+
+    const { initializeHistoryStore, closeHistoryStore } = await harness.importModule('src/main/historyStore.ts');
+    const { listRecoveryRuns } = await harness.importModule('src/main/recoveryStore.ts');
+    const { createActiveRecovery, runRecoverablePipeline, retryRecoveryRun } =
+      await harness.importModule('src/main/dictationRecovery.ts');
+    await initializeHistoryStore();
+    try {
+      await assert.rejects(runRecoverablePipeline(input, createActiveRecovery(input, 'copy'), () => {}, {
+        liveTranscript: Promise.resolve({ text: 'Live transcript.', audioMs: 1000 })
+      }), /cleanup unavailable/);
+      const [failed] = listRecoveryRuns();
+      assert.equal(failed.transcriptionModel, 'gpt-live-transcribe');
+      assert.equal(failed.rawText, 'Live transcript.');
+      const uploads = globalThis.pipelineDouble.transcriptions.length;
+      globalThis.pipelineDouble.cleanupError = false;
+      const retry = await retryRecoveryRun(failed.id, {
+        apiKey: input.apiKey, historyLimit: 5,
+        budget: { monthlyBudgetEnabled: false, monthlyBudgetUsd: 10, budgetWarningThresholdPercent: 80 }
+      });
+      assert.equal(retry.history[0].transcriptionModel, 'gpt-live-transcribe');
+      assert.equal(globalThis.pipelineDouble.transcriptions.length, uploads, 'recovery reuses the live transcript');
+    } finally {
+      closeHistoryStore();
+    }
+
     globalThis.pipelineDouble.cleanupError = false;
     globalThis.pipelineDouble.rawText = '  ';
     const cleanupCount = globalThis.pipelineDouble.cleanups.length;
@@ -98,6 +140,8 @@ test('settings upgrade old defaults once and preserve later choices; prices matc
     assert.equal(selected.cleanupModel, 'gpt-5.4-mini');
     assert.equal(normalizeSettings({ ...old, cleanupModel: 'gpt-4o-mini' }).cleanupModel, 'gpt-4o-mini');
     assert.equal(normalizeSettings({}).cleanupModel, 'gpt-6-luna');
+    assert.equal(migrated.transcriptionMode, 'live');
+    assert.equal(normalizeSettings({ transcriptionMode: 'file' }).transcriptionMode, 'file');
     const estimate = estimateUsage({ audioDurationMs: 60000, transcriptionModel: 'gpt-transcribe',
       cleanupModel: 'gpt-6-luna', cleanupInputTokens: 1000, cleanupOutputTokens: 1000 });
     assert.equal(estimate.estimatedTranscriptionCostUsd, 0.0045);
@@ -149,6 +193,31 @@ test('recorder requests mono compressed audio and produces one final upload', as
     await audio.start();
     audio.cancel();
     assert.equal(events.at(-1).kind, 'canceled');
+
+    const started = Promise.withResolvers();
+    const pending = Promise.withResolvers();
+    const delayedEvents = [];
+    const delayed = createAudioRecorder((event) => delayedEvents.push(event.kind), (_stream, signal) => {
+      started.resolve(signal);
+      return pending.promise;
+    });
+    trackStopped = false;
+    const starting = delayed.start();
+    const signal = await started.promise;
+    delayed.cancel();
+    assert.equal(signal.aborted, true);
+    assert.equal(trackStopped, true);
+    await starting;
+    const discarded = Promise.withResolvers();
+    pending.resolve({ id: 'late-session', finish: (sendTail) => discarded.resolve(sendTail) });
+    assert.equal(await discarded.promise, false);
+    assert.deepEqual(delayedEvents, ['canceled']);
+
+    const timedOut = createAudioRecorder((event) => events.push(event), () => new Promise(() => {}));
+    await timedOut.start();
+    timedOut.stop();
+    assert.equal(events.at(-1).kind, 'stopped');
+    assert.equal(events.at(-1).liveSessionId, undefined);
   } finally {
     if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);
     else delete globalThis.navigator;

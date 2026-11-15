@@ -100,6 +100,8 @@ export const SUPPORTED_CLEANUP_MODELS: CleanupModel[] = [
 ];
 
 export const DEFAULT_TRANSCRIPTION_MODEL = 'gpt-transcribe';
+export const LIVE_TRANSCRIPTION_MODEL = 'gpt-live-transcribe';
+export const LIVE_TRANSCRIPTION_USD_PER_MINUTE = 0.017;
 export const DEFAULT_CLEANUP_MODEL = 'gpt-6-luna';
 
 export function isSupportedTranscriptionModel(model: string): boolean {

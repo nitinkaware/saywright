@@ -1,4 +1,5 @@
 import type { VocabularyEntry } from '../shared/vocabulary';
+import { LIVE_TRANSCRIPTION_MODEL } from '../shared/modelRegistry';
 
 export function buildTranscriptionHints(
   model: string,
@@ -6,7 +7,8 @@ export function buildTranscriptionHints(
 ): { keywords?: string[]; prompt?: string } {
   const terms: string[] = [];
   const seen = new Set<string>();
-  const byteLimit = model === 'gpt-transcribe' ? 1800 : 200;
+  const supportsKeywords = model === 'gpt-transcribe' || model === LIVE_TRANSCRIPTION_MODEL;
+  const byteLimit = supportsKeywords ? 1800 : 200;
   let bytes = 0;
 
   for (const entry of vocabulary) {
@@ -22,5 +24,5 @@ export function buildTranscriptionHints(
   }
 
   if (!terms.length) return {};
-  return model === 'gpt-transcribe' ? { keywords: terms } : { prompt: terms.join(', ') };
+  return supportsKeywords ? { keywords: terms } : { prompt: terms.join(', ') };
 }

@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, type AppSettings } from '../shared/settings';
 interface ApiKeyTestCache {
   apiKey: string;
   cleanupModel: string;
+  transcriptionMode: AppSettings['transcriptionMode'];
   transcriptionModel: string;
   result: HealthCheckResult;
 }
