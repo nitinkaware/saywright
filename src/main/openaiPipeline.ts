@@ -7,7 +7,8 @@ import { loadVocabulary } from './vocabularyStore';
 import { logTiming } from './timing';
 import { buildTranscriptionHints } from './transcriptionVocabulary';
 import type { LiveTranscript } from './liveTranscription';
-import { LIVE_TRANSCRIPTION_MODEL } from '../shared/modelRegistry';
+import { GROQ_CLEANUP_MODEL, LIVE_TRANSCRIPTION_MODEL } from '../shared/modelRegistry';
+import { runGroqCleanup } from './groqCleanup';
 
 // Keep one client for the current key; a settings change replaces it immediately.
 let cachedClient: { apiKey: string; client: OpenAI } | undefined;
@@ -42,6 +43,16 @@ export interface DictationPipelineOptions {
   afterTranscribe?: (rawText: string, source: TranscriptionSource) => void;
   liveTranscript?: Promise<LiveTranscript>;
   cleanupTier?: 'default' | 'priority';
+  groqApiKey?: string;
+}
+
+interface CleanupInput {
+  apiKey?: string;
+  groqApiKey?: string;
+  cleanupModel: string;
+  cleanupStyle: CleanupStyle;
+  rawText: string;
+  cleanupTier?: DictationPipelineOptions['cleanupTier'];
 }
 
 function resolveApiKey(apiKey?: string): string {
@@ -67,9 +78,14 @@ export async function runTranscriptionAndCleanup(
   const transcriptionModel = streamed ? LIVE_TRANSCRIPTION_MODEL : input.transcriptionModel;
   logTiming('transcription request', transcriptionStartedAt);
   options?.afterTranscribe?.(rawText, { model: transcriptionModel, live });
-  const cleanupResult = await cleanup(
-    client, input.cleanupModel, input.cleanupStyle, rawText, vocabulary, options?.cleanupTier
-  );
+  const cleanupResult = await cleanup({
+    apiKey: input.apiKey,
+    groqApiKey: options?.groqApiKey,
+    cleanupModel: input.cleanupModel,
+    cleanupStyle: input.cleanupStyle,
+    rawText,
+    cleanupTier: options?.cleanupTier
+  }, vocabulary);
   return {
     rawText,
     cleanedText: cleanupResult.cleanedText,
@@ -78,16 +94,11 @@ export async function runTranscriptionAndCleanup(
   };
 }
 
-export async function runCleanupOnly(input: {
-  apiKey?: string;
-  cleanupModel: string;
-  cleanupStyle: CleanupStyle;
-  rawText: string;
-}): Promise<{ cleanedText: string; cleanupUsage: CleanupUsage }> {
-  const client = getClient(input.apiKey);
-  const cleanupResult = await cleanup(
-    client, input.cleanupModel, input.cleanupStyle, input.rawText, await loadVocabulary()
-  );
+export async function runCleanupOnly(input: CleanupInput): Promise<{
+  cleanedText: string;
+  cleanupUsage: CleanupUsage;
+}> {
+  const cleanupResult = await cleanup(input, await loadVocabulary());
 
   return {
     cleanedText: cleanupResult.cleanedText,
@@ -126,30 +137,37 @@ async function transcribe(
 }
 
 async function cleanup(
-  client: OpenAI,
-  cleanupModel: string,
-  cleanupStyle: CleanupStyle,
-  rawText: string,
-  vocabulary: Awaited<ReturnType<typeof loadVocabulary>>,
-  serviceTier?: DictationPipelineOptions['cleanupTier']
+  input: CleanupInput,
+  vocabulary: Awaited<ReturnType<typeof loadVocabulary>>
 ): Promise<{ cleanedText: string; usage: CleanupUsage }> {
   if (shouldSimulateCleanupFailure()) {
     throw new Error('Dev simulation: cleanup failed after transcription succeeded.');
   }
 
   const cleanupStartedAt = Date.now();
+  const { rawText, cleanupModel, cleanupStyle, cleanupTier } = input;
+  const instructions = buildCleanupInstructions({ rawText, cleanupStyle, vocabulary });
+  const result = cleanupModel === GROQ_CLEANUP_MODEL
+    ? await runGroqCleanup({ apiKey: input.groqApiKey, instructions, rawText })
+    : await cleanupWithOpenAI(getClient(input.apiKey), cleanupModel, instructions, rawText, cleanupTier);
+  logTiming('cleanup request', cleanupStartedAt);
+  return result;
+}
+
+async function cleanupWithOpenAI(
+  client: OpenAI,
+  cleanupModel: string,
+  instructions: string,
+  rawText: string,
+  serviceTier?: DictationPipelineOptions['cleanupTier']
+): Promise<{ cleanedText: string; usage: CleanupUsage }> {
   const response = await client.responses.create({
     model: cleanupModel,
     ...(serviceTier && { service_tier: serviceTier }),
     ...(cleanupModel === 'gpt-6-luna' ? { reasoning: { effort: 'none' as const } } : {}),
-    instructions: buildCleanupInstructions({
-      rawText,
-      cleanupStyle,
-      vocabulary
-    }),
+    instructions,
     input: rawText
   });
-  logTiming('cleanup request', cleanupStartedAt);
 
   const cleanedText = response.output_text?.trim();
 

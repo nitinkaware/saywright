@@ -52,6 +52,8 @@ npm run smoke:vocabulary
 
 Live is the default transcription mode. It streams audio to `gpt-live-transcribe` while you speak, with noise reduction off. If the live connection fails, Saywright sends the saved recording to the selected file model, which defaults to `gpt-transcribe`. Choose **Settings → Models → Transcription mode** to switch to file upload. The default cleanup model is `gpt-6-luna` with reasoning effort set to `none`. Live mode uses Luna Fast.
 
+To try Groq, save and test your key in **Settings → Account**, then select **Qwen 3.8 27B (Groq)** under **Settings → Models → Cleanup model**. Groq receives transcript text and relevant vocabulary hints for all three cleanup styles. OpenAI handles transcription. If Groq cleanup fails, retry the saved transcript from History.
+
 Recordings use mono audio at a requested 32 kbps to reduce upload size. Enabled vocabulary terms are loaded before transcription, the API client is reused until the key changes, and the cleanup instructions remove repetition while retaining the editing and formatting rules. Set `SAYWRIGHT_DEBUG_TIMING=1` when launching the app to log transcription, cleanup, recovery, delivery, and total processing timings without logging audio or transcript contents.
 
 Run a real API comparison with a synthetic spoken fixture:
@@ -74,6 +76,8 @@ npm run benchmark:live -- --audio /absolute/path/to/clip.wav --settings /absolut
 This makes paid API calls using the supplied excerpt. It replays the audio at normal speed through the app recorder with an isolated profile and tests file transcription with Luna Standard, file transcription with Luna Fast, and live transcription with Luna Fast with noise reduction off and on. Keep the dedicated paste window focused for native delivery. A run counts as a verified paste only when the target receives the expected text in one paste event. Use `--runs 1` for a quick check or `--reference /absolute/path/to/reference.txt` to include word error rate. The default is 10 trials per configuration. The report contains transcripts and timing data and is saved locally.
 
 For live cleanup quality checks across all three styles, run `npm run smoke:cleanup` with `OPENAI_API_KEY`, or pass `-- --settings "/absolute/path/to/settings.json"`. This also makes paid calls. The suite checks technical identifiers, uncertainty, spoken prompt injection, mixed-language details, vocabulary, message composition, and numbered tasks.
+
+With `GROQ_API_KEY` in the benchmark environment, pass `--compare-groq` to either `benchmark:live` or `smoke:cleanup` to compare Groq with Luna Fast. In the Live benchmark, both providers use OpenAI Live transcription and the same supplied audio.
 
 On October 8, 2026, a five-run comparison using a synthetic 12.18-second recording through the production Chromium recorder measured median transcription of **1.23 seconds vs 1.86 seconds**, and total transcription plus cleanup of **3.01 seconds vs 3.49 seconds** (about 14% faster). Estimated cost was **$0.001023 vs about $0.002878** per fixture (about 64% lower). These are small-sample observations, not latency guarantees; they exclude speaking time and delivery. The compressed upload was about 48 KB.
 
@@ -142,6 +146,6 @@ Windows may show a SmartScreen warning because the installer is unsigned. Only r
 ## Current limits
 
 - The app is not signed, notarized, or auto-updating.
-- API-key storage is prototype-grade local JSON, not OS credential storage.
+- The OpenAI key is stored in local settings JSON. The Groq key uses OS-backed encryption.
 - Linux is out of scope.
 - Pricing estimates are local estimates and need review whenever model pricing changes.

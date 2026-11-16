@@ -111,6 +111,17 @@
   line-height: 1.35;
 }
 
+.settings-groq-key {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.settings-groq-key__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
 .settings-row--check span {
   color: var(--ink-2);
   font-size: var(--text-sm);

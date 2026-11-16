@@ -5,6 +5,94 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadProductionHarness } from './production-harness.mjs';
 
+test('Groq uses a separate credential and recovers from unusable cleanup without another transcription', async (t) => {
+  const harness = await loadProductionHarness({ vocabulary: [
+    { id: 'glofox', term: 'Glofox', spokenLike: ['glow fox'], context: 'Member sync', enabled: true }
+  ] });
+  try {
+    const { GROQ_CLEANUP_MODEL } = await harness.importModule('src/shared/modelRegistry.ts');
+    const { runCleanupOnly } = await harness.importModule('src/main/openaiPipeline.ts');
+    const { normalizeSettings } = await harness.importModule('src/main/settingsStore.ts');
+    const { estimateUsage } = await harness.importModule('src/main/usageEstimator.ts');
+    const { initializeHistoryStore, closeHistoryStore } = await harness.importModule('src/main/historyStore.ts');
+    const { listRecoveryRuns } = await harness.importModule('src/main/recoveryStore.ts');
+    const { createActiveRecovery, runRecoverablePipeline, retryRecoveryRun } =
+      await harness.importModule('src/main/dictationRecovery.ts');
+    const rawText = 'um check glow fox and user arrow profile';
+    const cleanedText = 'Check Glofox and user->profile.';
+    const request = {
+      apiKey: 'openai-test-key', groqApiKey: 'groq-test-key',
+      cleanupStyle: 'default', cleanupModel: GROQ_CLEANUP_MODEL, rawText
+    };
+    const groqResponse = (content, finish_reason = 'stop') => Response.json({
+      choices: [{ message: { content }, finish_reason }],
+      usage: { prompt_tokens: 100, completion_tokens: 25 }
+    });
+    let response = groqResponse(cleanedText);
+    const sent = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+      sent.push({ url, authorization: options.headers.Authorization, body: JSON.parse(options.body) });
+      return response;
+    });
+
+    const result = await runCleanupOnly(request);
+    assert.equal(result.cleanedText, cleanedText);
+    assert.deepEqual(result.cleanupUsage, { inputTokens: 100, outputTokens: 25 });
+    assert.equal(sent[0].url, 'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(sent[0].authorization, 'Bearer groq-test-key');
+    assert.equal(sent[0].body.model, GROQ_CLEANUP_MODEL);
+    assert.equal(sent[0].body.reasoning_effort, 'none');
+    assert.equal(sent[0].body.stream, false);
+    assert.equal(sent[0].body.service_tier, undefined);
+    assert.match(sent[0].body.messages[0].content, /Glofox<-glow fox/);
+    assert.match(sent[0].body.messages[0].content, /Never translate/);
+    assert.match(sent[0].body.messages[0].content, /user->profile/);
+    assert.deepEqual(sent[0].body.messages[1], { role: 'user', content: rawText });
+    assert.equal(normalizeSettings({ cleanupModel: GROQ_CLEANUP_MODEL }).cleanupModel, GROQ_CLEANUP_MODEL);
+    assert.equal(estimateUsage({
+      audioDurationMs: 1000, transcriptionModel: 'gpt-live-transcribe',
+      cleanupModel: GROQ_CLEANUP_MODEL, cleanupInputTokens: 100, cleanupOutputTokens: 25
+    }).estimatedCleanupCostUsd, 0.00018);
+    await assert.rejects(runCleanupOnly({ ...request, groqApiKey: undefined }), /Add a Groq API key/);
+    assert.equal(sent.length, 1);
+    response = groqResponse(cleanedText, 'length');
+    await assert.rejects(runCleanupOnly(request), /truncated/);
+    response = groqResponse(' ');
+    await assert.rejects(runCleanupOnly(request), /no usable cleanup text/);
+
+    const input = {
+      ...request, audioBuffer: new ArrayBuffer(16), audioDurationMs: 1000,
+      mimeType: 'audio/webm', transcriptionModel: 'gpt-transcribe'
+    };
+    await initializeHistoryStore();
+    try {
+      response = new Response('upstream details', { status: 429 });
+      const before = sent.length;
+      await assert.rejects(runRecoverablePipeline(input, createActiveRecovery(input, 'copy'), () => {}, {
+        groqApiKey: 'groq-test-key', liveTranscript: Promise.resolve({ text: rawText, audioMs: 1000 })
+      }), /Groq rate limit/);
+      assert.equal(sent.length, before + 1, 'one failed attempt without a provider fallback');
+      const [failed] = listRecoveryRuns();
+      assert.equal(failed.rawText, rawText);
+      assert.equal(failed.cleanupModel, GROQ_CLEANUP_MODEL);
+
+      response = groqResponse(cleanedText);
+      const recovered = await retryRecoveryRun(failed.id, {
+        groqApiKey: 'replacement-groq-test-key', historyLimit: 5,
+        budget: { monthlyBudgetEnabled: false, monthlyBudgetUsd: 10, budgetWarningThresholdPercent: 80 }
+      });
+      assert.equal(recovered.cleanedText, cleanedText);
+      assert.equal(recovered.history[0].cleanupModel, GROQ_CLEANUP_MODEL);
+      assert.equal(sent.length, before + 2, 'retry only submits the saved text');
+      assert.equal(sent.at(-1).authorization, 'Bearer replacement-groq-test-key');
+    } finally {
+      closeHistoryStore();
+    }
+  } finally {
+    await harness.dispose();
+  }
+});
+
 test('dictation preserves stages, request contracts, usage and failure recovery boundaries', async () => {
   const temporary = await mkdtemp(join(tmpdir(), 'pipeline-test-'));
   const mockPath = join(temporary, 'openai.mjs');

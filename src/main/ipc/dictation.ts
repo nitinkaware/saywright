@@ -54,6 +54,7 @@ export function registerDictationIpc(state: AppState, options: DictationIpcOptio
       },
       pipeline: {
         cleanupTier,
+        groqApiKey: state.groqApiKey,
         liveTranscript: liveRequested
           ? transcript ?? Promise.resolve({ reason: 'capture-unavailable', audioMs: 0 })
           : undefined,

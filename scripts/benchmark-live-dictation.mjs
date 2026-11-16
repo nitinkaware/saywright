@@ -12,12 +12,13 @@ const { values } = parseArgs({ options: {
   reference: { type: 'string' },
   delivery: { type: 'string', default: 'native' },
   runs: { type: 'string', default: '10' },
+  'compare-groq': { type: 'boolean' },
   help: { type: 'boolean' }
 } });
 
 if (values.help) {
-  console.log('Run npm run build:benchmark first, then npm run benchmark:live -- --audio /path/to/clip.wav [--settings /path/to/settings.json] [--output /path/to/results.jsonl] [--reference /path/to/reference.txt] [--delivery native|electron] [--runs 10]');
-  console.log('Runs the real app, sends the supplied excerpt to OpenAI, and pastes into a dedicated window. Keep that window focused.');
+  console.log('Run npm run build:benchmark first, then npm run benchmark:live -- --audio /path/to/clip.wav [--settings /path/to/settings.json] [--output /path/to/results.jsonl] [--reference /path/to/reference.txt] [--delivery native|electron] [--runs 10] [--compare-groq]');
+  console.log('Sends the excerpt to OpenAI and pastes into a dedicated window. --compare-groq also sends the transcript to Groq and requires GROQ_API_KEY. Keep the target window focused.');
   process.exit(0);
 }
 
@@ -37,6 +38,9 @@ const key = process.env.OPENAI_API_KEY || (values.settings
   ? JSON.parse(await readFile(values.settings, 'utf8')).apiKey : undefined);
 if (typeof key !== 'string' || !key.trim()) {
   throw new Error('Set OPENAI_API_KEY or pass --settings.');
+}
+if (values['compare-groq'] && !process.env.GROQ_API_KEY?.trim()) {
+  throw new Error('Set GROQ_API_KEY for --compare-groq.');
 }
 const reference = values.reference && await readFile(values.reference, 'utf8');
 const { default: electron } = await import('electron');
@@ -59,6 +63,7 @@ try {
       SAYWRIGHT_BENCHMARK_PROFILE: profile,
       SAYWRIGHT_BENCHMARK_OUTPUT: output,
       SAYWRIGHT_BENCHMARK_DELIVERY: values.delivery,
+      SAYWRIGHT_BENCHMARK_GROQ: values['compare-groq'] ? '1' : '0',
       SAYWRIGHT_BENCHMARK_RUNS: String(runs)
     }
   });
@@ -88,13 +93,14 @@ try {
       medianStartToPasteMs: median(passed.map((sample) => sample.startToPasteMs)),
       medianStopToTranscriptMs: median(passed.map((sample) => sample.stopToTranscriptMs)),
       medianCleanupMs: median(passed.map((sample) => sample.cleanupMs)),
+      slowestCleanupMs: passed.length ? Math.max(...passed.map((sample) => sample.cleanupMs)) : null,
       medianDeliveryMs: median(passed.map((sample) => sample.deliveryMs)),
       servedTiers: [...new Set(passed.map((sample) => sample.servedTier ?? 'unreported'))],
       estimatedCostUsd: all.reduce((total, sample) => total + (sample.estimatedCostUsd ?? 0), 0),
       ...(reference && { medianWordErrorRate: median(passed.map((sample) => wordErrorRate(reference, sample.rawText))) })
     }));
   }
-  if (code !== 0 || samples.length !== 4 * runs ||
+  if (code !== 0 || samples.length !== (values['compare-groq'] ? 2 : 4) * runs ||
     samples.some((sample) => !sample.pasteVerified || sample.fallback)) {
     process.exitCode = 1;
   }

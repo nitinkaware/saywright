@@ -21,6 +21,8 @@ import {
   testApiKey
 } from '../healthService';
 import { retryRecoveryRun } from '../dictationRecovery';
+import { loadGroqApiKey } from '../groqCredentials';
+import { registerGroqKeyIpc } from './groqKey';
 import {
   assertDictationShortcut,
   loadSettings,
@@ -49,6 +51,8 @@ import type { DictationRecoveryRun } from '../../shared/recovery';
 import type { VocabularyEntry } from '../../shared/vocabulary';
 
 export function registerIpcHandlers(state: AppState): void {
+  registerGroqKeyIpc(state);
+
   ipcMain.handle('clipboard:write-text', (_event, text: string) => {
     clipboard.writeText(text);
     return true;
@@ -67,6 +71,7 @@ export function registerIpcHandlers(state: AppState): void {
 
     return retryRecoveryRun(id, {
       apiKey: state.settings.apiKey,
+      groqApiKey: state.groqApiKey,
       historyLimit: state.settings.historyLimit,
       budget: {
         monthlyBudgetEnabled: state.settings.monthlyBudgetEnabled,
@@ -201,6 +206,7 @@ export function registerIpcHandlers(state: AppState): void {
 
 export async function bootstrapApp(state: AppState): Promise<void> {
   state.settings = await loadSettings();
+  state.groqApiKey = await loadGroqApiKey();
 
   try {
     await initializeHistoryStore();

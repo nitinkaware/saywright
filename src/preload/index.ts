@@ -22,6 +22,9 @@ export interface SaywrightApi {
   getSettings: () => Promise<SaveSettingsResult>;
   patchLastCleanupStyle: (cleanupStyle: CleanupStyle) => Promise<SaveSettingsResult>;
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
+  hasGroqApiKey: () => Promise<boolean>;
+  saveGroqApiKey: (key: string | null) => Promise<boolean>;
+  testGroqApiKey: () => Promise<void>;
   runDictation: (input: DictationRunInput) => Promise<DictationRunResult>;
   getHistory: () => Promise<DictationHistoryEntry[]>;
   deleteHistoryEntry: (id: number) => Promise<DictationHistoryEntry[]>;
@@ -58,6 +61,9 @@ const api: SaywrightApi = {
   discardLiveTranscription: (id) => ipcRenderer.send('dictation:live-discard', id),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
+  hasGroqApiKey: () => ipcRenderer.invoke('settings:groq-key-status'),
+  saveGroqApiKey: (key) => ipcRenderer.invoke('settings:save-groq-key', key),
+  testGroqApiKey: () => ipcRenderer.invoke('settings:test-groq-key'),
   patchLastCleanupStyle: (cleanupStyle) =>
     ipcRenderer.invoke('settings:patch-last-cleanup-style', cleanupStyle),
   runDictation: (input) => ipcRenderer.invoke('dictation:run', input),

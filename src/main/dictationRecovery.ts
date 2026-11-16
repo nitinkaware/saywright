@@ -111,7 +111,7 @@ export async function runRecoverablePipeline(
 
 export async function retryRecoveryRun(
   id: string,
-  context: DictationCompletionContext & { apiKey?: string }
+  context: DictationCompletionContext & { apiKey?: string; groqApiKey?: string }
 ): Promise<DictationRunResult> {
   const run = getRecoveryRun(id);
 
@@ -139,11 +139,12 @@ export async function retryRecoveryRun(
     const pipelineResult = run.rawText
       ? await runCleanupOnly({
           apiKey: context.apiKey,
+          groqApiKey: context.groqApiKey,
           cleanupModel: run.cleanupModel,
           cleanupStyle: run.cleanupStyle,
           rawText: run.rawText
         })
-      : await retryFullPipeline(run, context.apiKey, (rawText) => {
+      : await retryFullPipeline(run, context, (rawText) => {
           failureStage = 'cleanup';
           updateRecoveryRawText(run.id, rawText, run.transcriptionModel);
         });
@@ -175,7 +176,7 @@ export async function retryRecoveryRun(
 
 async function retryFullPipeline(
   run: StoredRecoveryRun,
-  apiKey: string | undefined,
+  keys: { apiKey?: string; groqApiKey?: string },
   afterTranscribe: (rawText: string) => void
 ): Promise<{ cleanedText: string; cleanupUsage: CleanupUsage }> {
   const audio = await readFile(run.audioPath);
@@ -185,7 +186,7 @@ async function retryFullPipeline(
   ) as ArrayBuffer;
   const result = await runTranscriptionAndCleanup(
     {
-      apiKey,
+      apiKey: keys.apiKey,
       audioBuffer,
       audioDurationMs: run.audioDurationMs,
       mimeType: run.mimeType,
@@ -193,7 +194,7 @@ async function retryFullPipeline(
       cleanupModel: run.cleanupModel,
       cleanupStyle: run.cleanupStyle
     },
-    { afterTranscribe }
+    { afterTranscribe, groqApiKey: keys.groqApiKey }
   );
 
   return {

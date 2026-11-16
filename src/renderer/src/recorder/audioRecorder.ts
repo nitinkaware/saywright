@@ -4,7 +4,7 @@ export type AudioRecorderEvent =
   | { kind: 'canceled' };
 
 export interface AudioRecorder {
-  start: () => Promise<void>;
+  start: (beforeCapture?: () => Promise<void>) => Promise<void>;
   stop: () => void;
   cancel: () => void;
   isStarting: () => boolean;
@@ -35,11 +35,15 @@ export function createAudioRecorder(
   let audioTap: AudioTap | undefined;
 
   return {
-    async start() {
+    async start(beforeCapture) {
       if (recorder || starting) return;
       const attempt = new AbortController();
       starting = attempt;
       try {
+        if (beforeCapture) {
+          await beforeCapture();
+          if (attempt.signal.aborted) return;
+        }
         const input = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: { ideal: 1 } } });
         if (attempt.signal.aborted) {
           input.getTracks().forEach((track) => track.stop());

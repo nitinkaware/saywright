@@ -4,7 +4,7 @@ import {
   type CleanupStyle
 } from '../../../shared/dictation';
 import type { ActiveProcessingPhase } from '../../../shared/overlay';
-import { DEFAULT_CLEANUP_MODEL, DEFAULT_TRANSCRIPTION_MODEL } from '../../../shared/modelRegistry';
+import { DEFAULT_CLEANUP_MODEL, DEFAULT_TRANSCRIPTION_MODEL, GROQ_CLEANUP_MODEL } from '../../../shared/modelRegistry';
 import { createAudioRecorder, type AudioRecorder } from '../recorder/audioRecorder';
 import { startLiveAudioTap } from '../recorder/liveAudioTap';
 import { storeMessageForPhase } from '../recorder/processingPresentation';
@@ -176,7 +176,14 @@ export function useRecorder(): RecorderControls {
     async (cleanupStyle: CleanupStyle) => {
       try {
         cleanupStyleRef.current = cleanupStyle;
-        await audioRecorderRef.current?.start();
+        const { settings } = useAppStore.getState();
+        await audioRecorderRef.current?.start(settings.cleanupModel === GROQ_CLEANUP_MODEL
+          ? async () => {
+              if (!(await window.saywright.hasGroqApiKey())) {
+                throw new Error('Add a Groq API key in Settings to use Qwen cleanup.');
+              }
+            }
+          : undefined);
       } catch (error) {
         commitSnapshot({
           recorderState: 'error',

@@ -5,7 +5,7 @@ import type { HealthCheckResult, HealthSummary, PrivacyPaneTarget } from '../sha
 import { listHistory } from './historyStore';
 import { getUsageSummary } from './usageStore';
 import { canAutoPasteOnPlatform, isWindowsPlatform } from '../shared/platform';
-import { LIVE_TRANSCRIPTION_MODEL } from '../shared/modelRegistry';
+import { GROQ_CLEANUP_MODEL, LIVE_TRANSCRIPTION_MODEL } from '../shared/modelRegistry';
 
 type MediaAccessStatus = ReturnType<typeof systemPreferences.getMediaAccessStatus>;
 
@@ -40,7 +40,8 @@ export async function testApiKey(state: AppState): Promise<HealthCheckResult> {
 
   try {
     const client = new OpenAI({ apiKey: state.settings.apiKey });
-    const models = [state.settings.transcriptionModel, state.settings.cleanupModel];
+    const models = [state.settings.transcriptionModel];
+    if (state.settings.cleanupModel !== GROQ_CLEANUP_MODEL) models.push(state.settings.cleanupModel);
     if (state.settings.transcriptionMode === 'live') models.unshift(LIVE_TRANSCRIPTION_MODEL);
     await Promise.all(models.map((model) => client.models.retrieve(model)));
 

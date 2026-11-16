@@ -2,21 +2,27 @@ import { app, BrowserWindow, type WebContents } from 'electron';
 import { appendFile, readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { DictationRunResult } from '../src/shared/dictation';
-import { LIVE_TRANSCRIPTION_USD_PER_MINUTE } from '../src/shared/modelRegistry';
+import { DEFAULT_CLEANUP_MODEL, GROQ_CLEANUP_MODEL, LIVE_TRANSCRIPTION_USD_PER_MINUTE } from '../src/shared/modelRegistry';
 import type { AppState } from '../src/main/appState';
 import { deliverCleanedText, pasteIntoActiveApp } from '../src/main/delivery';
 import type { DictationEvent, DictationProfile } from '../src/main/ipc/dictation';
 import type { LiveTranscript } from '../src/main/liveTranscription';
 import { sendRecorderCommand } from '../src/main/windows/mainWindow';
 
+const liveLuna = { name: 'live-filter-off', cleanupTier: 'priority', noiseReduction: false } as const;
 const variants = [
   { name: 'before', cleanupTier: 'default' },
   { name: 'cleanup-fast', cleanupTier: 'priority' },
-  { name: 'live-filter-off', cleanupTier: 'priority', noiseReduction: false },
+  liveLuna,
   { name: 'live-filter-on', cleanupTier: 'priority', noiseReduction: true }
 ] as const;
 
-type Variant = (typeof variants)[number];
+const cleanupVariants = [
+  liveLuna,
+  { name: 'live-groq', cleanupModel: GROQ_CLEANUP_MODEL, cleanupTier: undefined, noiseReduction: false }
+] as const;
+
+type Variant = (typeof variants)[number] | (typeof cleanupVariants)[number];
 
 interface Trial {
   variant: Variant;
@@ -50,7 +56,8 @@ export function createDictationBenchmark(): DictationBenchmark {
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
   app.commandLine.appendSwitch('disable-renderer-backgrounding');
   const delivery = process.env.SAYWRIGHT_BENCHMARK_DELIVERY === 'electron' ? 'electron' : 'native';
-  return new DictationBenchmark(audio, output, runs, delivery);
+  const compareGroq = process.env.SAYWRIGHT_BENCHMARK_GROQ === '1';
+  return new DictationBenchmark(audio, output, runs, delivery, compareGroq ? cleanupVariants : variants);
 }
 
 export class DictationBenchmark {
@@ -58,7 +65,8 @@ export class DictationBenchmark {
   private target?: BrowserWindow;
 
   constructor(
-    private audio: string, private output: string, private runs: number, private delivery: 'native' | 'electron'
+    private audio: string, private output: string, private runs: number,
+    private delivery: 'native' | 'electron', private variants: readonly Variant[]
   ) {}
 
   get profile(): DictationProfile {
@@ -106,6 +114,7 @@ export class DictationBenchmark {
     const duration = await this.prepareReplay(recorder.webContents);
 
     state.settings.returnBehavior = 'autoPaste';
+    state.groqApiKey = process.env.GROQ_API_KEY?.trim() ?? '';
     const target = new BrowserWindow({
       title: 'Saywright Benchmark Paste Target',
       width: 520, height: 260,
@@ -150,8 +159,8 @@ export class DictationBenchmark {
       console.log(`Benchmarking ${duration.toFixed(2)}s of audio with ${this.delivery} paste.`);
       if (this.delivery === 'native') console.log('Keep the paste target focused.');
       for (let round = 0; round < this.runs; round++) {
-        for (let index = 0; index < variants.length; index++) {
-          const variant = variants[(round + index) % variants.length];
+        for (let index = 0; index < this.variants.length; index++) {
+          const variant = this.variants[(round + index) % this.variants.length];
           await this.measure(state, recorder.webContents, variant, round + 1, duration);
         }
       }
@@ -207,6 +216,11 @@ export class DictationBenchmark {
       throw new Error('The paste target lost focus before a trial started.');
     }
     await this.target!.webContents.executeJavaScript('window.resetTarget()');
+    state.settings.cleanupModel = 'cleanupModel' in variant ? variant.cleanupModel : DEFAULT_CLEANUP_MODEL;
+    recorder.send('settings:changed', {
+      settings: state.settings,
+      dictationShortcutRegistered: state.dictationShortcutRegistered
+    });
     const trial: Trial = { variant, start: Date.now() };
     this.trial = trial;
     sendRecorderCommand(state, 'recorder:toggle-from-shortcut');
@@ -225,6 +239,7 @@ export class DictationBenchmark {
     const extraLiveCost = fallback && live ? live.audioMs / 60000 * LIVE_TRANSCRIPTION_USD_PER_MINUTE : 0;
     const sample = {
       variant: variant.name,
+      cleanupModel: state.settings.cleanupModel,
       delivery: this.delivery,
       round,
       fixtureMs: Math.round(duration * 1000),

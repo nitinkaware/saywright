@@ -15,6 +15,7 @@ import {
   MIN_MONTHLY_BUDGET_USD
 } from '../../../../shared/settings';
 import {
+  GROQ_CLEANUP_MODEL,
   SUPPORTED_CLEANUP_MODELS,
   SUPPORTED_TRANSCRIPTION_MODELS
 } from '../../../../shared/modelRegistry';
@@ -24,6 +25,7 @@ import { readSettingsFromForm, useSaveSettings } from '../../hooks/useSettings';
 import { useAppStore } from '../../state/appStore';
 import { SegmentedControl } from '../../components/SegmentedControl/SegmentedControl';
 import { ShortcutRecorder } from './ShortcutRecorder';
+import { GroqKeySettings } from './GroqKeySettings';
 import './SettingsView.css';
 
 function formatSavedAt(timestamp: number | null): string {
@@ -245,6 +247,7 @@ export function SettingsView() {
               onBlur={handleBlur}
             />
           </label>
+          <GroqKeySettings />
         </div>
       </section>
 
@@ -299,6 +302,8 @@ export function SettingsView() {
               {form.transcriptionMode === 'live' && form.cleanupModel === 'gpt-6-luna'
                 ? <small>Uses Fast mode with Live.</small>
                 : null}
+              {form.cleanupModel === GROQ_CLEANUP_MODEL &&
+                <small>Sends transcript text and relevant vocabulary hints to Groq.</small>}
             </span>
             <select
               className="settings-input settings-input--select"

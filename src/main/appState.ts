@@ -16,6 +16,7 @@ export interface AppState {
   overlayWindow: BrowserWindow | null;
   tray: Tray | null;
   settings: AppSettings;
+  groqApiKey: string;
   dictationShortcutRegistered: boolean;
   recorderState: RecorderState;
   latestOverlayState: OverlayState | null;
@@ -30,6 +31,7 @@ export function createAppState(): AppState {
     overlayWindow: null,
     tray: null,
     settings: { ...DEFAULT_SETTINGS },
+    groqApiKey: '',
     dictationShortcutRegistered: false,
     recorderState: 'idle',
     latestOverlayState: null,

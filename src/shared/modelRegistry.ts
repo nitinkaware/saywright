@@ -56,6 +56,8 @@ export const SUPPORTED_TRANSCRIPTION_MODELS: TranscriptionModel[] = [
   }
 ];
 
+export const GROQ_CLEANUP_MODEL = 'qwen/qwen3.8-27b';
+
 export const SUPPORTED_CLEANUP_MODELS: CleanupModel[] = [
   {
     id: 'gpt-6-luna',
@@ -96,6 +98,12 @@ export const SUPPORTED_CLEANUP_MODELS: CleanupModel[] = [
       inputUsdPerMillion: 0.15,
       outputUsdPerMillion: 0.6
     }
+  },
+  {
+    id: GROQ_CLEANUP_MODEL,
+    label: 'Qwen 3.8 27B (Groq)',
+    kind: 'cleanup',
+    pricing: { unit: 'millionTokens', inputUsdPerMillion: 0.8, outputUsdPerMillion: 4 }
   }
 ];
 
