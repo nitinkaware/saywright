@@ -3,6 +3,7 @@ import type { DictationRunInput, DictationRunResult } from '../../shared/dictati
 import type { ActiveProcessingPhase } from '../../shared/overlay';
 import type { AppState } from '../appState';
 import { runDictation } from '../dictationRun';
+import { pasteIntoActiveApp } from '../delivery';
 import { registerLiveDictation } from '../liveDictationIpc';
 import type { CleanupUsage, DictationPipelineOptions, TranscriptionSource } from '../openaiPipeline';
 
@@ -40,6 +41,7 @@ export function registerDictationIpc(state: AppState, options: DictationIpcOptio
     const liveRequested = transcript !== undefined || selected.mode === 'live';
     const cleanupTier = selected.cleanupTier ??
       (liveRequested && input.cleanupModel === 'gpt-6-luna' ? 'priority' : undefined);
+    const pasteTarget = state.overlayPasteTarget;
     const { result, cleanupUsage } = await runDictation(input, {
       returnBehavior: state.settings.returnBehavior,
       historyLimit: state.settings.historyLimit,
@@ -61,7 +63,9 @@ export function registerDictationIpc(state: AppState, options: DictationIpcOptio
         afterTranscribe: options.observe &&
           ((rawText, source) => options.observe?.({ kind: 'transcribed', rawText, source }))
       },
-      paste: options.paste
+      paste: options.paste ?? (pasteTarget?.stoppedFromOverlay
+        ? async () => pasteIntoActiveApp(await pasteTarget.pid)
+        : undefined)
     });
     options.observe?.({ kind: 'completed', result, cleanupUsage });
     return result;

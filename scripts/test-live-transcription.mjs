@@ -105,6 +105,44 @@ test('PCM capture sends the last partial chunk before acknowledging stop', async
   assert.equal(capture.process([[new Float32Array(128)]]), false);
 });
 
+test('the microphone meter sends only levels at 20 Hz and distinguishes speech energy from silence', async () => {
+  let Processor;
+  const levels = [];
+  class AudioWorkletProcessor {
+    port = { postMessage: (level) => levels.push(level) };
+  }
+  runInNewContext(await readFile(new URL('../src/renderer/src/recorder/micLevelWorklet.js', import.meta.url), 'utf8'), {
+    AudioWorkletProcessor,
+    sampleRate: 48000,
+    registerProcessor: (_name, processor) => { Processor = processor; }
+  });
+  const meter = new Processor();
+  meter.process([[new Float32Array(1200)]]);
+  assert.equal(levels.length, 0);
+  meter.process([[new Float32Array(1200)]]);
+  meter.process([[new Float32Array(2400).fill(0.02)]]);
+  meter.process([[new Float32Array(2400).fill(0.5)]]);
+  meter.process([[new Float32Array(2400)]]);
+  assert.equal(levels.length, 4);
+  assert.equal(levels[0], 0);
+  assert.ok(levels[1] > 0 && levels[1] < levels[2]);
+  assert.equal(levels[2], 1);
+  assert.equal(levels[3], 0);
+});
+
+test('the pill centers above the usable bottom edge of either display', async () => {
+  const harness = await loadProductionHarness();
+  try {
+    const { overlayFrame } = await harness.importModule('src/main/windows/overlayFrame.ts');
+    assert.deepEqual(overlayFrame({ x: 0, y: 28, width: 1280, height: 740 }),
+      { x: 538, y: 688, width: 204, height: 68 });
+    assert.deepEqual(overlayFrame({ x: -1920, y: -160, width: 1920, height: 1040 }),
+      { x: -1062, y: 800, width: 204, height: 68 });
+  } finally {
+    await harness.dispose();
+  }
+});
+
 test('live IPC requires the capture ID and abandons sessions on renderer reload', async () => {
   const handlers = new Map();
   const sessions = [];

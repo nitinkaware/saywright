@@ -11,7 +11,7 @@ import {
   normalizeTranscriptionModel,
   type AppSettings
 } from '../shared/settings';
-import { normalizeCleanupStyle, type CleanupStyle } from '../shared/dictation';
+import { normalizeCleanupStyle } from '../shared/dictation';
 import { canAutoPasteOnPlatform } from '../shared/platform';
 
 const SETTINGS_FILE = 'settings.json';
@@ -36,17 +36,6 @@ export async function saveSettings(settings: AppSettings): Promise<AppSettings> 
   await writeFile(path, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
 
   return normalized;
-}
-
-export async function patchLastCleanupStyle(
-  settings: AppSettings,
-  lastCleanupStyle: CleanupStyle
-): Promise<AppSettings> {
-  if (settings.lastCleanupStyle === lastCleanupStyle) {
-    return settings;
-  }
-
-  return saveSettings({ ...settings, lastCleanupStyle });
 }
 
 export function normalizeSettings(candidate: unknown): AppSettings {

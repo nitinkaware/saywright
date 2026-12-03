@@ -7,7 +7,7 @@ Saywright is a private, bring-your-own-key desktop dictation assistant for macOS
 ## Features
 
 - Global shortcut for hands-free start and stop.
-- Always-on-top recording overlay with timer, processing status, and cancel control.
+- Bottom-center recording pill with a soft start cue, a voice-reactive waveform, and Stop and Cancel controls. The pill shows a moving waveform during processing and closes after delivery. The timer is in the Dictate view.
 - OpenAI transcription plus conservative text cleanup that preserves names, technical terms, identifiers, and intent.
 - Copy-first delivery, with opt-in auto-paste for normal macOS and Windows apps.
 - Setup checks for API access, microphone permission, shortcut availability, auto-paste, local storage, and budget state.
@@ -53,6 +53,8 @@ npm run smoke:vocabulary
 Live is the default transcription mode. It streams audio to `gpt-live-transcribe` while you speak, with noise reduction off. If the live connection fails, Saywright sends the saved recording to the selected file model, which defaults to `gpt-transcribe`. Choose **Settings → Models → Transcription mode** to switch to file upload. The default cleanup model is `gpt-6-luna` with reasoning effort set to `none`. Live mode uses Luna Fast.
 
 To try Groq, save and test your key in **Settings → Account**, then select **Qwen 3.8 27B (Groq)** under **Settings → Models → Cleanup model**. Groq receives transcript text and relevant vocabulary hints for all three cleanup styles. OpenAI handles transcription. If Groq cleanup fails, retry the saved transcript from History.
+
+Choose **Default**, **Clear**, or **Polished** under **Settings → Models → Cleanup style**. The saved choice applies when each new recording starts.
 
 Recordings use mono audio at a requested 32 kbps to reduce upload size. Enabled vocabulary terms are loaded before transcription, the API client is reused until the key changes, and the cleanup instructions remove repetition while retaining the editing and formatting rules. Set `SAYWRIGHT_DEBUG_TIMING=1` when launching the app to log transcription, cleanup, recovery, delivery, and total processing timings without logging audio or transcript contents.
 

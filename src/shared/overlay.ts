@@ -1,5 +1,3 @@
-import type { CleanupStyle } from './dictation';
-
 export type RecorderState = 'idle' | 'recording' | 'processing' | 'done' | 'error';
 
 export type ProcessingPhase = 'idle' | 'transcribing' | 'cleaning' | 'delivering';
@@ -9,8 +7,5 @@ export type ActiveProcessingPhase = Exclude<ProcessingPhase, 'idle'>;
 
 export interface OverlayState {
   state: RecorderState;
-  processingPhase: ProcessingPhase;
-  timer: string;
   statusMessage: string;
-  cleanupStyle: CleanupStyle | null;
 }

@@ -1,10 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import {
-  normalizeCleanupStyle,
-  type CleanupStyle,
-  type DictationRunInput,
-  type DictationRunResult
-} from '../shared/dictation';
+import type { DictationRunInput, DictationRunResult } from '../shared/dictation';
 import type { ActiveProcessingPhase } from '../shared/overlay';
 import type { DictationHistoryEntry } from '../shared/history';
 import type { AppSettings, SaveSettingsResult } from '../shared/settings';
@@ -20,7 +15,6 @@ export interface SaywrightApi {
   appendLiveAudio: (id: string, audio: ArrayBuffer) => void;
   discardLiveTranscription: (id: string) => void;
   getSettings: () => Promise<SaveSettingsResult>;
-  patchLastCleanupStyle: (cleanupStyle: CleanupStyle) => Promise<SaveSettingsResult>;
   saveSettings: (settings: AppSettings) => Promise<SaveSettingsResult>;
   hasGroqApiKey: () => Promise<boolean>;
   saveGroqApiKey: (key: string | null) => Promise<boolean>;
@@ -43,13 +37,14 @@ export interface SaywrightApi {
   openPrivacyPane: (target: PrivacyPaneTarget) => Promise<void>;
   writeClipboard: (text: string) => Promise<boolean>;
   updateOverlay: (state: OverlayState) => void;
-  hideOverlay: () => void;
+  updateOverlayLevel: (level: number) => void;
   cancelFromOverlay: () => void;
-  setCleanupStyleFromOverlay: (cleanupStyle: CleanupStyle) => void;
+  stopFromOverlay: () => void;
   onToggleFromShortcut: (callback: () => void) => () => void;
   onCancelFromOverlay: (callback: () => void) => () => void;
-  onSetCleanupStyleFromOverlay: (callback: (cleanupStyle: CleanupStyle) => void) => () => void;
+  onStopFromOverlay: (callback: () => void) => () => void;
   onOverlayState: (callback: (state: OverlayState) => void) => () => void;
+  onOverlayLevel: (callback: (level: number) => void) => () => void;
   onDictationPhase: (callback: (phase: ActiveProcessingPhase) => void) => () => void;
   onSettingsChanged: (callback: (result: SaveSettingsResult) => void) => () => void;
 }
@@ -64,8 +59,6 @@ const api: SaywrightApi = {
   hasGroqApiKey: () => ipcRenderer.invoke('settings:groq-key-status'),
   saveGroqApiKey: (key) => ipcRenderer.invoke('settings:save-groq-key', key),
   testGroqApiKey: () => ipcRenderer.invoke('settings:test-groq-key'),
-  patchLastCleanupStyle: (cleanupStyle) =>
-    ipcRenderer.invoke('settings:patch-last-cleanup-style', cleanupStyle),
   runDictation: (input) => ipcRenderer.invoke('dictation:run', input),
   getHistory: () => ipcRenderer.invoke('history:list'),
   deleteHistoryEntry: (id) => ipcRenderer.invoke('history:delete', id),
@@ -84,10 +77,9 @@ const api: SaywrightApi = {
   openPrivacyPane: (target) => ipcRenderer.invoke('system:open-privacy-pane', target),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write-text', text),
   updateOverlay: (state) => ipcRenderer.send('overlay:update', state),
-  hideOverlay: () => ipcRenderer.send('overlay:hide'),
+  updateOverlayLevel: (level) => ipcRenderer.send('overlay:level', level),
   cancelFromOverlay: () => ipcRenderer.send('overlay:cancel-recording'),
-  setCleanupStyleFromOverlay: (cleanupStyle) =>
-    ipcRenderer.send('overlay:set-cleanup-style', cleanupStyle),
+  stopFromOverlay: () => ipcRenderer.send('overlay:stop-recording'),
   onToggleFromShortcut: (callback) => {
     const listener = (): void => callback();
     ipcRenderer.on('recorder:toggle-from-shortcut', listener);
@@ -104,14 +96,10 @@ const api: SaywrightApi = {
       ipcRenderer.removeListener('recorder:cancel-from-overlay', listener);
     };
   },
-  onSetCleanupStyleFromOverlay: (callback) => {
-    const listener = (_event: Electron.IpcRendererEvent, cleanupStyle?: CleanupStyle): void =>
-      callback(normalizeCleanupStyle(cleanupStyle));
-    ipcRenderer.on('recorder:set-cleanup-style', listener);
-
-    return () => {
-      ipcRenderer.removeListener('recorder:set-cleanup-style', listener);
-    };
+  onStopFromOverlay: (callback) => {
+    const listener = (): void => callback();
+    ipcRenderer.on('recorder:stop-from-overlay', listener);
+    return () => ipcRenderer.removeListener('recorder:stop-from-overlay', listener);
   },
   onOverlayState: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, state: OverlayState): void => callback(state);
@@ -120,6 +108,11 @@ const api: SaywrightApi = {
     return () => {
       ipcRenderer.removeListener('overlay:state', listener);
     };
+  },
+  onOverlayLevel: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, level: number): void => callback(level);
+    ipcRenderer.on('overlay:level', listener);
+    return () => ipcRenderer.removeListener('overlay:level', listener);
   },
   onDictationPhase: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, phase: ActiveProcessingPhase): void =>

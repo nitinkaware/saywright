@@ -4,20 +4,14 @@ import { useAppStore } from '../state/appStore';
 
 export function useOverlayBridge(): void {
   const recorderState = useAppStore((s) => s.recorderState);
-  const timer = useAppStore((s) => s.timer);
-  const message = useAppStore((s) => s.message);
-  const processingPhase = useAppStore((s) => s.processingPhase);
-  const recordingCleanupStyle = useAppStore((s) => s.recordingCleanupStyle);
+  const statusMessage = useAppStore((s) => s.recorderState === 'error' ? s.message : '');
 
   useEffect(() => {
     const overlayState: OverlayState = {
       state: recorderState,
-      processingPhase: recorderState === 'processing' ? processingPhase : 'idle',
-      timer,
-      statusMessage: message,
-      cleanupStyle: recordingCleanupStyle
+      statusMessage
     };
 
     window.saywright.updateOverlay(overlayState);
-  }, [recorderState, timer, message, processingPhase, recordingCleanupStyle]);
+  }, [recorderState, statusMessage]);
 }

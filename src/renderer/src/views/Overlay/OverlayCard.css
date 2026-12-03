@@ -1,7 +1,5 @@
 @import "../../styles/fonts.css";
 @import "../../styles/tokens.css";
-@import "../../styles/interaction.css";
-@import "../../styles/ghost-button.css";
 
 html,
 body,
@@ -13,201 +11,206 @@ body,
   background: transparent;
 }
 
-body {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  color: var(--ink);
-}
-
 #overlay {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: var(--space-xs);
-  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-sans);
 }
 
-.overlay-card {
+.recording-pill {
+  --wave-cyan: #7be7ff;
+  --wave-violet: #b8a2ff;
+  --wave-pink: #ffa0e7;
+  display: flex;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  padding: var(--space-sm) var(--space-md);
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  background: color-mix(in oklch, var(--paper) 98%, transparent);
-  box-shadow: 0 8px 24px oklch(16% 0.01 50 / 0.06);
-}
-
-.overlay-card[data-state='recording'] {
-  background: var(--paper);
-}
-
-.overlay-card__track {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  margin-bottom: var(--space-2xs);
-}
-
-.overlay-card__track-line {
-  height: 1px;
-  background: var(--rule);
-  transform-origin: left center;
-  transform: scaleX(0.15);
-  animation: overlay-track-walk 2s var(--ease-out-quart) infinite;
-}
-
-.overlay-card--transcribing .overlay-card__track-line {
-  background: var(--state-processing);
-}
-
-.overlay-card--cleaning .overlay-card__track-line {
-  background: var(--ink-3);
-}
-
-.overlay-card--ready .overlay-card__track-line {
-  background: var(--state-done);
-  transform: scaleX(1);
-  animation: none;
-}
-
-.overlay-card__track-label {
-  margin: 0;
-  color: var(--ink-3);
-}
-
-.overlay-card__primary {
-  display: flex;
+  isolation: isolate;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-md);
+  box-sizing: border-box;
+  width: 176px;
+  height: 44px;
+  padding: 0 6px;
+  gap: 8px;
+  border: 1px solid #ffffff2b;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #242632, #12141d);
+  color: #f7f8fe;
+  box-shadow: 0 4px 12px #06081755, inset 0 1px #ffffff17;
 }
 
-.overlay-card__status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
+.recording-pill[data-state='recording'] {
+  overflow: hidden;
+  border-color: #ffffff24;
+  background: linear-gradient(180deg, #151623, #090a12);
 }
 
-.overlay-card__dot {
+.recording-pill__control {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff12;
+  color: #f7f8fe;
+  transition: background-color 120ms ease;
+}
+
+.recording-pill__control:hover {
+  background: #ffffff27;
+}
+
+.recording-pill__control:focus-visible {
+  outline: 2px solid #9fcfff;
+  outline-offset: 1px;
+}
+
+.recording-pill__cancel span {
+  font-size: 21px;
+  line-height: 1;
+}
+
+.recording-pill__stop span {
   width: 10px;
   height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.recording-pill__waveform {
+  --voice-level: 0;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 32px;
+  gap: 5px;
+  contain: layout;
+}
+
+.recording-pill__waveform::before {
+  position: absolute;
+  z-index: -1;
+  inset: -3px -9px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 18% 52%, #31d9ff 0%, #31d9ff00 58%),
+    radial-gradient(ellipse at 49% 42%, #665cff 0%, #665cff00 65%),
+    radial-gradient(ellipse at 83% 61%, #f455d4 0%, #f455d400 60%);
+  filter: blur(8px);
+  opacity: calc(0.12 + var(--voice-level) * 0.69);
+  transform: scale(calc(0.9 + var(--voice-level) * 0.2));
+  transition: opacity 105ms ease-out, transform 105ms ease-out;
+  content: "";
+}
+
+.recording-pill__waveform span {
+  --bar-level: 0;
+  flex: 0 0 2px;
+  height: calc(2px + var(--bar-level) * 18px);
   border-radius: 999px;
-  background: var(--ink-3);
-  flex-shrink: 0;
+  background: var(--wave-violet);
+  transition: height 85ms ease-out;
 }
 
-.overlay-card[data-state='recording'] .overlay-card__dot {
-  background: var(--accent);
-  animation: overlay-dot-breathe 1.8s ease-in-out infinite;
+.recording-pill__waveform span:nth-child(-n + 2) {
+  background: var(--wave-cyan);
 }
 
-.overlay-card[data-state='processing'] .overlay-card__dot {
-  background: var(--state-processing);
+.recording-pill__waveform span:nth-child(3),
+.recording-pill__waveform span:nth-child(4) {
+  background: #93afff;
 }
 
-.overlay-card[data-state='done'] .overlay-card__dot {
-  background: var(--state-done);
+.recording-pill__waveform span:nth-child(n + 7) {
+  background: var(--wave-pink);
 }
 
-.overlay-card[data-state='error'] .overlay-card__dot {
-  background: var(--state-error);
+.recording-pill[data-state='processing'] {
+  justify-content: center;
+  border-color: #b39aff4d;
+  background: radial-gradient(ellipse at center, #332953, #171623 78%);
 }
 
-.overlay-card__status strong {
-  font-size: var(--text-2xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.overlay-card__timer {
-  flex-shrink: 0;
-  font-size: var(--text-lg);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-.overlay-card__secondary {
+.recording-pill__processing {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding-left: calc(10px + var(--space-sm));
+  gap: 6px;
 }
 
-.overlay-card__style-picker {
-  padding-left: calc(10px + var(--space-sm));
+.recording-pill__processing span {
+  width: 3px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--wave-violet);
+  opacity: 0.62;
+  transform: scaleY(0.3);
+  animation: recording-pill-flow 1.12s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-.overlay-card__style-picker .segmented {
+.recording-pill__processing span:nth-child(-n + 2) {
+  background: var(--wave-cyan);
+}
+
+.recording-pill__processing span:nth-child(n + 6) {
+  background: var(--wave-pink);
+}
+
+@keyframes recording-pill-flow {
+  0%, 65%, 100% { opacity: 0.62; transform: scaleY(0.25); }
+  27% { opacity: 1; transform: scaleY(1); }
+}
+
+.recording-pill__status {
   display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-}
-
-.overlay-card__style-picker .segmented__option {
-  flex: 1;
-  min-height: 28px;
-  padding: 0 var(--space-xs);
-}
-
-.overlay-card__meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-width: 0;
-}
-
-.overlay-card__hint {
-  overflow: hidden;
-  color: var(--ink-3);
-  font-size: var(--text-3xs);
-  line-height: 1.35;
-  text-overflow: ellipsis;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
 }
 
-.overlay-card__cancel {
-  flex-shrink: 0;
-  min-height: 28px;
-  padding: 0;
-}
-
-@keyframes overlay-dot-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes overlay-track-walk {
-  0% {
-    transform: scaleX(0.1);
-  }
-
-  50% {
-    transform: scaleX(0.75);
-  }
-
-  100% {
-    transform: scaleX(0.18);
-  }
+.recording-pill__status-icon {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 10px;
+  color: #ffc4be;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .overlay-card__dot,
-  .overlay-card__track-line {
-    animation: none !important;
+  .recording-pill__control,
+  .recording-pill__waveform::before,
+  .recording-pill__waveform span {
+    transition: none;
+  }
+
+  .recording-pill__waveform::before {
+    opacity: 0.34;
+    transform: none;
+  }
+
+  .recording-pill__waveform span {
+    height: 2px;
+  }
+
+  .recording-pill__processing span {
+    animation: none;
+  }
+
+  .recording-pill__processing span:nth-child(2n) {
+    opacity: 0.9;
+    transform: scaleY(0.7);
   }
 }

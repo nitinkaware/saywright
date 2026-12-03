@@ -24,7 +24,8 @@ function preferredMimeType(): string {
 
 export function createAudioRecorder(
   onEvent: (event: AudioRecorderEvent) => void,
-  tapAudio?: (stream: MediaStream, signal: AbortSignal) => Promise<AudioTap | undefined>
+  tapAudio?: (stream: MediaStream, signal: AbortSignal) => Promise<AudioTap | undefined>,
+  monitorAudio?: (stream: MediaStream) => () => void
 ): AudioRecorder {
   let recorder: MediaRecorder | null = null;
   let stream: MediaStream | null = null;
@@ -33,6 +34,7 @@ export function createAudioRecorder(
   let shouldProcess = false;
   let starting: AbortController | undefined;
   let audioTap: AudioTap | undefined;
+  let stopMonitoring: (() => void) | undefined;
 
   return {
     async start(beforeCapture) {
@@ -70,23 +72,30 @@ export function createAudioRecorder(
       }
     },
 
-    stop() {
-      if (recorder && recorder.state !== 'inactive') recorder.stop();
-    },
+    stop: stopCapture,
 
     cancel() {
-      shouldProcess = false;
       if (!recorder) {
         starting?.abort();
         starting = undefined;
         stream?.getTracks().forEach((track) => track.stop());
         stream = null;
         onEvent({ kind: 'canceled' });
-      } else if (recorder.state !== 'inactive') recorder.stop();
+      } else if (recorder.state !== 'inactive') {
+        shouldProcess = false;
+        stopCapture();
+      }
     },
 
     isStarting: () => starting !== undefined
   };
+
+  function stopCapture(): void {
+    if (!recorder || recorder.state === 'inactive') return;
+    stopMonitoring?.();
+    stopMonitoring = undefined;
+    recorder.stop();
+  }
 
   async function prepareTap(input: MediaStream, signal: AbortSignal): Promise<AudioTap | undefined> {
     const setup = new AbortController();
@@ -124,6 +133,8 @@ export function createAudioRecorder(
     });
 
     recorder.addEventListener('stop', async () => {
+      stopMonitoring?.();
+      stopMonitoring = undefined;
       const processAudio = shouldProcess;
       let liveSessionId = audioTap?.id;
       try {
@@ -145,5 +156,6 @@ export function createAudioRecorder(
 
     recorder.start();
     onEvent({ kind: 'started' });
+    stopMonitoring = monitorAudio?.(input);
   }
 }

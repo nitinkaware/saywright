@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CLEANUP_STYLES, CLEANUP_STYLE_LABELS, normalizeCleanupStyle } from '../../../../shared/dictation';
 import {
   buildVocabularyGeneratorPrompt,
   createVocabularyEntry,
@@ -57,6 +58,7 @@ export function SettingsView() {
     transcriptionMode: settings.transcriptionMode,
     transcriptionModel: settings.transcriptionModel,
     cleanupModel: settings.cleanupModel,
+    lastCleanupStyle: settings.lastCleanupStyle,
     dictationShortcut: settings.dictationShortcut,
     returnBehavior: settings.returnBehavior,
     historyLimit: String(settings.historyLimit),
@@ -77,6 +79,7 @@ export function SettingsView() {
       transcriptionMode: settings.transcriptionMode,
       transcriptionModel: settings.transcriptionModel,
       cleanupModel: settings.cleanupModel,
+      lastCleanupStyle: settings.lastCleanupStyle,
       dictationShortcut: settings.dictationShortcut,
       returnBehavior: settings.returnBehavior,
       historyLimit: String(settings.historyLimit),
@@ -321,6 +324,25 @@ export function SettingsView() {
               ))}
             </select>
           </label>
+          <label className="settings-row">
+            <span className="settings-row__label">
+              Cleanup style
+              <small>Applies to your next recording.</small>
+            </span>
+            <select
+              className="settings-input settings-input--select"
+              value={form.lastCleanupStyle}
+              onChange={(event) => {
+                const nextForm = { ...form, lastCleanupStyle: normalizeCleanupStyle(event.target.value) };
+                setForm(nextForm);
+                void persist(nextForm);
+              }}
+            >
+              {CLEANUP_STYLES.map((style) => (
+                <option key={style} value={style}>{CLEANUP_STYLE_LABELS[style]}</option>
+              ))}
+            </select>
+          </label>
         </div>
       </section>
 
@@ -332,7 +354,7 @@ export function SettingsView() {
               Dictation shortcut
               <small>
                 {dictationShortcutRegistered
-                  ? 'Starts recording. Choose cleanup style in the overlay while recording.'
+                  ? 'Starts and stops recording.'
                   : 'Unavailable. Choose another shortcut if needed.'}
               </small>
             </span>
@@ -364,17 +386,6 @@ export function SettingsView() {
                 void persist(nextForm);
               }}
             />
-          </div>
-        </div>
-        <div className="settings-group">
-          <div className="settings-row settings-row--stacked">
-            <span className="settings-row__label">
-              Cleanup styles
-              <small>
-                Default keeps your wording close. Clear reshapes rough speech. Polished makes dictation
-                sound ready to send. Pick a style in the overlay while recording.
-              </small>
-            </span>
           </div>
         </div>
       </section>

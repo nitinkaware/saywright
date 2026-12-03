@@ -1,106 +1,87 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  CLEANUP_STYLES,
-  CLEANUP_STYLE_LABELS,
-  type CleanupStyle
-} from '../../../../shared/dictation';
+import { useEffect, useRef, useState } from 'react';
 import type { OverlayState } from '../../../../shared/overlay';
-import { SegmentedControl } from '../../components/SegmentedControl/SegmentedControl';
-import { presentOverlay } from '../../recorder/overlayPresentation';
 import './OverlayCard.css';
 
-const INITIAL_OVERLAY_STATE: OverlayState = {
-  state: 'idle',
-  processingPhase: 'idle',
-  timer: '00:00',
-  statusMessage: 'Ready',
-  cleanupStyle: null
-};
+const INITIAL_STATE: OverlayState = { state: 'idle', statusMessage: '' };
+const START_CUE_URL = new URL('./recording-start.wav', import.meta.url).href;
+const BAR_WEIGHTS = [0.38, 0.56, 0.73, 0.9, 1, 0.9, 0.73, 0.56, 0.38];
 
 export function OverlayCard() {
-  const [state, setState] = useState<OverlayState>(INITIAL_OVERLAY_STATE);
-  const presentation = useMemo(() => presentOverlay(state), [state]);
-  const activeCleanupStyle: CleanupStyle = state.cleanupStyle ?? 'default';
-  const isRecording = state.state === 'recording';
+  const [state, setState] = useState(INITIAL_STATE);
+  useEffect(() => {
+    const cue = new Audio(START_CUE_URL);
+    let previousState = INITIAL_STATE.state;
+    const unsubscribe = window.saywright.onOverlayState((next) => {
+      if (next.state === 'recording' && previousState !== 'recording') {
+        cue.currentTime = 0;
+        void cue.play().catch(() => {});
+      }
+      previousState = next.state;
+      setState(next);
+    });
+    return () => {
+      unsubscribe();
+      cue.pause();
+    };
+  }, []);
+
+  if (state.state === 'idle' || state.state === 'done') return null;
+
+  return (
+    <section className="recording-pill" data-state={state.state} aria-label="Saywright dictation">
+      {state.state === 'recording' ? (
+        <>
+          <button type="button" className="recording-pill__control recording-pill__cancel"
+            aria-label="Cancel recording" title="Cancel recording" onClick={window.saywright.cancelFromOverlay}>
+            <span aria-hidden="true">×</span>
+          </button>
+          <RecordingWaveform />
+          <button type="button" className="recording-pill__control recording-pill__stop"
+            aria-label="Stop recording" title="Stop recording" onClick={window.saywright.stopFromOverlay}>
+            <span aria-hidden="true" />
+          </button>
+        </>
+      ) : state.state === 'processing' ? (
+        <div className="recording-pill__processing" role="img" aria-label="Processing dictation">
+          {Array.from({ length: 7 }, (_, index) => (
+            <span key={index} aria-hidden="true" style={{ animationDelay: `${(index - 6) * 95}ms` }} />
+          ))}
+        </div>
+      ) : (
+        <div className="recording-pill__status" role="status" title={state.statusMessage}>
+          <span className="recording-pill__status-icon" aria-hidden="true">!</span>
+          <span>Couldn’t finish</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function RecordingWaveform() {
+  const waveformRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    return window.saywright.onOverlayState((nextState) => {
-      setState(nextState);
+    const waveform = waveformRef.current;
+    if (!waveform) return;
+    const bars = Array.from(waveform.children) as HTMLElement[];
+    const recent = new Float32Array(5);
+    let envelope = 0;
+
+    return window.saywright.onOverlayLevel((level) => {
+      envelope += (level - envelope) * (level > envelope ? 0.72 : 0.36);
+      recent.copyWithin(1, 0, -1);
+      recent[0] = envelope;
+      waveform.style.setProperty('--voice-level', envelope.toFixed(3));
+      bars.forEach((bar, index) => {
+        const amplitude = recent[Math.abs(4 - index)] * BAR_WEIGHTS[index];
+        bar.style.setProperty('--bar-level', amplitude.toFixed(3));
+      });
     });
   }, []);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') {
-        return;
-      }
-
-      if (presentation.canCancel) {
-        window.saywright.cancelFromOverlay();
-        return;
-      }
-
-      window.saywright.hideOverlay();
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [presentation.canCancel]);
-
   return (
-    <section
-      className={`overlay-card ${presentation.overlayPhaseClass}`}
-      data-state={state.state}
-    >
-      {state.state === 'processing' ? (
-        <div className="overlay-card__track" aria-hidden>
-          <div className="overlay-card__track-line" />
-          <p className="overlay-card__track-label mono-micro">{presentation.trackLabel}</p>
-        </div>
-      ) : null}
-
-      <div className="overlay-card__primary">
-        <div className="overlay-card__status">
-          <span className="overlay-card__dot" aria-hidden />
-          <strong className="mono">{presentation.label}</strong>
-        </div>
-        <span className="overlay-card__timer mono" aria-live="polite">
-          {state.timer}
-        </span>
-      </div>
-
-      {isRecording ? (
-        <div className="overlay-card__style-picker">
-          <SegmentedControl<CleanupStyle>
-            value={activeCleanupStyle}
-            options={CLEANUP_STYLES.map((style) => ({
-              value: style,
-              label: CLEANUP_STYLE_LABELS[style]
-            }))}
-            onChange={(cleanupStyle) => window.saywright.setCleanupStyleFromOverlay(cleanupStyle)}
-          />
-        </div>
-      ) : null}
-
-      {presentation.showSecondary ? (
-        <div className="overlay-card__secondary">
-          <div className="overlay-card__meta">
-            {presentation.hint ? <span className="overlay-card__hint">{presentation.hint}</span> : null}
-          </div>
-          {presentation.canCancel ? (
-            <button
-              type="button"
-              className="overlay-card__cancel ghost-button"
-              onClick={() => window.saywright.cancelFromOverlay()}
-            >
-              Esc · cancel
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </section>
+    <div className="recording-pill__waveform" ref={waveformRef} role="img" aria-label="Recording">
+      {BAR_WEIGHTS.map((_, index) => <span key={index} aria-hidden="true" />)}
+    </div>
   );
 }

@@ -7,6 +7,7 @@ import type { ActiveProcessingPhase } from '../../../shared/overlay';
 import { DEFAULT_CLEANUP_MODEL, DEFAULT_TRANSCRIPTION_MODEL, GROQ_CLEANUP_MODEL } from '../../../shared/modelRegistry';
 import { createAudioRecorder, type AudioRecorder } from '../recorder/audioRecorder';
 import { startLiveAudioTap } from '../recorder/liveAudioTap';
+import { monitorMicLevel } from '../recorder/micLevelMonitor';
 import { storeMessageForPhase } from '../recorder/processingPresentation';
 import type { RecorderSnapshot } from '../state/appStore';
 import { useAppStore } from '../state/appStore';
@@ -38,7 +39,6 @@ export function useRecorder(): RecorderControls {
   const setRecoveryRuns = useAppStore((s) => s.setRecoveryRuns);
   const setUsageSummary = useAppStore((s) => s.setUsageSummary);
   const setMessage = useAppStore((s) => s.setMessage);
-  const setSettings = useAppStore((s) => s.setSettings);
 
   const commitSnapshot = useCallback(
     (snapshot: RecorderSnapshot) => {
@@ -54,18 +54,6 @@ export function useRecorder(): RecorderControls {
   const updateTimer = useCallback(() => {
     setTimer(formatDuration(Date.now() - recordingStartedAtRef.current));
   }, [setTimer]);
-
-  const persistLastCleanupStyle = useCallback(
-    (cleanupStyle: CleanupStyle) => {
-      void window.saywright
-        .patchLastCleanupStyle(cleanupStyle)
-        .then((result) => {
-          setSettings(result.settings, result.dictationShortcutRegistered);
-        })
-        .catch(console.error);
-    },
-    [setSettings]
-  );
 
   const processRecording = useCallback(
     async (audio: Blob, mimeType: string, liveSessionId?: string) => {
@@ -90,7 +78,6 @@ export function useRecorder(): RecorderControls {
         setRecoveryRuns(result.recoveryRuns);
         setUsageSummary(result.usageSummary);
         void refreshHealthSummary();
-        persistLastCleanupStyle(cleanupStyle);
         commitSnapshot({
           recorderState: 'done',
           message: formatDictationCompletionMessage(result),
@@ -109,7 +96,6 @@ export function useRecorder(): RecorderControls {
     },
     [
       commitSnapshot,
-      persistLastCleanupStyle,
       setCleanedText,
       setHistory,
       setRecoveryRuns,
@@ -135,7 +121,7 @@ export function useRecorder(): RecorderControls {
           recorderState: 'recording',
           message: 'speak now',
           processingPhase: 'idle',
-          cleanupStyle: cleanupStyleRef.current
+          timer: '00:00'
         });
         return;
       }
@@ -160,7 +146,7 @@ export function useRecorder(): RecorderControls {
         lastRecordingDuration
       });
       void processRecordingRef.current(event.audio, event.mimeType, event.liveSessionId);
-    }, startLiveAudioTap);
+    }, startLiveAudioTap, (stream) => monitorMicLevel(stream, window.saywright.updateOverlayLevel));
 
     audioRecorderRef.current = recorder;
 
@@ -202,25 +188,6 @@ export function useRecorder(): RecorderControls {
   const cancelRecording = useCallback(() => {
     audioRecorderRef.current?.cancel();
   }, []);
-
-  const setCleanupStyle = useCallback(
-    (cleanupStyle: CleanupStyle) => {
-      const { recorderState, message } = useAppStore.getState();
-
-      if (recorderState !== 'recording') {
-        return;
-      }
-
-      cleanupStyleRef.current = cleanupStyle;
-      commitSnapshot({
-        recorderState: 'recording',
-        message,
-        processingPhase: 'idle',
-        cleanupStyle
-      });
-    },
-    [commitSnapshot]
-  );
 
   const toggleRecording = useCallback(async () => {
     const { recorderState, settings } = useAppStore.getState();
@@ -276,17 +243,26 @@ export function useRecorder(): RecorderControls {
       }
     });
 
-    const unsubscribeStyle = window.saywright.onSetCleanupStyleFromOverlay((cleanupStyle) => {
-      setCleanupStyle(cleanupStyle);
+    const unsubscribeStop = window.saywright.onStopFromOverlay(() => {
+      if (useAppStore.getState().recorderState === 'recording') stopRecording();
     });
+
+    const handleEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !event.defaultPrevented &&
+          useAppStore.getState().recorderState === 'recording') {
+        cancelRecording();
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
 
     return () => {
       unsubscribePhase();
       unsubscribeToggle();
       unsubscribeCancel();
-      unsubscribeStyle();
+      unsubscribeStop();
+      window.removeEventListener('keydown', handleEscape);
     };
-  }, [cancelRecording, commitSnapshot, setCleanupStyle, toggleRecording]);
+  }, [cancelRecording, commitSnapshot, stopRecording, toggleRecording]);
 
   return { toggleRecording, cancelRecording, copyCleanedText };
 }

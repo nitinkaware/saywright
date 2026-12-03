@@ -2,58 +2,20 @@ import { BrowserWindow, screen } from 'electron';
 import { join } from 'node:path';
 import type { AppState } from '../appState';
 import type { OverlayState } from '../../shared/overlay';
+import { getMacPasteTarget } from '../delivery';
 import { updateTrayMenu } from '../trayMenu';
-
-const OVERLAY_WIDTH = 400;
-const OVERLAY_MARGIN = 24;
-
-function overlayHeight(state: OverlayState): number {
-  switch (state.state) {
-    case 'processing':
-      return 140;
-    case 'recording':
-      return 150;
-    case 'done':
-    case 'error':
-      return 92;
-    case 'idle':
-      return 80;
-    default: {
-      const exhaustive: never = state.state;
-      return exhaustive;
-    }
-  }
-}
-
-export function overlayFrame(state: OverlayState): { width: number; height: number; x: number; y: number } {
-  const height = overlayHeight(state);
-  const workArea = screen.getPrimaryDisplay().workArea;
-
-  return {
-    width: OVERLAY_WIDTH,
-    height,
-    x: workArea.x + workArea.width - OVERLAY_WIDTH - OVERLAY_MARGIN,
-    y: workArea.y + OVERLAY_MARGIN
-  };
-}
+import { overlayFrame } from './overlayFrame';
 
 export function createOverlayWindow(state: AppState): void {
-  const initial: OverlayState = {
-    state: 'idle',
-    processingPhase: 'idle',
-    timer: '00:00',
-    statusMessage: '',
-    cleanupStyle: null
-  };
-  const frame = overlayFrame(initial);
-
-  state.overlayWindow = new BrowserWindow({
-    width: frame.width,
-    height: frame.height,
-    x: frame.x,
-    y: frame.y,
+  const frame = overlayFrame(screen.getPrimaryDisplay().workArea);
+  const window = new BrowserWindow({
+    ...frame,
     frame: false,
     transparent: true,
+    hasShadow: false,
+    ...(process.platform === 'darwin' && { type: 'panel' }),
+    focusable: false,
+    acceptFirstMouse: true,
     resizable: false,
     maximizable: false,
     minimizable: false,
@@ -64,58 +26,73 @@ export function createOverlayWindow(state: AppState): void {
     title: 'Saywright Overlay',
     webPreferences: {
       preload: join(__dirname, '../preload/index.mjs'),
+      autoplayPolicy: 'no-user-gesture-required',
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false
     }
   });
+  state.overlayWindow = window;
+  window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  window.setAlwaysOnTop(true, 'floating');
 
-  state.overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  state.overlayWindow.setAlwaysOnTop(true, 'floating');
-
-  state.overlayWindow.webContents.on('did-finish-load', () => {
-    if (state.latestOverlayState) {
-      sendOverlayState(state, state.latestOverlayState);
-    }
+  function reposition(): void {
+    if (state.overlayDisplayId !== null) positionOverlay(state);
+  }
+  screen.on('display-removed', reposition);
+  screen.on('display-metrics-changed', reposition);
+  window.webContents.on('did-finish-load', () => {
+    if (state.latestOverlayState) window.webContents.send('overlay:state', state.latestOverlayState);
   });
-
-  state.overlayWindow.on('closed', () => {
+  window.on('closed', () => {
+    screen.removeListener('display-removed', reposition);
+    screen.removeListener('display-metrics-changed', reposition);
     state.overlayWindow = null;
+    state.overlayDisplayId = null;
   });
 
   if (process.env.ELECTRON_RENDERER_URL) {
-    void state.overlayWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/overlay.html`);
+    void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/overlay.html`);
   } else {
-    void state.overlayWindow.loadFile(join(__dirname, '../renderer/overlay.html'));
+    void window.loadFile(join(__dirname, '../renderer/overlay.html'));
   }
 }
 
-export function sendOverlayState(state: AppState, overlayState: OverlayState): void {
+function positionOverlay(state: AppState): void {
+  const display = screen.getAllDisplays().find((candidate) => candidate.id === state.overlayDisplayId)
+    ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  state.overlayDisplayId = display.id;
+  state.overlayWindow?.setBounds(overlayFrame(display.workArea));
+}
+
+export function updateOverlay(state: AppState, overlayState: OverlayState): void {
+  const previousState = state.recorderState;
   state.latestOverlayState = overlayState;
   state.recorderState = overlayState.state;
-  state.overlayWindow?.setBounds(overlayFrame(overlayState));
   state.overlayWindow?.webContents.send('overlay:state', overlayState);
-  updateTrayMenu(state);
-}
 
-export function showOverlay(state: AppState, overlayState: OverlayState): void {
+  if (previousState !== state.recorderState) updateTrayMenu(state);
+  if (overlayState.state !== 'recording' && overlayState.state !== 'processing') {
+    state.overlayPasteTarget = null;
+  }
+  if (overlayState.state === 'idle' || overlayState.state === 'done') {
+    state.overlayDisplayId = null;
+    hideOverlay(state);
+    return;
+  }
+
+  if (overlayState.state === 'recording' && previousState !== 'recording') {
+    state.overlayDisplayId = null;
+    if (process.platform === 'darwin' && state.settings.returnBehavior === 'autoPaste') {
+      state.overlayPasteTarget = { pid: getMacPasteTarget(), stoppedFromOverlay: false };
+    }
+  }
+  if (state.overlayDisplayId === null) positionOverlay(state);
+  if (!state.overlayWindow?.isVisible()) state.overlayWindow?.showInactive();
+
   clearTimeout(state.overlayHideTimer);
-  sendOverlayState(state, overlayState);
-
-  if (!state.overlayWindow?.isVisible()) {
-    state.overlayWindow?.showInactive();
-  }
-
-  if (overlayState.state === 'done') {
-    state.overlayHideTimer = setTimeout(() => {
-      hideOverlay(state);
-    }, 1400);
-  }
-
   if (overlayState.state === 'error') {
-    state.overlayHideTimer = setTimeout(() => {
-      hideOverlay(state);
-    }, 5000);
+    state.overlayHideTimer = setTimeout(() => hideOverlay(state), 5000);
   }
 }
 

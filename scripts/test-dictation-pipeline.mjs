@@ -246,6 +246,8 @@ test('recorder requests mono compressed audio and produces one final upload', as
   const events = [];
   let constraints;
   let trackStopped = false;
+  let meterStarts = 0;
+  let meterStops = 0;
   let recorder;
   class RecorderDouble {
     static isTypeSupported(type) { return type === 'audio/webm;codecs=opus'; }
@@ -269,18 +271,25 @@ test('recorder requests mono compressed audio and produces one final upload', as
   globalThis.MediaRecorder = RecorderDouble;
   try {
     const { createAudioRecorder } = await harness.importModule('src/renderer/src/recorder/audioRecorder.ts');
-    const audio = createAudioRecorder((event) => events.push(event));
+    const audio = createAudioRecorder((event) => events.push(event), undefined, () => {
+      meterStarts++;
+      return () => { meterStops++; };
+    });
     await audio.start();
     assert.deepEqual(constraints.audio.channelCount, { ideal: 1 });
     assert.equal(recorder.options.audioBitsPerSecond, 32000);
+    assert.equal(meterStarts, 1);
     audio.stop();
     assert.equal(trackStopped, true);
     assert.deepEqual(events.map((e) => e.kind), ['started', 'stopped']);
     assert.equal(events[1].audio.size, 5);
     assert.equal(events[1].mimeType, 'audio/webm;codecs=opus');
+    assert.equal(meterStops, 1);
     await audio.start();
     audio.cancel();
     assert.equal(events.at(-1).kind, 'canceled');
+    assert.equal(meterStarts, 2);
+    assert.equal(meterStops, 2);
 
     const started = Promise.withResolvers();
     const pending = Promise.withResolvers();

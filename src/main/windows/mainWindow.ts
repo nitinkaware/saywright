@@ -1,12 +1,7 @@
 import { BrowserWindow, shell } from 'electron';
 import { join } from 'node:path';
 import type { AppState } from '../appState';
-import type { CleanupStyle } from '../../shared/dictation';
-
-type RecorderCommand =
-  | ['recorder:toggle-from-shortcut']
-  | ['recorder:cancel-from-overlay']
-  | ['recorder:set-cleanup-style', CleanupStyle];
+type RecorderCommand = 'recorder:toggle-from-shortcut' | 'recorder:cancel-from-overlay' | 'recorder:stop-from-overlay';
 
 export function createMainWindow(state: AppState): BrowserWindow {
   const window = new BrowserWindow({
@@ -59,25 +54,13 @@ export function showMainWindow(state: AppState): void {
   state.mainWindow?.focus();
 }
 
-export function sendRecorderCommand(state: AppState, ...command: RecorderCommand): void {
-  const [channel, payload] = command;
-
+export function sendRecorderCommand(state: AppState, channel: RecorderCommand): void {
   if (!state.mainWindow) {
     const createdWindow = createMainWindow(state);
 
     createdWindow.webContents.once('did-finish-load', () => {
-      if (channel === 'recorder:set-cleanup-style') {
-        createdWindow.webContents.send(channel, payload);
-        return;
-      }
-
       createdWindow.webContents.send(channel);
     });
-    return;
-  }
-
-  if (channel === 'recorder:set-cleanup-style') {
-    state.mainWindow.webContents.send(channel, payload);
     return;
   }
 

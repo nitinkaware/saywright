@@ -43,8 +43,37 @@ function sleep(milliseconds: number): Promise<void> {
   });
 }
 
-export async function pasteIntoActiveApp(): Promise<void> {
+export async function getMacPasteTarget(): Promise<number | null> {
+  try {
+    const { stdout } = await execFileAsync('osascript', ['-l', 'JavaScript', '-e',
+      'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier'
+    ], { timeout: 1500 });
+    const pid = Number(stdout.trim());
+    return Number.isInteger(pid) && pid > 0 ? pid : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function pasteIntoActiveApp(targetPid?: number | null): Promise<void> {
   if (process.platform === 'darwin') {
+    if (targetPid !== undefined && targetPid !== null) {
+      // Restore the recording target if clicking the pill activated Saywright.
+      // If another app has taken focus, leave the transcript on the clipboard.
+      await execFileAsync('osascript', ['-e', `tell application "System Events"
+        set activeProcess to first application process whose frontmost is true
+        set activePid to unix id of activeProcess
+        if activePid is ${process.pid} and activePid is not ${targetPid} then
+          set frontmost of (first application process whose unix id is ${targetPid}) to true
+        end if
+        if (unix id of first application process whose frontmost is true) is not ${targetPid} then
+          error "The original dictation app is no longer focused."
+        end if
+        keystroke "v" using command down
+      end tell`]);
+      return;
+    }
+
     await execFileAsync('osascript', [
       '-e',
       'tell application "System Events" to keystroke "v" using command down'

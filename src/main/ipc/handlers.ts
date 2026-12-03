@@ -27,7 +27,6 @@ import {
   assertDictationShortcut,
   loadSettings,
   normalizeSettings,
-  patchLastCleanupStyle,
   saveSettings
 } from '../settingsStore';
 import {
@@ -38,10 +37,9 @@ import {
 } from '../vocabularyStore';
 import { dictationShortcutChanged, isDictationShortcutRegistered, rebindDictationShortcut } from '../shortcuts';
 import { updateTrayMenu } from '../trayMenu';
-import { hideOverlay, sendOverlayState, showOverlay } from '../windows/overlayWindow';
+import { updateOverlay } from '../windows/overlayWindow';
 import { sendRecorderCommand } from '../windows/mainWindow';
 import type { DictationRunResult } from '../../shared/dictation';
-import { normalizeCleanupStyle } from '../../shared/dictation';
 import type { DictationHistoryEntry } from '../../shared/history';
 import type { OverlayState } from '../../shared/overlay';
 import type { SaveSettingsResult } from '../../shared/settings';
@@ -137,45 +135,33 @@ export function registerIpcHandlers(state: AppState): void {
     return safeListHistory(state.settings.historyLimit);
   });
 
-  ipcMain.on('overlay:update', (_event, overlayState: OverlayState) => {
-    if (overlayState.state === 'idle') {
-      sendOverlayState(state, overlayState);
-      hideOverlay(state);
-      return;
+  ipcMain.on('overlay:update', ({ sender }, overlayState: OverlayState) => {
+    if (sender === state.mainWindow?.webContents) updateOverlay(state, overlayState);
+  });
+
+  ipcMain.on('overlay:level', ({ sender }, level: unknown) => {
+    if (sender !== state.mainWindow?.webContents || state.recorderState !== 'recording' ||
+        typeof level !== 'number' || !Number.isFinite(level) || level < 0 || level > 1) return;
+    if (state.overlayWindow?.isVisible()) {
+      state.overlayWindow.webContents.send('overlay:level', level);
     }
-
-    showOverlay(state, overlayState);
   });
 
-  ipcMain.on('overlay:hide', () => {
-    hideOverlay(state);
-  });
-
-  ipcMain.on('overlay:cancel-recording', () => {
-    sendRecorderCommand(state, 'recorder:cancel-from-overlay');
-  });
-
-  ipcMain.on('overlay:set-cleanup-style', (_event, cleanupStyle: unknown) => {
-    sendRecorderCommand(state, 'recorder:set-cleanup-style', normalizeCleanupStyle(cleanupStyle));
-  });
+  for (const action of ['cancel', 'stop'] as const) {
+    ipcMain.on(`overlay:${action}-recording`, ({ sender }) => {
+      if (sender === state.overlayWindow?.webContents && state.recorderState === 'recording') {
+        if (action === 'stop' && state.overlayPasteTarget) {
+          state.overlayPasteTarget.stoppedFromOverlay = true;
+        }
+        sendRecorderCommand(state, `recorder:${action}-from-overlay`);
+      }
+    });
+  }
 
   ipcMain.handle('settings:get', (): SaveSettingsResult => ({
     settings: state.settings,
     dictationShortcutRegistered: state.dictationShortcutRegistered
   }));
-
-  ipcMain.handle(
-    'settings:patch-last-cleanup-style',
-    async (_event, candidate: unknown): Promise<SaveSettingsResult> => {
-      const lastCleanupStyle = normalizeCleanupStyle(candidate);
-      state.settings = await patchLastCleanupStyle(state.settings, lastCleanupStyle);
-
-      return {
-        settings: state.settings,
-        dictationShortcutRegistered: state.dictationShortcutRegistered
-      };
-    }
-  );
 
   ipcMain.handle('settings:save', async (_event, candidate: unknown): Promise<SaveSettingsResult> => {
     const nextSettings = normalizeSettings(candidate);

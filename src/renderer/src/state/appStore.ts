@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import type { DictationHistoryEntry } from '../../../shared/history';
 import type { AppSettings } from '../../../shared/settings';
 import { DEFAULT_SETTINGS } from '../../../shared/settings';
-import type { CleanupStyle } from '../../../shared/dictation';
 import type { ProcessingPhase, RecorderState } from '../../../shared/overlay';
 import { EMPTY_USAGE_TOTALS, type UsageSummary } from '../../../shared/usage';
 import { EMPTY_HEALTH_SUMMARY, type HealthSummary } from '../../../shared/health';
@@ -16,7 +15,6 @@ export interface RecorderSnapshot {
   processingPhase: ProcessingPhase;
   timer?: string;
   lastRecordingDuration?: string;
-  cleanupStyle?: CleanupStyle;
 }
 
 interface AppStore {
@@ -25,7 +23,6 @@ interface AppStore {
   timer: string;
   lastRecordingDuration: string;
   message: string;
-  recordingCleanupStyle: CleanupStyle | null;
   cleanedText: string;
   revealKey: number;
   processingPhase: ProcessingPhase;
@@ -59,7 +56,6 @@ export const useAppStore = create<AppStore>((set) => ({
   timer: '00:00',
   lastRecordingDuration: '00:00',
   message: 'Enter an API key or set OPENAI_API_KEY, then start a recording.',
-  recordingCleanupStyle: null,
   cleanedText: '',
   revealKey: 0,
   processingPhase: 'idle',
@@ -78,16 +74,10 @@ export const useAppStore = create<AppStore>((set) => ({
   settingsSavedAt: null,
   setActiveView: (view) => set({ activeView: view }),
   applyRecorderSnapshot: (snapshot) =>
-    set((current) => ({
+    set(() => ({
       recorderState: snapshot.recorderState,
       message: snapshot.message,
       processingPhase: snapshot.processingPhase,
-      recordingCleanupStyle:
-        snapshot.recorderState === 'recording'
-          ? snapshot.cleanupStyle ?? current.recordingCleanupStyle
-          : snapshot.recorderState === 'processing'
-            ? current.recordingCleanupStyle
-            : null,
       ...(snapshot.timer !== undefined ? { timer: snapshot.timer } : {}),
       ...(snapshot.lastRecordingDuration !== undefined
         ? { lastRecordingDuration: snapshot.lastRecordingDuration }

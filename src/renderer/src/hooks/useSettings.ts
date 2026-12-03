@@ -111,6 +111,7 @@ export function readSettingsFromForm(
     transcriptionMode: AppSettings['transcriptionMode'];
     transcriptionModel: string;
     cleanupModel: string;
+    lastCleanupStyle: AppSettings['lastCleanupStyle'];
     dictationShortcut: string;
     returnBehavior: 'copy' | 'autoPaste';
     historyLimit: string;
@@ -127,7 +128,7 @@ export function readSettingsFromForm(
     cleanupModel: normalizeCleanupModel(form.cleanupModel),
     modelDefaultsVersion: settings.modelDefaultsVersion,
     dictationShortcut: form.dictationShortcut.trim(),
-    lastCleanupStyle: settings.lastCleanupStyle,
+    lastCleanupStyle: form.lastCleanupStyle,
     returnBehavior: form.returnBehavior,
     historyLimit: clampHistoryLimit(form.historyLimit),
     monthlyBudgetEnabled: form.monthlyBudgetEnabled,
