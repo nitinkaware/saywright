@@ -1,0 +1,45 @@
+.switch {
+  appearance: none;
+  position: relative;
+  width: 26px;
+  height: 15px;
+  margin: 0;
+  border: 0.5px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  background: var(--bg-selected);
+  vertical-align: middle;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  inset-inline-start: 1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--on-accent);
+  box-shadow: 0 0.5px 2px rgb(0 0 0 / 0.28);
+  transition: inset-inline-start var(--motion-fade);
+}
+
+.switch:checked {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+}
+
+.switch:checked::after {
+  inset-inline-start: 12px;
+}
+
+.switch:enabled:hover {
+  filter: brightness(1.1);
+}
+
+.switch:enabled:active {
+  filter: brightness(0.95);
+}
+
+.switch:disabled {
+  opacity: 0.45;
+}

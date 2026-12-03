@@ -1,42 +1,78 @@
 :root {
-  --paper: oklch(98% 0.004 60);
-  --paper-2: oklch(96% 0.005 60);
-  --ink: oklch(16% 0.01 50);
-  --ink-2: oklch(42% 0.008 50);
-  --ink-3: oklch(62% 0.006 50);
-  --rule: oklch(86% 0.006 50);
-  --rule-strong: oklch(72% 0.008 50);
-  --accent: oklch(58% 0.21 30);
-  --accent-quiet: oklch(58% 0.21 30 / 0.12);
-  --state-processing: oklch(72% 0.16 70);
-  --state-done: oklch(48% 0.09 145);
-  --state-error: oklch(58% 0.21 30);
+  color-scheme: light dark;
 
-  --font-sans: "PP Neue Montreal", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "PP Supply Mono", ui-monospace, monospace;
+  --bg-window: #f5f5f7;
+  --bg-sidebar: transparent;
+  --bg-elevated: #fff;
+  --bg-hover: rgb(0 0 0 / 0.045);
+  --bg-selected: rgb(0 0 0 / 0.085);
+  --separator: rgb(0 0 0 / 0.1);
+  --border-control: rgb(0 0 0 / 0.18);
 
-  --text-3xs: 0.6875rem;
-  --text-2xs: 0.75rem;
-  --text-xs: 0.8125rem;
-  --text-sm: 0.9375rem;
-  --text-md: 1.0625rem;
-  --text-lg: 1.5rem;
-  --text-xl: 2.25rem;
-  --text-2xl: 3.5rem;
+  --text-primary: #202124;
+  --text-secondary: #53575f;
+  --text-tertiary: #5d626b;
+
+  --accent: #005bbd;
+  --accent-fill: #075fce;
+  --accent-soft: rgb(0 91 189 / 0.15);
+  --on-accent: #fff;
+  --record: #cc302e;
+  --record-soft: rgb(204 48 46 / 0.15);
+  --on-record: #fff;
+  --success: #147047;
+  --warning: #865410;
+  --danger: #ae292c;
+
+  --radius-control: 6px;
+  --radius-group: 10px;
+  --radius-pill: 999px;
+  --shadow-elevated: 0 1px 2px rgb(0 0 0 / 0.05), 0 0 0 0.5px rgb(0 0 0 / 0.10);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  --text-caption: 11px;
+  --text-footnote: 12px;
+  --text-body: 13px;
+  --text-callout: 14px;
+  --text-title3: 15px;
+  --text-title2: 17px;
+  --text-title1: 22px;
+  --text-display: 28px;
 
   --space-2xs: 4px;
   --space-xs: 8px;
   --space-sm: 12px;
   --space-md: 16px;
   --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
   --space-3xl: 64px;
-  --space-4xl: 96px;
 
-  --rail-width: 200px;
-  --statusbar-height: 32px;
+  --sidebar-width: 220px;
+  --titlebar-height: 52px;
   --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-tab: 240ms;
   --motion-fade: 180ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-window: #1e1e20;
+    --bg-elevated: #2b2b2e;
+    --bg-hover: rgb(255 255 255 / 0.06);
+    --bg-selected: rgb(255 255 255 / 0.12);
+    --separator: rgb(255 255 255 / 0.10);
+    --border-control: rgb(255 255 255 / 0.22);
+
+    --text-primary: #f1f1f3;
+    --text-secondary: #bfc1ca;
+    --text-tertiary: #abadb8;
+
+    --accent: #84baff;
+    --accent-soft: rgb(132 186 255 / 0.18);
+    --record-soft: rgb(255 103 98 / 0.18);
+    --success: #73daab;
+    --warning: #f7c47b;
+    --danger: #ffa29f;
+
+    --shadow-elevated: 0 1px 2px rgb(0 0 0 / 0.15), 0 0 0 0.5px rgb(255 255 255 / 0.09);
+  }
 }

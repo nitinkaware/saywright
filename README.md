@@ -6,6 +6,7 @@ Saywright is a private, bring-your-own-key desktop dictation assistant for macOS
 
 ## Features
 
+- System light and dark appearance, with grouped settings and keyboard navigation.
 - Global shortcut for hands-free start and stop.
 - Bottom-center recording pill with a soft start cue, a voice-reactive waveform, and Stop and Cancel controls. The pill shows a moving waveform during processing and closes after delivery. The timer is in the Dictate view.
 - OpenAI transcription plus conservative text cleanup that preserves names, technical terms, identifiers, and intent.

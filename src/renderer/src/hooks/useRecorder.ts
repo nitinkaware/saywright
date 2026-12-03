@@ -119,7 +119,7 @@ export function useRecorder(): RecorderControls {
         timerHandleRef.current = window.setInterval(() => updateTimerRef.current(), 250);
         commitSnapshotRef.current({
           recorderState: 'recording',
-          message: 'speak now',
+          message: 'Speak now.',
           processingPhase: 'idle',
           timer: '00:00'
         });

@@ -42,8 +42,8 @@ async function loadSettingsIntoStore(): Promise<void> {
   useAppStore.getState().setUsageSummary(usageSummary);
   setHealthSummary(healthSummary);
 
-  if (!result.settings.apiKey) {
-    setMessage('Enter an API key or set OPENAI_API_KEY, then start a recording.');
+  if (useAppStore.getState().recorderState === 'idle') {
+    setMessage(result.settings.apiKey ? '' : 'Enter an API key or set OPENAI_API_KEY, then start a recording.');
   }
 
   setActiveView(resolveStartupView(result.settings, healthSummary));
@@ -76,14 +76,12 @@ export function useSaveSettings(): (settings: AppSettings) => Promise<void> {
   const setSettings = useAppStore((s) => s.setSettings);
   const setHistory = useAppStore((s) => s.setHistory);
   const setUsageSummary = useAppStore((s) => s.setUsageSummary);
-  const markSettingsSaved = useAppStore((s) => s.markSettingsSaved);
 
   return useCallback(
     async (settings: AppSettings) => {
       const previousLimit = useAppStore.getState().settings.historyLimit;
       const result = await window.saywright.saveSettings(settings);
       setSettings(result.settings, result.dictationShortcutRegistered);
-      markSettingsSaved();
       const healthSummary = await refreshHealthSummary();
 
       if (resolveStartupView(result.settings, healthSummary) === 'setup') {
@@ -99,7 +97,7 @@ export function useSaveSettings(): (settings: AppSettings) => Promise<void> {
         setUsageSummary(usageSummary);
       }
     },
-    [markSettingsSaved, setHistory, setSettings, setUsageSummary]
+    [setHistory, setSettings, setUsageSummary]
   );
 }
 

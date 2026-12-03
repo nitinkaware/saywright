@@ -1,5 +1,8 @@
 import clsx from 'clsx';
-import { formatShortcutForDisplay } from '../../utils/shortcutDisplay';
+import { CircleAlert, Mic, Square } from 'lucide-react';
+import { Button } from '../../components/Button/Button';
+import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { Keycap } from '../../components/Keycap/Keycap';
 import { useAppStore } from '../../state/appStore';
 import './RecordControl.css';
 
@@ -12,57 +15,63 @@ export function RecordControl({ onToggle, onCancel }: RecordControlProps) {
   const recorderState = useAppStore((s) => s.recorderState);
   const timer = useAppStore((s) => s.timer);
   const lastRecordingDuration = useAppStore((s) => s.lastRecordingDuration);
-  const settings = useAppStore((s) => s.settings);
-  const dictationShortcutRegistered = useAppStore((s) => s.dictationShortcutRegistered);
+  const shortcut = useAppStore((s) => s.settings.dictationShortcut);
+  const returnBehavior = useAppStore((s) => s.settings.returnBehavior);
+  const shortcutRegistered = useAppStore((s) => s.dictationShortcutRegistered);
   const message = useAppStore((s) => s.message);
+  const hasResult = useAppStore((s) => Boolean(s.cleanedText));
 
   const isRecording = recorderState === 'recording';
   const isProcessing = recorderState === 'processing';
-  const shortcut = dictationShortcutRegistered
-    ? formatShortcutForDisplay(settings.dictationShortcut, window.saywright.platform)
-    : 'unavailable';
-  const returnLabel = settings.returnBehavior === 'autoPaste' ? 'auto-paste' : 'copy';
+  const hasError = recorderState === 'error';
+  const Icon = isRecording ? Square : Mic;
+  const startHint = shortcutRegistered
+    ? <>Press <Keycap shortcut={shortcut} /> or click to start</>
+    : 'Click to start recording';
 
   return (
     <div className="record-control">
       <button
         type="button"
-        className={clsx('record-control__button', isRecording && 'record-control__button--recording')}
-        aria-label={isRecording ? 'Stop recording' : 'Start recording'}
+        className={clsx('record-control__button',
+          isRecording && 'record-control__button--recording',
+          isProcessing && 'record-control__button--processing')}
+        aria-label={isRecording ? 'Stop recording' : isProcessing ? 'Processing recording' : 'Start recording'}
         disabled={isProcessing}
-        onClick={() => void onToggle()}
+        onClick={onToggle}
       >
-        <span className="record-control__dot" aria-hidden />
+        {isProcessing
+          ? <span className="record-control__spinner" aria-hidden="true" />
+          : <Icon size={30} strokeWidth={1.8} fill={isRecording ? 'currentColor' : 'none'} aria-hidden="true" />}
       </button>
 
       {isRecording ? (
-        <p className="record-control__timer mono" aria-live="polite">
-          {timer}
+        <>
+          <span className="record-control__timer mono">
+            {timer}
+          </span>
+          <Button size="small" onClick={onCancel}>Cancel</Button>
+        </>
+      ) : !isProcessing && (
+        recorderState === 'idle' && !hasResult
+          ? <EmptyState title="Ready when you are">{startHint}</EmptyState>
+          : <div className="text-footnote">{startHint}</div>
+      )}
+
+      <p className="text-footnote record-control__meta">
+        {returnBehavior === 'autoPaste' ? 'Pastes automatically' : 'Copies to clipboard'}
+        {lastRecordingDuration !== '00:00' && (
+          <> · Last recording <span className="mono">{lastRecordingDuration}</span></>
+        )}
+      </p>
+
+      {hasError ? (
+        <p className="record-control__error" role="alert">
+          <CircleAlert size={16} aria-hidden="true" /> {message}
         </p>
-      ) : null}
-
-      <dl className="record-control__meta mono">
-        <div>
-          <dt>shortcut</dt>
-          <dd>{shortcut}</dd>
-        </div>
-        <div>
-          <dt>return</dt>
-          <dd>{returnLabel}</dd>
-        </div>
-        <div>
-          <dt>last</dt>
-          <dd>{lastRecordingDuration}</dd>
-        </div>
-      </dl>
-
-      {isRecording ? (
-        <button type="button" className="ghost-button record-control__cancel" onClick={onCancel}>
-          cancel
-        </button>
-      ) : null}
-
-      <p className="record-control__message">{message}</p>
+      ) : !isRecording && !isProcessing && message && (
+        <p className="text-footnote record-control__message" role="status">{message}</p>
+      )}
     </div>
   );
 }

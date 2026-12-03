@@ -1,18 +1,23 @@
 import { nativeImage, type NativeImage } from 'electron';
 
+const SAYWRIGHT_STROKE = [
+  [13, 4.8], [11.5, 3.7], [9.6, 3.25], [7.8, 3.55], [6.3, 4.3],
+  [5.5, 5.5], [5.6, 6.6], [6.6, 7.6], [8.4, 8.3], [10.6, 9],
+  [12.2, 9.9], [12.9, 11.1], [12.8, 12.5], [11.9, 13.7],
+  [10.3, 14.4], [8.4, 14.65], [6.5, 14.15], [5.1, 13.15]
+] as const;
+
 export function createTrayIcon(): NativeImage {
   const scaleFactor = 2;
   const logicalSize = 18;
   const pixelSize = logicalSize * scaleFactor;
   const bitmap = Buffer.alloc(pixelSize * pixelSize * 4);
 
-  drawSoftLine(bitmap, pixelSize, scaleFactor, 3.1, 4.6, 5.9, 13.7, 1.25, 235);
-  drawSoftLine(bitmap, pixelSize, scaleFactor, 5.9, 13.7, 9, 7.3, 1.25, 235);
-  drawSoftLine(bitmap, pixelSize, scaleFactor, 9, 7.3, 12.1, 13.7, 1.25, 235);
-  drawSoftLine(bitmap, pixelSize, scaleFactor, 12.1, 13.7, 14.9, 4.6, 1.25, 235);
-  drawRoundedBar(bitmap, pixelSize, scaleFactor, 4.6, 7.8, 1.5, 4.6, 0.75, 185);
-  drawRoundedBar(bitmap, pixelSize, scaleFactor, 8.25, 5.2, 1.5, 7.2, 0.75, 185);
-  drawRoundedBar(bitmap, pixelSize, scaleFactor, 11.9, 7.8, 1.5, 4.6, 0.75, 185);
+  for (let index = 1; index < SAYWRIGHT_STROKE.length; index += 1) {
+    const start = SAYWRIGHT_STROKE[index - 1];
+    const end = SAYWRIGHT_STROKE[index];
+    drawSoftLine(bitmap, pixelSize, scaleFactor, start, end);
+  }
 
   const icon = nativeImage.createFromBitmap(bitmap, { width: pixelSize, height: pixelSize, scaleFactor });
 
@@ -23,49 +28,14 @@ export function createTrayIcon(): NativeImage {
   return icon;
 }
 
-function drawRoundedBar(
-  bitmap: Buffer,
-  size: number,
-  scaleFactor: number,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-  alpha: number
-): void {
-  const left = Math.floor((x - radius) * scaleFactor);
-  const top = Math.floor((y - radius) * scaleFactor);
-  const right = Math.ceil((x + width + radius) * scaleFactor);
-  const bottom = Math.ceil((y + height + radius) * scaleFactor);
-
-  for (let pixelY = top; pixelY <= bottom; pixelY += 1) {
-    for (let pixelX = left; pixelX <= right; pixelX += 1) {
-      const logicalX = (pixelX + 0.5) / scaleFactor;
-      const logicalY = (pixelY + 0.5) / scaleFactor;
-      const closestX = clamp(logicalX, x + radius, x + width - radius);
-      const closestY = clamp(logicalY, y + radius, y + height - radius);
-      const distance = Math.hypot(logicalX - closestX, logicalY - closestY);
-      const coverage = clamp(radius + 0.5 - distance, 0, 1);
-
-      if (coverage > 0) {
-        blendTemplatePixel(bitmap, size, pixelX, pixelY, Math.round(alpha * coverage));
-      }
-    }
-  }
-}
-
 function drawSoftLine(
   bitmap: Buffer,
   size: number,
   scaleFactor: number,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  radius: number,
-  alpha: number
+  [x1, y1]: readonly [number, number],
+  [x2, y2]: readonly [number, number]
 ): void {
+  const radius = 1.15;
   const left = Math.floor((Math.min(x1, x2) - radius - 1) * scaleFactor);
   const top = Math.floor((Math.min(y1, y2) - radius - 1) * scaleFactor);
   const right = Math.ceil((Math.max(x1, x2) + radius + 1) * scaleFactor);
@@ -85,7 +55,7 @@ function drawSoftLine(
       const coverage = clamp(radius + 0.5 - distance, 0, 1);
 
       if (coverage > 0) {
-        blendTemplatePixel(bitmap, size, pixelX, pixelY, Math.round(alpha * coverage));
+        blendTemplatePixel(bitmap, size, pixelX, pixelY, Math.round(255 * coverage));
       }
     }
   }

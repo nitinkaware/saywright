@@ -1,22 +1,21 @@
+import { CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { evaluateMonthlyBudget } from '../../../../shared/budget';
 import type { HealthAction, HealthActionId, HealthCheckResult, HealthStatus } from '../../../../shared/health';
+import { ViewHeader } from '../../app/ViewHeader';
+import { Badge, type BadgeTone } from '../../components/Badge/Badge';
+import { Button } from '../../components/Button/Button';
+import { Group, Row } from '../../components/Group/Group';
 import { refreshHealthSummary, useSaveSettings } from '../../hooks/useSettings';
 import { useAppStore } from '../../state/appStore';
 import './SetupView.css';
 
-function statusLabel(status: HealthStatus): string {
-  switch (status) {
-    case 'ready':
-      return 'ready';
-    case 'needsAttention':
-      return 'needs attention';
-    case 'unavailable':
-      return 'limited';
-    case 'checking':
-      return 'checking';
-  }
-}
+const HEALTH_PRESENTATION = {
+  ready: { label: 'Ready', tone: 'success', icon: CircleCheck },
+  needsAttention: { label: 'Needs attention', tone: 'warning', icon: CircleAlert },
+  unavailable: { label: 'Unavailable', tone: 'neutral', icon: CircleMinus },
+  checking: { label: 'Checking', tone: 'neutral', icon: LoaderCircle }
+} satisfies Record<HealthStatus, { label: string; tone: BadgeTone; icon: typeof CircleCheck }>;
 
 export function SetupView() {
   const settings = useAppStore((s) => s.settings);
@@ -107,65 +106,63 @@ export function SetupView() {
     }
   };
 
+  const summary = HEALTH_PRESENTATION[healthSummary.overallStatus];
+  const SummaryIcon = summary.icon;
+
   return (
-    <div className="view-panel setup-view">
-      <header className="setup-view__header">
-        <div>
-          <h1 className="setup-view__title">Setup</h1>
-          <p className="setup-view__message">{healthSummary.message}</p>
-        </div>
-        <span className={`setup-view__status setup-view__status--${healthSummary.overallStatus}`}>
-          {healthSummary.title}
-        </span>
-      </header>
-
-      <section className="setup-summary">
-        <div className="setup-summary__content">
-          <p className="setup-summary__label mono-micro">required setup</p>
-          <strong>{healthSummary.requiredReady ? 'Core dictation is ready.' : 'Core setup is incomplete.'}</strong>
-        </div>
-        <button
-          type="button"
-          className="setup-summary__button"
-          disabled={!healthSummary.requiredReady || settings.onboardingCompleted}
-          onClick={() => void completeSetup()}
-        >
-          {settings.onboardingCompleted ? 'done' : 'mark done'}
-        </button>
-      </section>
-
-      <section className="setup-checks" aria-label="Health checks">
-        {checks.map((check) => (
-          <article key={check.id} className="setup-check">
-            <div className="setup-check__main">
-              <span className={`setup-check__dot setup-check__dot--${check.status}`} />
-              <div>
-                <h2 className="setup-check__title">{check.label}</h2>
-                <p className="setup-check__message">{check.message}</p>
-                {check.detail ? <p className="setup-check__detail">{check.detail}</p> : null}
-              </div>
-            </div>
-            <div className="setup-check__side">
-              <span className="setup-check__status mono-micro">{statusLabel(check.status)}</span>
-              {check.actions.length > 0 ? (
-                <div className="setup-check__actions">
-                  {check.actions.map((action) => (
-                    <button
-                      key={action.id}
-                      type="button"
-                      className="ghost-button"
-                      disabled={runningAction === action.id}
-                      onClick={() => void runAction(action)}
-                    >
-                      {runningAction === action.id ? 'working' : action.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </article>
-        ))}
-      </section>
-    </div>
+    <>
+      <ViewHeader title="Setup" accessory={<Badge tone={summary.tone}>{summary.label}</Badge>} />
+      <div className="view-panel setup-view">
+        <Group>
+          <Row
+            className="setup-view__summary"
+            leading={<SummaryIcon size={20} strokeWidth={1.75} className={`setup-icon--${summary.tone}`} aria-hidden="true" />}
+            label={healthSummary.requiredReady ? 'Core dictation is ready.' : 'Finish setup to start dictating.'}
+            description={healthSummary.message}
+            control={
+              <Button
+                variant={settings.onboardingCompleted ? 'secondary' : 'primary'}
+                disabled={!healthSummary.requiredReady || settings.onboardingCompleted}
+                onClick={() => void completeSetup()}
+              >
+                {settings.onboardingCompleted ? 'Done' : 'Mark done'}
+              </Button>
+            }
+          />
+        </Group>
+        <Group title="Health checks">
+          {checks.map((check) => {
+            const { icon: Icon, tone, label } = HEALTH_PRESENTATION[check.status];
+            return (
+              <Row
+                key={check.id}
+                leading={<Icon size={16} strokeWidth={1.75} className={`setup-icon--${tone}`} aria-hidden="true" />}
+                label={check.label}
+                description={<>{check.message}{check.detail && <div>{check.detail}</div>}</>}
+                control={
+                  <div className="setup-view__controls">
+                    <Badge tone={tone}>{label}</Badge>
+                    {check.actions.length > 0 && (
+                      <div className="setup-view__actions">
+                        {check.actions.map((action) => (
+                          <Button
+                            key={action.id}
+                            size="small"
+                            disabled={runningAction === action.id}
+                            onClick={() => void runAction(action)}
+                          >
+                            {runningAction === action.id ? 'Working…' : action.label}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                }
+              />
+            );
+          })}
+        </Group>
+      </div>
+    </>
   );
 }

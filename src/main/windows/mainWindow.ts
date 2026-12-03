@@ -1,11 +1,45 @@
-import { BrowserWindow, shell } from 'electron';
+import { BrowserWindow, nativeTheme, shell, type BrowserWindowConstructorOptions } from 'electron';
+import { release } from 'node:os';
 import { join } from 'node:path';
 import type { AppState } from '../appState';
 type RecorderCommand = 'recorder:toggle-from-shortcut' | 'recorder:cancel-from-overlay' | 'recorder:stop-from-overlay';
 
+const supportsMica = process.platform === 'win32' && Number(release().split('.')[2]) >= 22621;
+
+function windowsChrome() {
+  const dark = nativeTheme.shouldUseDarkColors;
+  const mica = supportsMica && !nativeTheme.shouldUseHighContrastColors;
+
+  return {
+    material: mica ? 'mica' as const : 'none' as const,
+    backgroundColor: mica ? '#00000000' : dark ? '#1e1e20' : '#f5f5f7',
+    overlay: { color: '#00000000', symbolColor: dark ? '#f5f5f7' : '#202124', height: 40 }
+  };
+}
+
+function mainWindowChrome(): BrowserWindowConstructorOptions {
+  if (process.platform === 'darwin') {
+    return {
+      titleBarStyle: 'hiddenInset',
+      trafficLightPosition: { x: 16, y: 18 },
+      vibrancy: 'sidebar',
+      visualEffectState: 'followWindow',
+      backgroundColor: '#00000000'
+    };
+  }
+
+  if (process.platform === 'win32') {
+    const { material, backgroundColor, overlay } = windowsChrome();
+    return { titleBarStyle: 'hidden', titleBarOverlay: overlay, backgroundMaterial: material, backgroundColor };
+  }
+
+  return {};
+}
+
 export function createMainWindow(state: AppState): BrowserWindow {
   const window = new BrowserWindow({
-    width: 980,
+    ...mainWindowChrome(),
+    width: 1040,
     height: 720,
     minWidth: 760,
     minHeight: 560,
@@ -19,6 +53,17 @@ export function createMainWindow(state: AppState): BrowserWindow {
   });
 
   state.mainWindow = window;
+
+  if (process.platform === 'win32') {
+    const updateChrome = (): void => {
+      const { material, backgroundColor, overlay } = windowsChrome();
+      window.setTitleBarOverlay(overlay);
+      window.setBackgroundColor(backgroundColor);
+      if (supportsMica) window.setBackgroundMaterial(material);
+    };
+    nativeTheme.on('updated', updateChrome);
+    window.once('closed', () => nativeTheme.off('updated', updateChrome));
+  }
 
   window.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);

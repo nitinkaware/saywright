@@ -1,0 +1,20 @@
+.keycaps {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+  flex-wrap: wrap;
+}
+
+.keycaps kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  min-height: 19px;
+  padding: 0 4px;
+  border: 0.5px solid var(--border-control);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font: 500 var(--text-caption) / 1.2 var(--font-sans);
+}

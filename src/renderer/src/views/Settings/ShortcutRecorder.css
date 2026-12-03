@@ -1,27 +1,10 @@
-.shortcut-recorder {
-  width: 100%;
-  min-height: 40px;
-  padding: var(--space-xs) var(--space-md);
-  border: 1px solid var(--rule-strong);
-  background: var(--paper);
-  color: var(--ink);
-  text-align: left;
-  transition:
-    border-color var(--motion-fade) var(--ease-out-quart),
-    color var(--motion-fade) var(--ease-out-quart);
+.shortcut-recorder.field {
+  min-width: 100px;
+  text-align: center;
 }
 
-.shortcut-recorder:hover {
-  border-color: var(--ink-3);
-}
-
-.shortcut-recorder:focus,
-.shortcut-recorder:focus-visible,
-.shortcut-recorder--capturing {
-  outline: none;
+.shortcut-recorder--capturing.field {
   border-color: var(--accent);
-}
-
-.shortcut-recorder--capturing {
+  box-shadow: 0 0 0 3px var(--accent-soft);
   color: var(--accent);
 }

@@ -1,18 +1,15 @@
-export type AppView = 'setup' | 'dictate' | 'history' | 'usage' | 'settings';
+export const APP_VIEWS = ['dictate', 'history', 'usage', 'settings', 'setup'] as const;
 
-export const APP_VIEWS: AppView[] = ['setup', 'dictate', 'history', 'usage', 'settings'];
+export type AppView = (typeof APP_VIEWS)[number];
+
+const VIEW_LABELS: Record<AppView, string> = {
+  dictate: 'Dictate',
+  history: 'History',
+  usage: 'Usage',
+  settings: 'Settings',
+  setup: 'Setup'
+};
 
 export function viewLabel(view: AppView): string {
-  switch (view) {
-    case 'setup':
-      return 'SETUP';
-    case 'dictate':
-      return 'DICTATE';
-    case 'history':
-      return 'HISTORY';
-    case 'usage':
-      return 'USAGE';
-    case 'settings':
-      return 'SETTINGS';
-  }
+  return VIEW_LABELS[view];
 }

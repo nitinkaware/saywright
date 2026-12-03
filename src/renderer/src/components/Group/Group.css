@@ -1,0 +1,97 @@
+.group {
+  min-width: 0;
+}
+
+.group__header,
+.group__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.group__header {
+  justify-content: space-between;
+  margin: 0 0 var(--space-xs);
+}
+
+.group__header h2 {
+  margin: 0;
+  font-size: var(--text-callout);
+  font-weight: 600;
+}
+
+.group__actions {
+  flex-wrap: wrap;
+}
+
+.group__body {
+  min-width: 0;
+  border-radius: var(--radius-group);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-elevated);
+}
+
+.group--warning > .group__body {
+  background: color-mix(in srgb, var(--warning) 9%, var(--bg-elevated));
+}
+
+.group__footer {
+  margin: var(--space-xs) var(--space-sm) 0;
+  color: var(--text-secondary);
+  font-size: var(--text-footnote);
+}
+
+.group-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 40px;
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.group__body > .group-row + .group-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: var(--space-sm);
+  border-top: 0.5px solid var(--separator);
+  pointer-events: none;
+}
+
+.group-row--stacked {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+}
+
+.group-row__main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.group-row__main > svg {
+  flex-shrink: 0;
+}
+
+.group-row__info {
+  min-width: 0;
+}
+
+.group-row__label {
+  display: block;
+  font-weight: 500;
+}
+
+.group-row__description {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: var(--text-footnote);
+}
+
+.group-row__control {
+  min-width: 0;
+}

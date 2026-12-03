@@ -1,64 +1,60 @@
-import { useMemo } from 'react';
+import { Check, Copy } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '../../components/Button/Button';
 import { useAppStore } from '../../state/appStore';
 import './ResultCanvas.css';
 
-interface ResultCanvasProps {
-  onCopy: () => void;
-}
-
-export function ResultCanvas({ onCopy }: ResultCanvasProps) {
+export function ResultCanvas({ onCopy }: { onCopy: () => Promise<void> }) {
   const cleanedText = useAppStore((s) => s.cleanedText);
   const revealKey = useAppStore((s) => s.revealKey);
   const recorderState = useAppStore((s) => s.recorderState);
 
-  const lines = useMemo(() => {
-    const trimmed = cleanedText.trim();
-
-    if (!trimmed) {
-      return [];
-    }
-
-    return trimmed.split('\n');
-  }, [cleanedText]);
-
-  const hasText = lines.length > 0;
-  const isActiveSession = recorderState === 'recording' || recorderState === 'processing';
-  const canShowResult = hasText && !isActiveSession;
-
-  if (!canShowResult) {
-    if (recorderState === 'processing') {
-      return null;
-    }
-
-    return (
-      <section className="result-canvas result-canvas--idle" aria-label="Dictation result">
-        <p className="result-canvas__empty">speak.</p>
-      </section>
-    );
-  }
+  if (!cleanedText.trim() || recorderState === 'recording' || recorderState === 'processing') return null;
 
   const showReveal = recorderState === 'done';
 
   return (
-    <section className="result-canvas result-canvas--ready" aria-label="Cleaned text">
+    <section className="result-canvas" aria-labelledby="result-title">
       <header className="result-canvas__header">
-        <h2 className="result-canvas__title mono-micro">cleaned</h2>
-        <button type="button" className="ghost-button" onClick={() => void onCopy()}>
-          copy
-        </button>
+        <h2 id="result-title">Cleaned text</h2>
+        <CopyResult key={revealKey} onCopy={onCopy} />
       </header>
 
-      <div className="result-canvas__body" key={revealKey}>
-        {lines.map((line, index) => (
+      <div className="result-canvas__body selectable" key={revealKey}>
+        {cleanedText.trim().split('\n').map((line, index) => (
           <p
-            key={`${revealKey}-${index}`}
+            key={index}
             className={showReveal ? 'result-canvas__line result-canvas__line--reveal' : 'result-canvas__line'}
-            style={showReveal ? { animationDelay: `${index * 40}ms` } : undefined}
+            style={showReveal ? { animationDelay: `${Math.min(index * 40, 200)}ms` } : undefined}
           >
             {line || '\u00a0'}
           </p>
         ))}
       </div>
     </section>
+  );
+}
+
+function CopyResult({ onCopy }: { onCopy: () => Promise<void> }) {
+  const [feedback, setFeedback] = useState('');
+  const timeout = useRef<number>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timeout.current), []);
+
+  async function copy(): Promise<void> {
+    window.clearTimeout(timeout.current);
+    try {
+      await onCopy();
+      setFeedback('Copied');
+    } catch {
+      setFeedback('Copy failed');
+    }
+    timeout.current = window.setTimeout(() => setFeedback(''), 1500);
+  }
+
+  return (
+    <Button variant="plain" size="small" icon={feedback === 'Copied' ? Check : Copy} onClick={() => void copy()}>
+      <span aria-live="polite">{feedback || 'Copy'}</span>
+    </Button>
   );
 }

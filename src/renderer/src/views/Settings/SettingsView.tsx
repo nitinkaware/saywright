@@ -1,610 +1,245 @@
+import { Check, CircleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CLEANUP_STYLES, CLEANUP_STYLE_LABELS, normalizeCleanupStyle } from '../../../../shared/dictation';
 import {
-  buildVocabularyGeneratorPrompt,
-  createVocabularyEntry,
-  formatSpokenLikeInput,
-  parseSpokenLikeInput,
-  type VocabularyEntry
-} from '../../../../shared/vocabulary';
-import {
-  MAX_BUDGET_WARNING_THRESHOLD_PERCENT,
-  MAX_HISTORY_LIMIT,
-  MAX_MONTHLY_BUDGET_USD,
-  MIN_BUDGET_WARNING_THRESHOLD_PERCENT,
-  MIN_HISTORY_LIMIT,
-  MIN_MONTHLY_BUDGET_USD
-} from '../../../../shared/settings';
-import {
-  GROQ_CLEANUP_MODEL,
-  SUPPORTED_CLEANUP_MODELS,
-  SUPPORTED_TRANSCRIPTION_MODELS
+  GROQ_CLEANUP_MODEL, SUPPORTED_CLEANUP_MODELS, SUPPORTED_TRANSCRIPTION_MODELS
 } from '../../../../shared/modelRegistry';
 import { canAutoPasteOnPlatform } from '../../../../shared/platform';
-import type { ReturnBehavior, TranscriptionMode } from '../../../../shared/settings';
-import { readSettingsFromForm, useSaveSettings } from '../../hooks/useSettings';
-import { useAppStore } from '../../state/appStore';
+import {
+  MAX_BUDGET_WARNING_THRESHOLD_PERCENT, MAX_HISTORY_LIMIT, MAX_MONTHLY_BUDGET_USD,
+  MIN_BUDGET_WARNING_THRESHOLD_PERCENT, MIN_HISTORY_LIMIT, MIN_MONTHLY_BUDGET_USD,
+  type AppSettings, type ReturnBehavior, type TranscriptionMode
+} from '../../../../shared/settings';
+import { ViewHeader } from '../../app/ViewHeader';
+import { Button } from '../../components/Button/Button';
+import { Field, PasswordField, SelectField } from '../../components/Field/Field';
+import { Group, Row } from '../../components/Group/Group';
 import { SegmentedControl } from '../../components/SegmentedControl/SegmentedControl';
-import { ShortcutRecorder } from './ShortcutRecorder';
+import { Switch } from '../../components/Switch/Switch';
+import { readSettingsFromForm, refreshHealthSummary, useSaveSettings } from '../../hooks/useSettings';
+import { useAppStore } from '../../state/appStore';
 import { GroqKeySettings } from './GroqKeySettings';
+import { ShortcutRecorder } from './ShortcutRecorder';
+import { VocabularySettings } from './VocabularySettings';
 import './SettingsView.css';
 
-function formatSavedAt(timestamp: number | null): string {
-  if (!timestamp) {
-    return '';
-  }
-
-  const seconds = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
-
-  if (seconds < 60) {
-    return `saved · ${seconds}s ago`;
-  }
-
-  const minutes = Math.floor(seconds / 60);
-  return `saved · ${minutes}m ago`;
+function toSettingsForm(settings: AppSettings) {
+  const { apiKey, transcriptionMode, transcriptionModel, cleanupModel, lastCleanupStyle,
+    dictationShortcut, returnBehavior, monthlyBudgetEnabled } = settings;
+  return {
+    apiKey, transcriptionMode, transcriptionModel, cleanupModel, lastCleanupStyle,
+    dictationShortcut, returnBehavior, monthlyBudgetEnabled,
+    historyLimit: String(settings.historyLimit),
+    monthlyBudgetUsd: String(settings.monthlyBudgetUsd),
+    budgetWarningThresholdPercent: String(settings.budgetWarningThresholdPercent)
+  };
 }
 
 export function SettingsView() {
   const settings = useAppStore((s) => s.settings);
-  const vocabulary = useAppStore((s) => s.vocabulary);
-  const dictationShortcutRegistered = useAppStore((s) => s.dictationShortcutRegistered);
-  const settingsSavedAt = useAppStore((s) => s.settingsSavedAt);
-  const setVocabulary = useAppStore((s) => s.setVocabulary);
+  const shortcutRegistered = useAppStore((s) => s.dictationShortcutRegistered);
   const saveSettings = useSaveSettings();
   const canAutoPaste = canAutoPasteOnPlatform(window.saywright.platform);
-
-  const [form, setForm] = useState({
-    apiKey: settings.apiKey,
-    transcriptionMode: settings.transcriptionMode,
-    transcriptionModel: settings.transcriptionModel,
-    cleanupModel: settings.cleanupModel,
-    lastCleanupStyle: settings.lastCleanupStyle,
-    dictationShortcut: settings.dictationShortcut,
-    returnBehavior: settings.returnBehavior,
-    historyLimit: String(settings.historyLimit),
-    monthlyBudgetEnabled: settings.monthlyBudgetEnabled,
-    monthlyBudgetUsd: String(settings.monthlyBudgetUsd),
-    budgetWarningThresholdPercent: String(settings.budgetWarningThresholdPercent)
-  });
-  const [vocabularyForm, setVocabularyForm] = useState<VocabularyEntry[]>(vocabulary);
-  const [spokenLikeDrafts, setSpokenLikeDrafts] = useState<Record<string, string>>({});
-  const [importText, setImportText] = useState('');
-  const [exportText, setExportText] = useState('');
+  const [form, setForm] = useState(() => toSettingsForm(settings));
   const [error, setError] = useState('');
-  const [savedLabel, setSavedLabel] = useState('');
+  const [feedback, setFeedback] = useState<{ label: string; revision: number }>();
+  const [keyMessage, setKeyMessage] = useState('');
+  const [testingKey, setTestingKey] = useState(false);
+
+  useEffect(() => setForm(toSettingsForm(settings)), [settings]);
 
   useEffect(() => {
-    setForm({
-      apiKey: settings.apiKey,
-      transcriptionMode: settings.transcriptionMode,
-      transcriptionModel: settings.transcriptionModel,
-      cleanupModel: settings.cleanupModel,
-      lastCleanupStyle: settings.lastCleanupStyle,
-      dictationShortcut: settings.dictationShortcut,
-      returnBehavior: settings.returnBehavior,
-      historyLimit: String(settings.historyLimit),
-      monthlyBudgetEnabled: settings.monthlyBudgetEnabled,
-      monthlyBudgetUsd: String(settings.monthlyBudgetUsd),
-      budgetWarningThresholdPercent: String(settings.budgetWarningThresholdPercent)
-    });
-  }, [settings]);
+    if (!feedback) return;
+    const timeout = window.setTimeout(() => setFeedback(undefined), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [feedback]);
 
-  useEffect(() => {
-    setVocabularyForm(vocabulary);
-    setSpokenLikeDrafts(
-      Object.fromEntries(
-        vocabulary.map((entry) => [entry.id, formatSpokenLikeInput(entry.spokenLike)])
-      )
-    );
-  }, [vocabulary]);
+  function showSaved(label: string): void {
+    setFeedback((current) => ({ label, revision: (current?.revision ?? 0) + 1 }));
+  }
 
-  useEffect(() => {
-    if (!settingsSavedAt) {
-      return;
-    }
-
-    setSavedLabel(formatSavedAt(settingsSavedAt));
-    const interval = window.setInterval(() => {
-      setSavedLabel(formatSavedAt(settingsSavedAt));
-    }, 5000);
-
-    return () => window.clearInterval(interval);
-  }, [settingsSavedAt]);
-
-  const persist = async (nextForm: typeof form): Promise<void> => {
+  async function persist(nextForm: typeof form): Promise<void> {
     try {
       setError('');
-      const payload = { ...settings, ...readSettingsFromForm(nextForm, settings) };
-      await saveSettings(payload);
-      setSavedLabel(formatSavedAt(Date.now()));
+      await saveSettings({ ...settings, ...readSettingsFromForm(nextForm, settings) });
+      showSaved('Saved');
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Unable to save settings.');
     }
-  };
+  }
 
-  const updateField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]): void => {
+  function updateField<K extends keyof typeof form>(key: K, value: (typeof form)[K], save = false): void {
     const nextForm = { ...form, [key]: value };
     setForm(nextForm);
-  };
+    if (save) void persist(nextForm);
+  }
 
-  const updateDictationShortcut = (shortcut: string): void => {
-    const nextForm = { ...form, dictationShortcut: shortcut };
-    setForm(nextForm);
-    void persist(nextForm);
-  };
+  function persistOnBlur(key: keyof typeof form): void {
+    if (form[key] !== toSettingsForm(settings)[key]) void persist(form);
+  }
 
-  const handleBlur = (): void => {
-    void persist(form);
-  };
-
-  const persistVocabulary = async (entries: VocabularyEntry[]): Promise<void> => {
+  async function testOpenAIKey(): Promise<void> {
+    setTestingKey(true);
+    setKeyMessage('Testing the saved OpenAI key…');
     try {
-      setError('');
-      const savedVocabulary = await window.saywright.saveVocabulary(entries);
-      setVocabulary(savedVocabulary);
-      setSavedLabel(formatSavedAt(Date.now()));
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Unable to save vocabulary.');
+      const result = await window.saywright.testApiKey();
+      setKeyMessage(result.message);
+      await refreshHealthSummary();
+    } catch (testError) {
+      setKeyMessage(testError instanceof Error ? testError.message : 'Unable to test the OpenAI key.');
+    } finally {
+      setTestingKey(false);
     }
-  };
-
-  const updateVocabularyEntry = <K extends keyof VocabularyEntry>(
-    id: string,
-    key: K,
-    value: VocabularyEntry[K]
-  ): VocabularyEntry[] => {
-    const updatedAt = new Date().toISOString();
-    const nextVocabulary = vocabularyForm.map((entry) =>
-      entry.id === id ? { ...entry, [key]: value, updatedAt } : entry
-    );
-    setVocabularyForm(nextVocabulary);
-    return nextVocabulary;
-  };
-
-  const persistVocabularyField = <K extends keyof VocabularyEntry>(
-    id: string,
-    key: K,
-    value: VocabularyEntry[K]
-  ): void => {
-    const nextVocabulary = updateVocabularyEntry(id, key, value);
-    void persistVocabulary(nextVocabulary);
-  };
-
-  const handleAddVocabulary = (): void => {
-    const nextEntry = createVocabularyEntry({ term: 'New term', context: '' });
-    const nextVocabulary = [...vocabularyForm, nextEntry];
-    setVocabularyForm(nextVocabulary);
-    setSpokenLikeDrafts((drafts) => ({ ...drafts, [nextEntry.id]: '' }));
-    void persistVocabulary(nextVocabulary);
-  };
-
-  const handleDeleteVocabulary = (id: string): void => {
-    const nextVocabulary = vocabularyForm.filter((entry) => entry.id !== id);
-    setVocabularyForm(nextVocabulary);
-    setSpokenLikeDrafts((drafts) => {
-      const nextDrafts = { ...drafts };
-      delete nextDrafts[id];
-      return nextDrafts;
-    });
-    void persistVocabulary(nextVocabulary);
-  };
-
-  const handleImportVocabulary = async (): Promise<void> => {
-    try {
-      setError('');
-      const importedVocabulary = await window.saywright.importVocabularyJson(importText);
-      setVocabulary(importedVocabulary);
-      setVocabularyForm(importedVocabulary);
-      setImportText('');
-      setExportText('');
-      setSavedLabel(formatSavedAt(Date.now()));
-    } catch (importError) {
-      setError(importError instanceof Error ? importError.message : 'Unable to import vocabulary.');
-    }
-  };
-
-  const handleExportVocabulary = async (): Promise<void> => {
-    try {
-      setError('');
-      const exportedVocabulary = await window.saywright.exportVocabularyJson();
-      setExportText(exportedVocabulary);
-      await window.saywright.writeClipboard(exportedVocabulary);
-      setSavedLabel('exported · copied');
-    } catch (exportError) {
-      setError(exportError instanceof Error ? exportError.message : 'Unable to export vocabulary.');
-    }
-  };
-
-  const handleCopyVocabularyPrompt = async (): Promise<void> => {
-    try {
-      setError('');
-      await window.saywright.writeClipboard(buildVocabularyGeneratorPrompt());
-      setSavedLabel('prompt · copied');
-    } catch (copyError) {
-      setError(copyError instanceof Error ? copyError.message : 'Unable to copy vocabulary prompt.');
-    }
-  };
+  }
 
   return (
-    <div className="view-panel settings-view">
-      <header className="settings-view__header">
-        <h1 className="settings-view__title">Settings</h1>
-        <p className="settings-view__saved mono-micro">{error || savedLabel}</p>
-      </header>
-
-      <section className="settings-section">
-        <h2 className="settings-section__label">Account</h2>
-        <div className="settings-group">
-          <label className="settings-row">
-            <span className="settings-row__label">
-              OpenAI API key
-              <small>Stored locally for this prototype.</small>
+    <>
+      <ViewHeader title="Settings" accessory={
+        <span className="settings-view__feedback" role="status">
+          {feedback && (
+            <span className="settings-view__feedback-label" key={feedback.revision}>
+              <Check size={14} aria-hidden="true" /> {feedback.label}
             </span>
-            <input
-              className="settings-input"
-              type="password"
-              autoComplete="off"
-              value={form.apiKey}
-              placeholder="sk-..."
-              onChange={(event) => updateField('apiKey', event.target.value)}
-              onBlur={handleBlur}
-            />
-          </label>
+          )}
+        </span>
+      } />
+      <div className="view-panel settings-view">
+        {error && <p className="settings-view__error" role="alert"><CircleAlert size={16} aria-hidden="true" /> {error}</p>}
+
+        <Group title="Account">
+          <Row
+            label="OpenAI API key"
+            htmlFor="openai-api-key"
+            description="Stored locally for this prototype."
+            stacked
+            control={
+              <div className="settings-key">
+                <PasswordField
+                  id="openai-api-key"
+                  value={form.apiKey}
+                  placeholder="sk-…"
+                  onChange={(event) => {
+                    setKeyMessage('');
+                    updateField('apiKey', event.target.value);
+                  }}
+                  onBlur={() => persistOnBlur('apiKey')}
+                  disabled={testingKey}
+                />
+                <div className="settings-key__actions">
+                  <Button
+                    size="small"
+                    disabled={testingKey || !settings.apiKey || form.apiKey !== settings.apiKey}
+                    onClick={() => void testOpenAIKey()}
+                  >
+                    Test key
+                  </Button>
+                  {settings.apiKey && <Button
+                    size="small"
+                    variant="destructive"
+                    disabled={testingKey}
+                    onClick={() => {
+                      setKeyMessage('');
+                      updateField('apiKey', '', true);
+                    }}
+                  >
+                    Remove key
+                  </Button>}
+                </div>
+                {keyMessage && <div className="text-footnote" role="status">{keyMessage}</div>}
+              </div>
+            }
+          />
           <GroqKeySettings />
-        </div>
-      </section>
+        </Group>
 
-      <section className="settings-section">
-        <h2 className="settings-section__label">Models</h2>
-        <div className="settings-group settings-group--split">
-          <label className="settings-row">
-            <span className="settings-row__label">
-              Transcription mode
-              <small>
-                {form.transcriptionMode === 'live'
-                  ? 'Streams audio while you speak. Uses the file model if streaming fails.'
-                  : 'Transcribes the recording after you stop.'}
-              </small>
-            </span>
-            <select
-              className="settings-input settings-input--select"
-              value={form.transcriptionMode}
-              onChange={(event) => {
-                const nextForm = { ...form, transcriptionMode: event.target.value as TranscriptionMode };
-                setForm(nextForm);
-                void persist(nextForm);
-              }}
-            >
+        <Group title="Models">
+          <Row label="Transcription mode" htmlFor="transcription-mode" description={
+            form.transcriptionMode === 'live'
+              ? 'Streams audio while you speak. Uses the file model if streaming fails.'
+              : 'Transcribes the recording after you stop.'
+          } control={
+            <SelectField id="transcription-mode" value={form.transcriptionMode}
+              onChange={(event) => updateField('transcriptionMode', event.target.value as TranscriptionMode, true)}>
               <option value="live">Live (default)</option>
               <option value="file">File upload</option>
-            </select>
-          </label>
-          <label className="settings-row">
-            <span className="settings-row__label">
-              {form.transcriptionMode === 'live' ? 'File fallback model' : 'Transcription model'}
-            </span>
-            <select
-              className="settings-input settings-input--select"
-              value={form.transcriptionModel}
-              onChange={(event) => {
-                const nextForm = { ...form, transcriptionModel: event.target.value };
-                setForm(nextForm);
-                void persist(nextForm);
-              }}
-            >
-              {SUPPORTED_TRANSCRIPTION_MODELS.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="settings-row">
-            <span className="settings-row__label">
-              Cleanup model
-              {form.transcriptionMode === 'live' && form.cleanupModel === 'gpt-6-luna'
-                ? <small>Uses Fast mode with Live.</small>
-                : null}
-              {form.cleanupModel === GROQ_CLEANUP_MODEL &&
-                <small>Sends transcript text and relevant vocabulary hints to Groq.</small>}
-            </span>
-            <select
-              className="settings-input settings-input--select"
-              value={form.cleanupModel}
-              onChange={(event) => {
-                const nextForm = { ...form, cleanupModel: event.target.value };
-                setForm(nextForm);
-                void persist(nextForm);
-              }}
-            >
-              {SUPPORTED_CLEANUP_MODELS.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="settings-row">
-            <span className="settings-row__label">
-              Cleanup style
-              <small>Applies to your next recording.</small>
-            </span>
-            <select
-              className="settings-input settings-input--select"
-              value={form.lastCleanupStyle}
-              onChange={(event) => {
-                const nextForm = { ...form, lastCleanupStyle: normalizeCleanupStyle(event.target.value) };
-                setForm(nextForm);
-                void persist(nextForm);
-              }}
-            >
-              {CLEANUP_STYLES.map((style) => (
-                <option key={style} value={style}>{CLEANUP_STYLE_LABELS[style]}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </section>
+            </SelectField>
+          } />
+          <Row label={form.transcriptionMode === 'live' ? 'File fallback model' : 'Transcription model'} htmlFor="transcription-model" control={
+            <SelectField id="transcription-model" value={form.transcriptionModel}
+              onChange={(event) => updateField('transcriptionModel', event.target.value, true)}>
+              {SUPPORTED_TRANSCRIPTION_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
+            </SelectField>
+          } />
+          <Row label="Cleanup model" htmlFor="cleanup-model" description={
+            form.cleanupModel === GROQ_CLEANUP_MODEL
+              ? 'Sends transcript text and relevant vocabulary hints to Groq.'
+              : form.transcriptionMode === 'live' && form.cleanupModel === 'gpt-6-luna' ? 'Uses Fast mode with Live.' : null
+          } control={
+            <SelectField id="cleanup-model" value={form.cleanupModel}
+              onChange={(event) => updateField('cleanupModel', event.target.value, true)}>
+              {SUPPORTED_CLEANUP_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
+            </SelectField>
+          } />
+          <Row label="Cleanup style" htmlFor="cleanup-style" description="Applies to your next recording." control={
+            <SelectField id="cleanup-style" value={form.lastCleanupStyle}
+              onChange={(event) => updateField('lastCleanupStyle', normalizeCleanupStyle(event.target.value), true)}>
+              {CLEANUP_STYLES.map((style) => <option key={style} value={style}>{CLEANUP_STYLE_LABELS[style]}</option>)}
+            </SelectField>
+          } />
+        </Group>
 
-      <section className="settings-section">
-        <h2 className="settings-section__label">Shortcut & delivery</h2>
-        <div className="settings-group settings-group--split">
-          <div className="settings-row">
-            <span className="settings-row__label">
-              Dictation shortcut
-              <small>
-                {dictationShortcutRegistered
-                  ? 'Starts and stops recording.'
-                  : 'Unavailable. Choose another shortcut if needed.'}
-              </small>
-            </span>
-            <ShortcutRecorder
-              value={form.dictationShortcut}
-              platform={window.saywright.platform}
-              onChange={updateDictationShortcut}
-            />
-          </div>
-          <div className="settings-row">
-            <span className="settings-row__label">
-              Return behavior
-              {!canAutoPaste ? <small>Auto-paste is unavailable on this platform.</small> : null}
-            </span>
+        <Group title="Shortcut & delivery">
+          <Row label="Dictation shortcut" description={
+            shortcutRegistered ? 'Starts and stops recording.' : 'Unavailable. Choose another shortcut if needed.'
+          } control={
+            <ShortcutRecorder value={form.dictationShortcut} onChange={(value) => updateField('dictationShortcut', value, true)} />
+          } />
+          <Row label="Return behavior" description={!canAutoPaste && 'Auto-paste is unavailable on this platform.'} control={
             <SegmentedControl<ReturnBehavior>
+              label="Return behavior"
               value={form.returnBehavior}
               options={[
-                { value: 'copy', label: 'copy' },
-                {
-                  value: 'autoPaste',
-                  label: 'auto-paste',
-                  disabled: !canAutoPaste,
-                  title: canAutoPaste ? undefined : 'Auto-paste is unavailable on this platform.'
-                }
+                { value: 'copy', label: 'Copy' },
+                { value: 'autoPaste', label: 'Auto-paste', disabled: !canAutoPaste }
               ]}
-              onChange={(returnBehavior) => {
-                const nextForm = { ...form, returnBehavior };
-                setForm(nextForm);
-                void persist(nextForm);
-              }}
+              onChange={(value) => updateField('returnBehavior', value, true)}
             />
-          </div>
-        </div>
-      </section>
+          } />
+        </Group>
 
-      <section className="settings-section">
-        <h2 className="settings-section__label">Budget</h2>
-        <div className="settings-group">
-          <label className="settings-row settings-row--check">
-            <input
-              type="checkbox"
-              checked={form.monthlyBudgetEnabled}
-              onChange={(event) => {
-                const nextForm = { ...form, monthlyBudgetEnabled: event.target.checked };
-                setForm(nextForm);
-                void persist(nextForm);
-              }}
-            />
-            <span>Enable monthly budget warnings</span>
-          </label>
-        </div>
-        <div className="settings-group settings-group--split">
-          <label className="settings-row">
-            <span className="settings-row__label">
-              Monthly budget
-              <small>USD. Saywright warns only; recording is never blocked.</small>
-            </span>
-            <input
-              className="settings-input"
-              type="number"
-              min={MIN_MONTHLY_BUDGET_USD}
-              max={MAX_MONTHLY_BUDGET_USD}
-              step={0.5}
-              value={form.monthlyBudgetUsd}
+        <Group title="Budget">
+          <Row label="Enable monthly budget warnings" htmlFor="enable-budget" control={
+            <Switch id="enable-budget" checked={form.monthlyBudgetEnabled}
+              onChange={(event) => updateField('monthlyBudgetEnabled', event.target.checked, true)} />
+          } />
+          <Row label="Monthly budget" htmlFor="monthly-budget" description="USD. Recording stays available when you exceed the budget." control={
+            <Field id="monthly-budget" className="settings-view__number" type="number"
+              min={MIN_MONTHLY_BUDGET_USD} max={MAX_MONTHLY_BUDGET_USD} step={0.5} value={form.monthlyBudgetUsd}
               onChange={(event) => updateField('monthlyBudgetUsd', event.target.value)}
-              onBlur={handleBlur}
-            />
-          </label>
-          <label className="settings-row">
-            <span className="settings-row__label">
-              Warning threshold
-              <small>Show a warning when estimated usage reaches this percentage.</small>
-            </span>
-            <input
-              className="settings-input"
-              type="number"
-              min={MIN_BUDGET_WARNING_THRESHOLD_PERCENT}
-              max={MAX_BUDGET_WARNING_THRESHOLD_PERCENT}
-              step={1}
+              onBlur={() => persistOnBlur('monthlyBudgetUsd')} />
+          } />
+          <Row label="Warning threshold" htmlFor="warning-threshold" description="Show a warning at this percentage of the budget." control={
+            <Field id="warning-threshold" className="settings-view__number" type="number"
+              min={MIN_BUDGET_WARNING_THRESHOLD_PERCENT} max={MAX_BUDGET_WARNING_THRESHOLD_PERCENT} step={1}
               value={form.budgetWarningThresholdPercent}
               onChange={(event) => updateField('budgetWarningThresholdPercent', event.target.value)}
-              onBlur={handleBlur}
-            />
-          </label>
-        </div>
-      </section>
+              onBlur={() => persistOnBlur('budgetWarningThresholdPercent')} />
+          } />
+        </Group>
 
-      <section className="settings-section">
-        <h2 className="settings-section__label">Storage</h2>
-        <div className="settings-group">
-          <label className="settings-row">
-            <span className="settings-row__label">
-              History entries to keep
-              <small>Cleaned text and estimated usage. Maximum {MAX_HISTORY_LIMIT} entries.</small>
-            </span>
-            <input
-              className="settings-input"
-              type="number"
-              min={MIN_HISTORY_LIMIT}
-              max={MAX_HISTORY_LIMIT}
-              step={1}
-              value={form.historyLimit}
+        <Group title="Storage">
+          <Row label="History entries to keep" htmlFor="history-limit" description={
+            `Cleaned text and estimated usage. Maximum ${MAX_HISTORY_LIMIT} entries.`
+          } control={
+            <Field id="history-limit" className="settings-view__number" type="number"
+              min={MIN_HISTORY_LIMIT} max={MAX_HISTORY_LIMIT} step={1} value={form.historyLimit}
               onChange={(event) => updateField('historyLimit', event.target.value)}
-              onBlur={handleBlur}
-            />
-          </label>
-        </div>
-      </section>
+              onBlur={() => persistOnBlur('historyLimit')} />
+          } />
+        </Group>
 
-      <section className="settings-section">
-        <div className="settings-section__heading">
-          <h2 className="settings-section__label">Vocabulary</h2>
-          <span className="settings-section__actions">
-            <button
-              type="button"
-              className="ghost-button"
-              onClick={() => void handleCopyVocabularyPrompt()}
-            >
-              copy AI prompt
-            </button>
-            <button
-              type="button"
-              className="ghost-button ghost-button--accent"
-              onClick={handleAddVocabulary}
-            >
-              add
-            </button>
-          </span>
-        </div>
-        <div className="settings-group vocabulary-group">
-          {vocabularyForm.length ? (
-            vocabularyForm.map((entry) => (
-              <div className="vocabulary-entry" key={entry.id}>
-                <label className="settings-row settings-row--check vocabulary-entry__toggle">
-                  <input
-                    type="checkbox"
-                    checked={entry.enabled}
-                    onChange={(event) => {
-                      const nextVocabulary = updateVocabularyEntry(
-                        entry.id,
-                        'enabled',
-                        event.target.checked
-                      );
-                      void persistVocabulary(nextVocabulary);
-                    }}
-                  />
-                  <span>Enabled</span>
-                </label>
-                <label className="settings-row settings-row--stacked">
-                  <span className="settings-row__label">Term</span>
-                  <input
-                    className="settings-input"
-                    value={entry.term}
-                    onChange={(event) =>
-                      updateVocabularyEntry(entry.id, 'term', event.target.value)
-                    }
-                    onBlur={(event) =>
-                      persistVocabularyField(entry.id, 'term', event.target.value)
-                    }
-                  />
-                </label>
-                <label className="settings-row settings-row--stacked">
-                  <span className="settings-row__label">Heard as</span>
-                  <input
-                    className="settings-input"
-                    value={spokenLikeDrafts[entry.id] ?? ''}
-                    onChange={(event) =>
-                      setSpokenLikeDrafts((drafts) => ({
-                        ...drafts,
-                        [entry.id]: event.target.value
-                      }))
-                    }
-                    onBlur={(event) =>
-                      persistVocabularyField(
-                        entry.id,
-                        'spokenLike',
-                        parseSpokenLikeInput(event.target.value)
-                      )
-                    }
-                  />
-                </label>
-                <label className="settings-row settings-row--stacked vocabulary-entry__context">
-                  <span className="settings-row__label">Context</span>
-                  <textarea
-                    className="settings-input settings-input--textarea"
-                    value={entry.context}
-                    rows={3}
-                    onChange={(event) =>
-                      updateVocabularyEntry(entry.id, 'context', event.target.value)
-                    }
-                    onBlur={(event) =>
-                      persistVocabularyField(entry.id, 'context', event.target.value)
-                    }
-                  />
-                </label>
-                <div className="vocabulary-entry__actions">
-                  <button
-                    type="button"
-                    className="ghost-button"
-                    onClick={() => handleDeleteVocabulary(entry.id)}
-                  >
-                    delete
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="vocabulary-empty mono-micro">no vocabulary terms yet</p>
-          )}
-        </div>
-        <div className="settings-group vocabulary-io">
-          <label className="settings-row settings-row--stacked">
-            <span className="settings-row__label">Import JSON</span>
-            <textarea
-              className="settings-input settings-input--textarea"
-              value={importText}
-              rows={5}
-              onChange={(event) => setImportText(event.target.value)}
-            />
-          </label>
-          <div className="vocabulary-io__actions">
-            <button
-              type="button"
-              className="ghost-button ghost-button--accent"
-              disabled={!importText.trim()}
-              onClick={() => void handleImportVocabulary()}
-            >
-              import
-            </button>
-            <button
-              type="button"
-              className="ghost-button"
-              onClick={() => void handleExportVocabulary()}
-            >
-              export
-            </button>
-          </div>
-          {exportText ? (
-            <label className="settings-row settings-row--stacked">
-              <span className="settings-row__label">Export JSON</span>
-              <textarea
-                className="settings-input settings-input--textarea"
-                value={exportText}
-                rows={5}
-                readOnly
-              />
-            </label>
-          ) : null}
-        </div>
-      </section>
-    </div>
+        <VocabularySettings setError={setError} setSavedLabel={showSaved} />
+      </div>
+    </>
   );
 }

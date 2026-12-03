@@ -1,24 +1,14 @@
-.dictate-view__grid {
+.dictate-view__column {
   display: grid;
-  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-  gap: var(--space-3xl);
-  align-items: start;
+  justify-items: stretch;
+  gap: var(--space-lg);
+  max-width: 640px;
+  margin: 0 auto;
+  padding-block: clamp(var(--space-lg), 8vh, var(--space-3xl)) var(--space-lg);
 }
 
-.dictate-view__canvas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  min-width: 0;
-}
-
-.dictate-view__canvas:has(.result-canvas--idle):not(:has(.processing-track)) {
-  gap: 0;
-}
-
-@media (max-width: 820px) {
-  .dictate-view__grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-2xl);
-  }
+.dictate-view__column:not(:has(> .result-canvas)) {
+  min-height: 100%;
+  align-content: center;
+  padding-block: var(--space-lg);
 }

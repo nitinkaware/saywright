@@ -1,7 +1,14 @@
 import type { PlatformName } from '../../../shared/platform';
 
+const MAC_MODIFIER_ORDER = new Map([
+  ['⌃', 0],
+  ['⌥', 1],
+  ['⇧', 2],
+  ['⌘', 3]
+]);
+
 export function formatShortcutForDisplay(accelerator: string, platform: PlatformName): string {
-  return accelerator
+  const keys = accelerator
     .split('+')
     .map((part) => {
       switch (part) {
@@ -20,8 +27,14 @@ export function formatShortcutForDisplay(accelerator: string, platform: Platform
         default:
           return part.length === 1 ? part.toUpperCase() : part;
       }
-    })
-    .join(' ');
+    });
+
+  if (platform === 'darwin') {
+    const keyOrder = MAC_MODIFIER_ORDER.size;
+    keys.sort((a, b) => (MAC_MODIFIER_ORDER.get(a) ?? keyOrder) - (MAC_MODIFIER_ORDER.get(b) ?? keyOrder));
+  }
+
+  return keys.join(' ');
 }
 
 export function acceleratorFromKeyboardEvent(event: KeyboardEvent): string | null {

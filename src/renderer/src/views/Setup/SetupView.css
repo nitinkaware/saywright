@@ -1,170 +1,46 @@
-.setup-view__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  margin-bottom: var(--space-xl);
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--rule-strong);
-}
-
-.setup-view__title {
-  margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 500;
-  line-height: 1;
-}
-
-.setup-view__message {
-  margin: var(--space-sm) 0 0;
-  max-width: 620px;
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-}
-
-.setup-view__status {
-  padding: var(--space-xs) var(--space-sm);
-  border: 1px solid var(--rule-strong);
-  color: var(--ink-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-3xs);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.setup-view__status--ready {
-  color: var(--state-done);
-  border-color: color-mix(in oklch, var(--state-done), var(--rule) 55%);
-}
-
-.setup-view__status--needsAttention {
-  color: var(--state-error);
-  border-color: color-mix(in oklch, var(--state-error), var(--rule) 55%);
-}
-
-.setup-view__status--unavailable {
-  color: var(--state-processing);
-  border-color: color-mix(in oklch, var(--state-processing), var(--rule) 55%);
-}
-
-.setup-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-lg);
-  margin-bottom: var(--space-xl);
-  padding: var(--space-lg);
-  border: 1px solid var(--rule);
-  background: var(--paper-2);
-}
-
-.setup-summary__label {
-  margin: 0 0 var(--space-xs);
-  color: var(--ink-3);
-}
-
-.setup-summary__content strong {
-  color: var(--ink);
-  font-size: var(--text-lg);
-  font-weight: 500;
-  line-height: 1;
-}
-
-.setup-summary__button {
-  min-height: 36px;
-  padding: 0 var(--space-md);
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-  font-size: var(--text-sm);
-}
-
-.setup-checks {
-  border-top: 1px solid var(--rule);
-}
-
-.setup-check {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-xl);
-  padding: var(--space-lg) 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.setup-check__main {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr);
-  gap: var(--space-md);
-}
-
-.setup-check__dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 8px;
-  background: var(--ink-3);
-}
-
-.setup-check__dot--ready {
-  background: var(--state-done);
-}
-
-.setup-check__dot--needsAttention {
-  background: var(--state-error);
-}
-
-.setup-check__dot--unavailable {
-  background: var(--state-processing);
-}
-
-.setup-check__title {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 500;
-}
-
-.setup-check__message {
-  margin: var(--space-xs) 0 0;
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-}
-
-.setup-check__detail {
-  margin: var(--space-xs) 0 0;
-  color: var(--ink-3);
-  font-size: var(--text-2xs);
-}
-
-.setup-check__side {
+.setup-view {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-sm);
+  gap: var(--space-lg);
 }
 
-.setup-check__status {
-  color: var(--ink-3);
-  white-space: nowrap;
+.setup-view__summary {
+  padding-block: var(--space-md);
 }
 
-.setup-check__actions {
+.setup-view__summary .group-row__label {
+  font-size: var(--text-title3);
+  font-weight: 600;
+}
+
+.setup-icon--neutral {
+  color: var(--text-secondary);
+}
+
+.setup-icon--success {
+  color: var(--success);
+}
+
+.setup-icon--warning {
+  color: var(--warning);
+}
+
+.setup-view__controls {
   display: flex;
-  justify-content: flex-end;
+  align-items: flex-end;
+  flex-direction: column;
   gap: var(--space-xs);
 }
 
-@media (max-width: 760px) {
-  .setup-view__header,
-  .setup-summary,
-  .setup-check {
-    grid-template-columns: 1fr;
-  }
+.setup-view__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
 
-  .setup-check__side {
-    align-items: flex-start;
-  }
-
-  .setup-check__actions {
-    justify-content: flex-start;
-    flex-wrap: wrap;
+@media (max-width: 850px) {
+  .setup-view__controls {
+    max-width: 175px;
   }
 }

@@ -5,7 +5,7 @@
       <stop offset="0.48" stop-color="#2563eb"/>
       <stop offset="1" stop-color="#7c3aed"/>
     </linearGradient>
-    <linearGradient id="wave" x1="196" y1="356" x2="828" y2="668" gradientUnits="userSpaceOnUse">
+    <linearGradient id="mark" x1="294" y1="239" x2="720" y2="797" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#ecfeff"/>
       <stop offset="1" stop-color="#ffffff"/>
     </linearGradient>
@@ -20,15 +20,6 @@
   <rect x="56" y="56" width="912" height="912" rx="204" fill="url(#base)" filter="url(#shadow)"/>
   <circle cx="304" cy="252" r="168" fill="#67e8f9" opacity="0.22" filter="url(#soft)"/>
   <circle cx="768" cy="792" r="212" fill="#c4b5fd" opacity="0.2" filter="url(#soft)"/>
-  <path d="M243 348 L332 680 C340 710 365 732 395 732 C424 732 450 712 460 684 L512 533 L564 684 C574 712 600 732 629 732 C659 732 684 710 692 680 L781 348" fill="none" stroke="rgba(255,255,255,0.93)" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/>
-  <g fill="url(#wave)">
-    <rect x="190" y="462" width="54" height="100" rx="27"/>
-    <rect x="282" y="414" width="54" height="196" rx="27"/>
-    <rect x="374" y="368" width="54" height="288" rx="27"/>
-    <rect x="466" y="438" width="54" height="148" rx="27"/>
-    <rect x="558" y="388" width="54" height="248" rx="27"/>
-    <rect x="650" y="424" width="54" height="176" rx="27"/>
-    <rect x="742" y="468" width="54" height="88" rx="27"/>
-  </g>
+  <path d="M720 328 C655 266 585 239 500 239 C382 239 310 294 310 375 C310 451 373 493 511 523 C653 553 715 590 715 667 C715 746 641 797 520 797 C435 797 357 766 294 706" fill="none" stroke="url(#mark)" stroke-width="94" stroke-linecap="round"/>
   <path d="M218 288 C300 206 411 160 528 160 C656 160 772 214 854 300" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" opacity="0.22"/>
 </svg>

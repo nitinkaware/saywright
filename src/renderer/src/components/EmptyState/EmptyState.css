@@ -1,0 +1,24 @@
+.empty-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-xs);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.empty-state--illustrated {
+  min-height: 150px;
+  padding: var(--space-lg);
+}
+
+.empty-state__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-title3);
+  font-weight: 600;
+}
+
+.empty-state__detail {
+  font-size: var(--text-footnote);
+}

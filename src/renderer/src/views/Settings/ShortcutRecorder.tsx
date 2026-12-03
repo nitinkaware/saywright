@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import type { PlatformName } from '../../../../shared/platform';
-import { acceleratorFromKeyboardEvent, formatShortcutForDisplay } from '../../utils/shortcutDisplay';
+import { Keycap } from '../../components/Keycap/Keycap';
+import { acceleratorFromKeyboardEvent } from '../../utils/shortcutDisplay';
 import './ShortcutRecorder.css';
 
 interface ShortcutRecorderProps {
   value: string;
-  platform: PlatformName;
   onChange: (value: string) => void;
 }
 
-export function ShortcutRecorder({ value, platform, onChange }: ShortcutRecorderProps) {
+export function ShortcutRecorder({ value, onChange }: ShortcutRecorderProps) {
   const [capturing, setCapturing] = useState(false);
 
   useEffect(() => {
@@ -41,11 +40,12 @@ export function ShortcutRecorder({ value, platform, onChange }: ShortcutRecorder
   return (
     <button
       type="button"
-      className={`shortcut-recorder mono ${capturing ? 'shortcut-recorder--capturing' : ''}`}
+      className={`shortcut-recorder field ${capturing ? 'shortcut-recorder--capturing' : ''}`}
+      aria-label={capturing ? "Press keys to set dictation shortcut" : "Change dictation shortcut"}
       onClick={() => setCapturing(true)}
       onBlur={() => setCapturing(false)}
     >
-      {capturing ? 'press keys…' : formatShortcutForDisplay(value, platform)}
+      {capturing ? 'Press keys…' : <Keycap shortcut={value} />}
     </button>
   );
 }

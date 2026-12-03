@@ -10,22 +10,24 @@ interface SegmentedOption<T extends string> {
 
 interface SegmentedControlProps<T extends string> {
   value: T;
+  label?: string;
   options: SegmentedOption<T>[];
   onChange: (value: T) => void;
 }
 
 export function SegmentedControl<T extends string>({
   value,
+  label,
   options,
   onChange
 }: SegmentedControlProps<T>) {
   return (
-    <div className="segmented" role="group">
+    <div className="segmented" role="group" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
-          className={clsx('segmented__option mono-micro', value === option.value && 'segmented__option--active')}
+          className={clsx('segmented__option', value === option.value && 'segmented__option--active')}
           disabled={option.disabled}
           title={option.title}
           aria-pressed={value === option.value}

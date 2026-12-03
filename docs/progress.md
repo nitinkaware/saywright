@@ -13,9 +13,9 @@ MVP achieved; improving product reliability, setup clarity, and daily-use qualit
 | Technical spike definition | Done | Dictation loop spike added in `docs/technical-spike.md`. |
 | Technical architecture draft | In progress | Initial Electron/electron-vite prototype structure created and build-checked. Secure key storage remains future MVP work. |
 | Local settings persistence | Done | API key, models, shortcut, return behavior, budget settings, and onboarding state are saved locally. Cleanup instructions remain internal app behavior. API key storage is plain local JSON for prototype speed. |
-| Floating recording overlay | Done | Always-on-top overlay supports recording, processing, done, error, timer, and cancel states. |
+| Floating recording overlay | Done | A floating pill shows the waveform and the Stop and Cancel controls. The Dictate view shows the timer. |
 | Tray/menu bar controls | Done | Tray menu supports show, start/stop, hide overlay, return behavior toggle where available, and quit controls. Close button hides main window. |
-| UI flow draft | Done | Current rail flow includes Setup, Dictate, History, Usage, and Settings. |
+| Main window UI | Done | The sidebar links to Dictate, History, Usage, Settings, and Setup. The app follows the system light or dark appearance. |
 | OpenAI API spike | Done | Main-process pipeline transcribes audio and cleans text with OpenAI. Setup now includes an explicit API-key test action. |
 | Audio recording spike | Done | Renderer uses browser `MediaRecorder`; microphone readiness is exposed in Setup. |
 | Clipboard/paste spike | Done | Copy-only return behavior is default on all platforms. Opt-in auto-paste copies first, then simulates paste with fallback messaging on macOS and Windows. |

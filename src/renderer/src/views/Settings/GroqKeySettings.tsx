@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Button } from '../../components/Button/Button';
+import { PasswordField } from '../../components/Field/Field';
+import { Row } from '../../components/Group/Group';
 
 export function GroqKeySettings() {
   const [configured, setConfigured] = useState(false);
@@ -40,41 +43,36 @@ export function GroqKeySettings() {
   }
 
   return (
-    <div className="settings-row">
-      <label className="settings-row__label" htmlFor="groq-api-key">
-        Groq API key
-        <small>Used for Qwen cleanup. Stored with your system key store.</small>
-      </label>
-      <div className="settings-groq-key">
-        <input
-          className="settings-input"
-          id="groq-api-key"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={busy}
-          placeholder={configured ? 'Key saved. Enter a replacement.' : 'gsk_…'}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <div className="settings-groq-key__actions">
-          <button className="ghost-button ghost-button--accent" type="button"
-            disabled={busy || !draft.trim()} onClick={() => void updateKey(draft)}>
-            Save key
-          </button>
-          <button className="ghost-button" type="button"
-            disabled={busy || !configured || Boolean(draft)} onClick={() => void testKey()}>
-            Test key
-          </button>
-          {configured && (
-            <button className="ghost-button" type="button"
-              disabled={busy} onClick={() => void updateKey(null)}>
-              Remove key
-            </button>
-          )}
+    <Row
+      label="Groq API key"
+      htmlFor="groq-api-key"
+      description="Used for Qwen cleanup. Stored with your system key store."
+      stacked
+      control={
+        <div className="settings-key">
+          <PasswordField
+            id="groq-api-key"
+            disabled={busy}
+            placeholder={configured ? 'Key saved. Enter a replacement.' : 'gsk_…'}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <div className="settings-key__actions">
+            <Button size="small" variant="primary" disabled={busy || !draft.trim()} onClick={() => void updateKey(draft)}>
+              Save key
+            </Button>
+            <Button size="small" disabled={busy || !configured || Boolean(draft)} onClick={() => void testKey()}>
+              Test key
+            </Button>
+            {configured && (
+              <Button size="small" variant="destructive" disabled={busy} onClick={() => void updateKey(null)}>
+                Remove key
+              </Button>
+            )}
+          </div>
+          {message && <div className="text-footnote" role="status">{message}</div>}
         </div>
-        {message && <div className="settings-row__label" role="status">{message}</div>}
-      </div>
-    </div>
+      }
+    />
   );
 }

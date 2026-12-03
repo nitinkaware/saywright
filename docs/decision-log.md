@@ -207,3 +207,11 @@ Decision: Load vocabulary before transcription and send only bounded, enabled, d
 Validation: Type checking and four deterministic regression tests passed. The real API benchmark ran three repetitions of three synthetic English fixtures, alternating recognition hints off/on with identical cleanup vocabulary, models, and audio (18 transcription and 18 cleanup requests). Raw expected-term spelling improved from 9/15 to 15/15; final spelling was 15/15 in both variants. No unspoken vocabulary terms or missing checked fact phrases were observed. Pooled median transcription increased from 1,072 ms to 1,429 ms; pooled median total decreased from 3,236 ms to 2,789 ms. Per-fixture totals were slower with hints for the product-name and technical fixtures, and faster for ordinary speech; this small, network-dependent experiment does not demonstrate a consistent latency improvement. It measures synthetic WAV upload, not microphone capture, production compression, insertion, or history writes. No application build or package was generated.
 
 Rerun with `npm run benchmark:vocabulary -- --settings "/absolute/path/to/settings.json" --runs 3 --output /path/to/results.json`. The script uses isolated vocabulary and storage, makes paid API calls, and reports raw/final text, exact terminology checks, key fact checks, unspoken terms, and timings. See [transcription context](https://developers.openai.com/api/docs/guides/speech-to-text#add-transcription-context).
+
+## 2026-12-03
+
+### Adopt a native macOS visual language
+
+Use system fonts, a translucent sidebar on macOS, automatic light and dark appearance, and grouped settings. Windows shares the layout and uses Mica when available.
+
+The main window is a place to start dictation, read the result, and adjust settings. Keeping common controls compact and moving recording status into the sidebar gives the transcript room to read. The recording pill keeps its existing controls and waveform.

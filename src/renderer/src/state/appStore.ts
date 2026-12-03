@@ -34,7 +34,6 @@ interface AppStore {
   usageSummary: UsageSummary;
   healthSummary: HealthSummary;
   historySearch: string;
-  settingsSavedAt: number | null;
   setActiveView: (view: AppView) => void;
   applyRecorderSnapshot: (snapshot: RecorderSnapshot) => void;
   setTimer: (timer: string) => void;
@@ -47,7 +46,6 @@ interface AppStore {
   setUsageSummary: (usageSummary: UsageSummary) => void;
   setHealthSummary: (healthSummary: HealthSummary) => void;
   setHistorySearch: (query: string) => void;
-  markSettingsSaved: () => void;
 }
 
 export const useAppStore = create<AppStore>((set) => ({
@@ -71,7 +69,6 @@ export const useAppStore = create<AppStore>((set) => ({
   },
   healthSummary: { ...EMPTY_HEALTH_SUMMARY },
   historySearch: '',
-  settingsSavedAt: null,
   setActiveView: (view) => set({ activeView: view }),
   applyRecorderSnapshot: (snapshot) =>
     set(() => ({
@@ -100,6 +97,5 @@ export const useAppStore = create<AppStore>((set) => ({
   setVocabulary: (vocabulary) => set({ vocabulary }),
   setUsageSummary: (usageSummary) => set({ usageSummary }),
   setHealthSummary: (healthSummary) => set({ healthSummary }),
-  setHistorySearch: (historySearch) => set({ historySearch }),
-  markSettingsSaved: () => set({ settingsSavedAt: Date.now() })
+  setHistorySearch: (historySearch) => set({ historySearch })
 }));

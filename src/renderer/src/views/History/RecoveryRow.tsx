@@ -1,5 +1,6 @@
 import type { DictationRecoveryRun } from '../../../../shared/recovery';
 import { formatAudioDuration, formatShortDate } from '../../../../shared/format';
+import { Button } from '../../components/Button/Button';
 import './RecoveryRow.css';
 
 interface RecoveryRowProps {
@@ -26,38 +27,36 @@ export function RecoveryRow({ run, onRetry, onDelete, onCopyRaw, busy }: Recover
           {formatShortDate(run.createdAt)}
         </time>
         <span className="recovery-row__body">
-          <span className="recovery-row__detail mono-micro">{detail}</span>
+          <span className="recovery-row__detail text-footnote">{detail}</span>
           <span className="recovery-row__message">{message}</span>
         </span>
         <span className="recovery-row__actions">
           {canRetry ? (
-            <button
-              type="button"
-              className="ghost-button"
+            <Button
+              size="small"
               disabled={busy}
               onClick={() => void onRetry(run.id)}
             >
-              {busy ? 'working' : 'retry'}
-            </button>
+              {busy ? 'Working…' : 'Retry'}
+            </Button>
           ) : null}
           {run.rawText ? (
-            <button
-              type="button"
-              className="ghost-button"
+            <Button
+              size="small"
               disabled={busy}
               onClick={() => void onCopyRaw(run.rawText || '')}
             >
-              copy raw
-            </button>
+              Copy raw text
+            </Button>
           ) : null}
-          <button
-            type="button"
-            className="ghost-button ghost-button--accent"
+          <Button
+            size="small"
+            variant="destructive"
             disabled={busy}
             onClick={() => void onDelete(run.id)}
           >
-            delete
-          </button>
+            Delete
+          </Button>
         </span>
       </div>
     </li>
@@ -67,22 +66,22 @@ export function RecoveryRow({ run, onRetry, onDelete, onCopyRaw, busy }: Recover
 function friendlyFailureTitle(run: DictationRecoveryRun): string {
   const stage = run.failureStage;
   if (stage === null) {
-    return 'recording needs retry';
+    return 'Recording needs retry';
   }
 
   switch (stage) {
     case 'transcription':
-      return 'transcription needs retry';
+      return 'Transcription needs retry';
     case 'cleanup':
-      return 'cleanup needs retry';
+      return 'Cleanup needs retry';
     case 'delivery':
-      return 'delivery needs retry';
+      return 'Delivery needs retry';
     case 'history':
-      return 'history save needs retry';
+      return 'History save needs retry';
     case 'audioSave':
-      return 'audio recovery unavailable';
+      return 'Audio recovery unavailable';
     case 'unknown':
-      return 'recording needs retry';
+      return 'Recording needs retry';
     default:
       return assertNever(stage);
   }
