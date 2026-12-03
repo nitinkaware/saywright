@@ -1,4 +1,4 @@
-import { BrowserWindow, nativeTheme, shell, type BrowserWindowConstructorOptions } from 'electron';
+import { app, BrowserWindow, nativeTheme, shell, type BrowserWindowConstructorOptions } from 'electron';
 import { release } from 'node:os';
 import { join } from 'node:path';
 import type { AppState } from '../appState';
@@ -74,6 +74,7 @@ export function createMainWindow(state: AppState): BrowserWindow {
     if (!state.isQuitting) {
       event.preventDefault();
       window.hide();
+      if (process.platform === 'darwin') app.setActivationPolicy('accessory');
     }
   });
 
@@ -91,6 +92,8 @@ export function createMainWindow(state: AppState): BrowserWindow {
 }
 
 export function showMainWindow(state: AppState): void {
+  if (process.platform === 'darwin') app.setActivationPolicy('regular');
+
   if (!state.mainWindow) {
     createMainWindow(state);
   }

@@ -33,7 +33,7 @@ export function createOverlayWindow(state: AppState): void {
     }
   });
   state.overlayWindow = window;
-  window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   window.setAlwaysOnTop(true, 'floating');
 
   function reposition(): void {
