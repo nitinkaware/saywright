@@ -47,7 +47,12 @@ test('Groq uses a separate credential and recovers from unusable cleanup without
     assert.match(sent[0].body.messages[0].content, /Glofox<-glow fox/);
     assert.match(sent[0].body.messages[0].content, /Never translate/);
     assert.match(sent[0].body.messages[0].content, /user->profile/);
-    assert.deepEqual(sent[0].body.messages[1], { role: 'user', content: rawText });
+    assert.match(sent[0].body.messages[0].content, /A standalone question.*must remain a question/);
+    const { role, content } = sent[0].body.messages[1];
+    const [task, transcript] = content.split('\n');
+    assert.equal(role, 'user');
+    assert.match(task, /^Copyedit the transcript field/);
+    assert.deepEqual(JSON.parse(transcript), { transcript: rawText });
     assert.equal(normalizeSettings({ cleanupModel: GROQ_CLEANUP_MODEL }).cleanupModel, GROQ_CLEANUP_MODEL);
     assert.equal(estimateUsage({
       audioDurationMs: 1000, transcriptionModel: 'gpt-live-transcribe',

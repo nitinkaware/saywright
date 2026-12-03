@@ -29,6 +29,8 @@ const cases = [
 ];
 if (compareGroq) {
   cases.push(
+    { name: 'standalone technical question', rawText: 'How does HTTP protocol work?',
+      checks: [/^How does (?:the )?HTTP(?: protocol)? work\?$/] },
     { name: 'spoken code and date correction',
       rawText: 'um do not deploy on tuesday no wait wednesday unless Maya approves check user arrow profile and auth underscore user',
       checks: [/do not deploy|don't deploy/i, /Wednesday/i, /unless Maya approves/i, /user->profile/, /auth_user/] }
