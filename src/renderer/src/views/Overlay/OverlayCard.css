@@ -72,6 +72,12 @@ body,
   line-height: 1;
 }
 
+.recording-pill__starting {
+  flex: 1;
+  font-size: 13px;
+  text-align: center;
+}
+
 .recording-pill__stop span {
   width: 10px;
   height: 10px;

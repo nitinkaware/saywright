@@ -149,7 +149,8 @@ export function registerIpcHandlers(state: AppState): void {
 
   for (const action of ['cancel', 'stop'] as const) {
     ipcMain.on(`overlay:${action}-recording`, ({ sender }) => {
-      if (sender === state.overlayWindow?.webContents && state.recorderState === 'recording') {
+      if (sender === state.overlayWindow?.webContents &&
+          (state.recorderState === 'recording' || (state.recorderState === 'starting' && action === 'cancel'))) {
         if (action === 'stop' && state.overlayPasteTarget) {
           state.overlayPasteTarget.stoppedFromOverlay = true;
         }

@@ -67,10 +67,14 @@ export class LiveTranscription {
 
   finish(): Promise<LiveTranscript> {
     if (this.finishing || this.settled) return this.result;
+    if (!this.ready) {
+      this.fail('session-not-ready-at-stop');
+      return this.result;
+    }
     this.finishing = true;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.fail('final-transcript-timeout'), 3000);
-    if (this.ready) this.commit();
+    this.commit();
     return this.result;
   }
 
@@ -92,11 +96,10 @@ export class LiveTranscription {
       case 'transcription_session.updated':
         if (this.ready) break;
         this.ready = true;
-        if (!this.finishing) clearTimeout(this.timer);
+        clearTimeout(this.timer);
         for (const chunk of this.pending) this.sendChunk(chunk);
         this.pending = [];
         this.pendingBytes = 0;
-        if (this.finishing) this.commit();
         break;
       case 'input_audio_buffer.committed':
         if (this.finishing && typeof event.item_id === 'string') this.committedItem = event.item_id;

@@ -51,6 +51,16 @@ export function useRecorder(): RecorderControls {
     [applyRecorderSnapshot]
   );
 
+  const beginProcessing = useCallback(() => {
+    if (useAppStore.getState().recorderState === 'processing') return;
+    commitSnapshot({
+      recorderState: 'processing',
+      message: storeMessageForPhase('transcribing'),
+      processingPhase: 'transcribing',
+      lastRecordingDuration: formatDuration(Date.now() - recordingStartedAtRef.current)
+    });
+  }, [commitSnapshot]);
+
   const updateTimer = useCallback(() => {
     setTimer(formatDuration(Date.now() - recordingStartedAtRef.current));
   }, [setTimer]);
@@ -138,13 +148,7 @@ export function useRecorder(): RecorderControls {
         return;
       }
 
-      const lastRecordingDuration = formatDuration(Date.now() - recordingStartedAtRef.current);
-      commitSnapshotRef.current({
-        recorderState: 'processing',
-        message: storeMessageForPhase('transcribing'),
-        processingPhase: 'transcribing',
-        lastRecordingDuration
-      });
+      beginProcessing();
       void processRecordingRef.current(event.audio, event.mimeType, event.liveSessionId);
     }, startLiveAudioTap, (stream) => monitorMicLevel(stream, window.saywright.updateOverlayLevel));
 
@@ -156,14 +160,17 @@ export function useRecorder(): RecorderControls {
         recorder.cancel();
       }
     };
-  }, []);
+  }, [beginProcessing]);
 
   const startRecording = useCallback(
     async (cleanupStyle: CleanupStyle) => {
+      const recorder = audioRecorderRef.current;
+      if (!recorder) return;
       try {
         cleanupStyleRef.current = cleanupStyle;
         const { settings } = useAppStore.getState();
-        await audioRecorderRef.current?.start(settings.cleanupModel === GROQ_CLEANUP_MODEL
+        commitSnapshot({ recorderState: 'starting', message: 'Preparing microphone…', processingPhase: 'idle' });
+        await recorder.start(settings.cleanupModel === GROQ_CLEANUP_MODEL
           ? async () => {
               if (!(await window.saywright.hasGroqApiKey())) {
                 throw new Error('Add a Groq API key in Settings to use Qwen cleanup.');
@@ -182,8 +189,9 @@ export function useRecorder(): RecorderControls {
   );
 
   const stopRecording = useCallback(() => {
+    beginProcessing();
     audioRecorderRef.current?.stop();
-  }, []);
+  }, [beginProcessing]);
 
   const cancelRecording = useCallback(() => {
     audioRecorderRef.current?.cancel();
@@ -238,7 +246,8 @@ export function useRecorder(): RecorderControls {
     });
 
     const unsubscribeCancel = window.saywright.onCancelFromOverlay(() => {
-      if (useAppStore.getState().recorderState === 'recording') {
+      const { recorderState } = useAppStore.getState();
+      if (recorderState === 'starting' || recorderState === 'recording') {
         cancelRecording();
       }
     });
@@ -248,8 +257,9 @@ export function useRecorder(): RecorderControls {
     });
 
     const handleEscape = (event: KeyboardEvent): void => {
+      const { recorderState } = useAppStore.getState();
       if (event.key === 'Escape' && !event.defaultPrevented &&
-          useAppStore.getState().recorderState === 'recording') {
+          (recorderState === 'starting' || recorderState === 'recording')) {
         cancelRecording();
       }
     };

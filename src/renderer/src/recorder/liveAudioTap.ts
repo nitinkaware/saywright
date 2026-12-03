@@ -1,25 +1,36 @@
 import type { AudioTap } from './audioRecorder';
 import workletUrl from './pcmWorklet.js?url';
 
-export async function startLiveAudioTap(stream: MediaStream, signal: AbortSignal): Promise<AudioTap | undefined> {
+export async function startLiveAudioTap(input: Promise<MediaStream>, signal: AbortSignal): Promise<AudioTap | undefined> {
   const bridge = window.saywright;
-  const id = await bridge.beginLiveTranscription().catch(() => null);
-  if (!id) return;
-
-  let context: AudioContext | undefined;
+  let liveId: string | null = null;
+  let audioContext: AudioContext | undefined;
+  let discarded = false;
   const discard = () => {
-    bridge.discardLiveTranscription(id);
-    void context?.close().catch(() => {});
+    if (discarded) return;
+    discarded = true;
+    if (liveId) bridge.discardLiveTranscription(liveId);
+    void audioContext?.close().catch(() => {});
   };
-  if (signal.aborted) {
-    discard();
-    return;
-  }
+  if (signal.aborted) return;
+
+  const session = bridge.beginLiveTranscription().catch(() => null).then(async (id) => {
+    if (!id) return;
+    if (discarded) {
+      bridge.discardLiveTranscription(id);
+      return;
+    }
+    liveId = id;
+    const context = new AudioContext({ sampleRate: 24000 });
+    audioContext = context;
+    await context.audioWorklet.addModule(workletUrl);
+    return { id, context };
+  });
   signal.addEventListener('abort', discard, { once: true });
   try {
-    context = new AudioContext({ sampleRate: 24000 });
-    await context.audioWorklet.addModule(workletUrl);
-    if (signal.aborted) return;
+    const [stream, prepared] = await Promise.all([input, session]);
+    if (!prepared || signal.aborted) return;
+    const { id, context } = prepared;
     const source = context.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(context, 'dictation-pcm', {
       channelCount: 1, channelCountMode: 'explicit'

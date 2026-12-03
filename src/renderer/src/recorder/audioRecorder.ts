@@ -24,7 +24,7 @@ function preferredMimeType(): string {
 
 export function createAudioRecorder(
   onEvent: (event: AudioRecorderEvent) => void,
-  tapAudio?: (stream: MediaStream, signal: AbortSignal) => Promise<AudioTap | undefined>,
+  tapAudio?: (stream: Promise<MediaStream>, signal: AbortSignal) => Promise<AudioTap | undefined>,
   monitorAudio?: (stream: MediaStream) => () => void
 ): AudioRecorder {
   let recorder: MediaRecorder | null = null;
@@ -46,13 +46,16 @@ export function createAudioRecorder(
           await beforeCapture();
           if (attempt.signal.aborted) return;
         }
-        const input = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: { ideal: 1 } } });
+        const inputRequest = navigator.mediaDevices.getUserMedia({ audio: { channelCount: { ideal: 1 } } });
+        const pendingTap = tapAudio && prepareTap(inputRequest, attempt.signal);
+        const input = await inputRequest;
         if (attempt.signal.aborted) {
           input.getTracks().forEach((track) => track.stop());
+          await (await pendingTap)?.finish(false);
           return;
         }
         stream = input;
-        const tap = tapAudio ? await prepareTap(input, attempt.signal) : undefined;
+        const tap = await pendingTap;
         if (attempt.signal.aborted) {
           await tap?.finish(false);
           return;
@@ -97,7 +100,7 @@ export function createAudioRecorder(
     recorder.stop();
   }
 
-  async function prepareTap(input: MediaStream, signal: AbortSignal): Promise<AudioTap | undefined> {
+  async function prepareTap(input: Promise<MediaStream>, signal: AbortSignal): Promise<AudioTap | undefined> {
     const setup = new AbortController();
     let abort: () => void = () => {};
     const canceled = new Promise<undefined>((resolve) => {
@@ -107,7 +110,12 @@ export function createAudioRecorder(
       };
       signal.addEventListener('abort', abort, { once: true });
     });
-    const timeout = setTimeout(abort, LIVE_SETUP_MS);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let finished = false;
+    // Give the live tap its full setup budget after microphone access is granted.
+    void input.then(() => {
+      if (!finished && !setup.signal.aborted) timeout = setTimeout(abort, LIVE_SETUP_MS);
+    }, abort);
     const pending = Promise.resolve().then(() => tapAudio!(input, setup.signal)).then(async (tap) => {
       if (!setup.signal.aborted) return tap;
       await tap?.finish(false);
@@ -115,6 +123,7 @@ export function createAudioRecorder(
     try {
       return await Promise.race([pending, canceled]);
     } finally {
+      finished = true;
       clearTimeout(timeout);
       signal.removeEventListener('abort', abort);
     }

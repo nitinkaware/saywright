@@ -29,17 +29,23 @@ export function OverlayCard() {
 
   return (
     <section className="recording-pill" data-state={state.state} aria-label="Saywright dictation">
-      {state.state === 'recording' ? (
+      {state.state === 'starting' || state.state === 'recording' ? (
         <>
           <button type="button" className="recording-pill__control recording-pill__cancel"
             aria-label="Cancel recording" title="Cancel recording" onClick={window.saywright.cancelFromOverlay}>
             <span aria-hidden="true">×</span>
           </button>
-          <RecordingWaveform />
-          <button type="button" className="recording-pill__control recording-pill__stop"
-            aria-label="Stop recording" title="Stop recording" onClick={window.saywright.stopFromOverlay}>
-            <span aria-hidden="true" />
-          </button>
+          {state.state === 'recording' ? (
+            <>
+              <RecordingWaveform />
+              <button type="button" className="recording-pill__control recording-pill__stop"
+                aria-label="Stop recording" title="Stop recording" onClick={window.saywright.stopFromOverlay}>
+                <span aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <span className="recording-pill__starting" role="status">Starting…</span>
+          )}
         </>
       ) : state.state === 'processing' ? (
         <div className="recording-pill__processing" role="img" aria-label="Processing dictation">

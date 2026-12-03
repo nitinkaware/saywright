@@ -9,7 +9,7 @@ export function ResultCanvas({ onCopy }: { onCopy: () => Promise<void> }) {
   const revealKey = useAppStore((s) => s.revealKey);
   const recorderState = useAppStore((s) => s.recorderState);
 
-  if (!cleanedText.trim() || recorderState === 'recording' || recorderState === 'processing') return null;
+  if (!cleanedText.trim() || recorderState === 'starting' || recorderState === 'recording' || recorderState === 'processing') return null;
 
   const showReveal = recorderState === 'done';
 

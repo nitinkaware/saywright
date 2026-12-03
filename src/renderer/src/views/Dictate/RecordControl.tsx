@@ -22,6 +22,7 @@ export function RecordControl({ onToggle, onCancel }: RecordControlProps) {
   const hasResult = useAppStore((s) => Boolean(s.cleanedText));
 
   const isRecording = recorderState === 'recording';
+  const isStarting = recorderState === 'starting';
   const isProcessing = recorderState === 'processing';
   const hasError = recorderState === 'error';
   const Icon = isRecording ? Square : Mic;
@@ -36,7 +37,7 @@ export function RecordControl({ onToggle, onCancel }: RecordControlProps) {
         className={clsx('record-control__button',
           isRecording && 'record-control__button--recording',
           isProcessing && 'record-control__button--processing')}
-        aria-label={isRecording ? 'Stop recording' : isProcessing ? 'Processing recording' : 'Start recording'}
+        aria-label={isRecording ? 'Stop recording' : isStarting ? 'Cancel recording' : isProcessing ? 'Processing recording' : 'Start recording'}
         disabled={isProcessing}
         onClick={onToggle}
       >
@@ -52,7 +53,7 @@ export function RecordControl({ onToggle, onCancel }: RecordControlProps) {
           </span>
           <Button size="small" onClick={onCancel}>Cancel</Button>
         </>
-      ) : !isProcessing && (
+      ) : !isStarting && !isProcessing && (
         recorderState === 'idle' && !hasResult
           ? <EmptyState title="Ready when you are">{startHint}</EmptyState>
           : <div className="text-footnote">{startHint}</div>

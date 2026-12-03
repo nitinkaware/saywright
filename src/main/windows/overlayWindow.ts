@@ -62,7 +62,12 @@ function positionOverlay(state: AppState): void {
   const display = screen.getAllDisplays().find((candidate) => candidate.id === state.overlayDisplayId)
     ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   state.overlayDisplayId = display.id;
-  state.overlayWindow?.setBounds(overlayFrame(display.workArea));
+  const window = state.overlayWindow;
+  if (!window) return;
+
+  const frame = overlayFrame(display.workArea);
+  const { x, y, width, height } = window.getBounds();
+  if (x !== frame.x || y !== frame.y || width !== frame.width || height !== frame.height) window.setBounds(frame);
 }
 
 export function updateOverlay(state: AppState, overlayState: OverlayState): void {
@@ -71,24 +76,29 @@ export function updateOverlay(state: AppState, overlayState: OverlayState): void
   state.recorderState = overlayState.state;
   state.overlayWindow?.webContents.send('overlay:state', overlayState);
 
-  if (previousState !== state.recorderState) updateTrayMenu(state);
   if (overlayState.state !== 'recording' && overlayState.state !== 'processing') {
     state.overlayPasteTarget = null;
   }
   if (overlayState.state === 'idle' || overlayState.state === 'done') {
     state.overlayDisplayId = null;
     hideOverlay(state);
+    if (previousState !== state.recorderState) updateTrayMenu(state);
     return;
   }
 
   if (overlayState.state === 'recording' && previousState !== 'recording') {
-    state.overlayDisplayId = null;
     if (process.platform === 'darwin' && state.settings.returnBehavior === 'autoPaste') {
       state.overlayPasteTarget = { pid: getMacPasteTarget(), stoppedFromOverlay: false };
     }
   }
   if (state.overlayDisplayId === null) positionOverlay(state);
-  if (!state.overlayWindow?.isVisible()) state.overlayWindow?.showInactive();
+  const window = state.overlayWindow;
+  if (window && (window.getOpacity() === 0 || !window.isVisible())) {
+    window.setOpacity(1);
+    window.setIgnoreMouseEvents(false);
+    window.showInactive();
+  }
+  if (previousState !== state.recorderState) updateTrayMenu(state);
 
   clearTimeout(state.overlayHideTimer);
   if (overlayState.state === 'error') {
@@ -98,5 +108,10 @@ export function updateOverlay(state: AppState, overlayState: OverlayState): void
 
 export function hideOverlay(state: AppState): void {
   clearTimeout(state.overlayHideTimer);
-  state.overlayWindow?.hide();
+  const window = state.overlayWindow;
+  if (window) {
+    window.setIgnoreMouseEvents(true);
+    window.setOpacity(0);
+    window.hide();
+  }
 }

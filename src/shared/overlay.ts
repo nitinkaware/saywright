@@ -1,4 +1,4 @@
-export type RecorderState = 'idle' | 'recording' | 'processing' | 'done' | 'error';
+export type RecorderState = 'idle' | 'starting' | 'recording' | 'processing' | 'done' | 'error';
 
 export type ProcessingPhase = 'idle' | 'transcribing' | 'cleaning' | 'delivering';
 

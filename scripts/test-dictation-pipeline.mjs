@@ -254,6 +254,7 @@ test('recorder requests mono compressed audio and produces one final upload', as
   let meterStarts = 0;
   let meterStops = 0;
   let recorder;
+  let pendingMicrophone;
   class RecorderDouble {
     static isTypeSupported(type) { return type === 'audio/webm;codecs=opus'; }
     state = 'inactive';
@@ -270,7 +271,8 @@ test('recorder requests mono compressed audio and produces one final upload', as
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
     mediaDevices: { getUserMedia: async (input) => {
       constraints = input;
-      return { getTracks: () => [{ stop: () => { trackStopped = true; } }] };
+      const stream = { getTracks: () => [{ stop: () => { trackStopped = true; } }] };
+      return pendingMicrophone ? pendingMicrophone.then(() => stream) : stream;
     } }
   } });
   globalThis.MediaRecorder = RecorderDouble;
@@ -304,12 +306,17 @@ test('recorder requests mono compressed audio and produces one final upload', as
       return pending.promise;
     });
     trackStopped = false;
+    const permission = Promise.withResolvers();
+    pendingMicrophone = permission.promise;
     const starting = delayed.start();
     const signal = await started.promise;
+    assert.deepEqual(delayedEvents, [], 'live connection setup begins while microphone access is pending');
     delayed.cancel();
     assert.equal(signal.aborted, true);
-    assert.equal(trackStopped, true);
+    permission.resolve();
     await starting;
+    assert.equal(trackStopped, true);
+    pendingMicrophone = undefined;
     const discarded = Promise.withResolvers();
     pending.resolve({ id: 'late-session', finish: (sendTail) => discarded.resolve(sendTail) });
     assert.equal(await discarded.promise, false);

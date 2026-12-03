@@ -38,7 +38,7 @@ export function updateTrayMenu(state: AppState): void {
       click: () => showMainWindow(state)
     },
     {
-      label: isRecording ? 'Stop Recording' : 'Start Recording',
+      label: recorderState === 'starting' ? 'Cancel Recording' : isRecording ? 'Stop Recording' : 'Start Recording',
       enabled: !isProcessing,
       click: () => sendRecorderCommand(state, 'recorder:toggle-from-shortcut')
     },

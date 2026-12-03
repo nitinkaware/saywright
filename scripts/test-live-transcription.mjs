@@ -72,6 +72,16 @@ test('cancellation never commits and a dropped connection makes file fallback av
     assert.deepEqual(await canceled.finish(), { reason: 'capture-canceled', audioMs: 0 });
     assert.equal(canceledSocket.sent.length, 0);
 
+    const connectingSocket = new TestSocket();
+    const connecting = new LiveTranscription('test-key', undefined, false, () => connectingSocket);
+    connectingSocket.emit('open');
+    connecting.append(new ArrayBuffer(4800));
+    const stoppedWhileConnecting = connecting.finish();
+    connectingSocket.receive('session.updated');
+    assert.deepEqual(await stoppedWhileConnecting, { reason: 'session-not-ready-at-stop', audioMs: 0 });
+    assert.equal(connectingSocket.closed, 1);
+    assert.deepEqual(connectingSocket.sent.map(({ type }) => type), ['session.update']);
+
     const brokenSocket = new TestSocket();
     const broken = new LiveTranscription('test-key', undefined, false, () => brokenSocket);
     brokenSocket.emit('open');

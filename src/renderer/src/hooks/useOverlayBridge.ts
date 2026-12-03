@@ -1,17 +1,18 @@
 import { useEffect } from 'react';
-import type { OverlayState } from '../../../shared/overlay';
 import { useAppStore } from '../state/appStore';
 
 export function useOverlayBridge(): void {
-  const recorderState = useAppStore((s) => s.recorderState);
-  const statusMessage = useAppStore((s) => s.recorderState === 'error' ? s.message : '');
-
   useEffect(() => {
-    const overlayState: OverlayState = {
-      state: recorderState,
-      statusMessage
+    const publishOverlay = ({ recorderState, message }: ReturnType<typeof useAppStore.getState>): void => {
+      window.saywright.updateOverlay({ state: recorderState, statusMessage: recorderState === 'error' ? message : '' });
     };
 
-    window.saywright.updateOverlay(overlayState);
-  }, [recorderState, statusMessage]);
+    publishOverlay(useAppStore.getState());
+    return useAppStore.subscribe((next, previous) => {
+      if (next.recorderState !== previous.recorderState ||
+          (next.recorderState === 'error' && next.message !== previous.message)) {
+        publishOverlay(next);
+      }
+    });
+  }, []);
 }
